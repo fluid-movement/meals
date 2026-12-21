@@ -1,0 +1,5 @@
+- [ ] Under `pnpm dev`, after login, `navigator.serviceWorker.getRegistrations()` resolves to an empty list and `navigator.serviceWorker.controller` is null (manual check or a Playwright test against the dev server).
+- [ ] Under `pnpm dev`, a pre-existing dev SW registration and its caches are removed on the next page load (manual check: register, reload, verify gone in DevTools).
+- [ ] In the built app (Playwright e2e), after login and one reload, `navigator.serviceWorker.controller` is not null.
+- [ ] The README has a short section on unregistering a stale service worker.
+- [ ] pnpm check, lint and test:unit --run pass.

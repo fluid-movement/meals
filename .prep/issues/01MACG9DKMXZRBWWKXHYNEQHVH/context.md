@@ -1,0 +1,3 @@
+- Read first: `src/routes/search/+page.svelte`, `+page.server.ts`/`+page.ts` for `data.filters`, `src/routes/surprise/+page.svelte`. Run `prep knowledge find search` before changing code.
+- Fix direction from the audit: derive the input value from `data.filters` on URL change (writable `$derived` or an `$effect` keyed on `page.url.search`), or `{#key page.url.search}` around the filter form.
+- `/search` and `/surprise` are not on the SW allowlist, so this does not depend on the SW fix. e2e runs against a built app with a seeded temp DB; the seed must contain enough meals that "Suppe" filters a subset.

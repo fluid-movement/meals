@@ -1,0 +1,5 @@
+- [ ] Playwright on `/tags`: trigger a failing rename (e.g. a name that already exists); exactly one error message is visible (no toast plus banner), and it is gone after closing and reopening the dialog.
+- [ ] Playwright on `/tags`: after a successful rename, the dialog's title text is still present in the DOM while the dialog has its closing state, and the dialog is gone after the animation.
+- [ ] Vitest `server` test for the date formatting helper: a timestamp of 2026-12-21T23:30:00Z formats to "22.12.2026" regardless of `process.env.TZ` (run with TZ set to `Pacific/Kiritimati` and `UTC`), matching Europe/Berlin.
+- [ ] `src/routes/requests/+page.svelte` uses the helper; grep finds no `Intl.DateTimeFormat('de-DE'` without `timeZone` in `src/`.
+- [ ] pnpm check, lint and test:unit --run pass.

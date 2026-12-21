@@ -1,0 +1,5 @@
+- Read first: `svelte.config.js`, `vite.config.ts`, `src/service-worker/index.ts`, `src/lib/sw/client.ts`, `src/routes/+layout.svelte` (around 37-40), SvelteKit docs on `kit.serviceWorker.register`. Run `prep knowledge find sw` before changing code.
+- Reproduce: `pnpm dev`, log in, run `navigator.serviceWorker.getRegistrations()` in the console.
+- e2e runs against a built app with a seeded temp DB, so it covers the production registration path; the dev check is manual or a separate small Playwright config pointed at the dev server.
+- Can be done before or together with draft 01; the two touch the same files, so do them in sequence.
+- Depends on: 01

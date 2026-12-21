@@ -1,0 +1,5 @@
+- [ ] A Vitest `server` test on the `src/lib/sw/rules.ts` strategy function returns network-first for `/meals/__data.json`, `/meals/{id}/__data.json`, `/plan/__data.json` and `/requests/__data.json` (with and without `x-sveltekit-invalidated`) and the chosen strategy for HTML navigations.
+- [ ] Playwright regression with the SW active (`serviceWorkers: 'allow'`, caches warmed by two client-side navigations): editing a meal name shows the new name on `/meals/{id}` within 1s, without focus events or reload.
+- [ ] Same SW-active suite: hearting a meal keeps `aria-pressed="true"` at 100ms and 2s after the click; creating a meal and clicking "Zurück" lists it on `/meals` within 1s; three consecutive plan additions on `/plan` raise the count by exactly 1 each time.
+- [ ] With the network offline (Playwright `context.setOffline(true)`) after a warmed visit, `/meals` still renders from the cache.
+- [ ] pnpm check, lint and test:unit --run pass.

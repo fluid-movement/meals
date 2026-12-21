@@ -1,0 +1,4 @@
+- Read first: `src/lib/components/plan/item-sheet.svelte`, `plan-board.svelte` (around 51), `src/routes/meals/new/+page.svelte`, `src/routes/meals/[id]/edit/+page.svelte`, `src/lib/components/meals/meal-fields.svelte`, `tag-picker.svelte`. Run `prep knowledge find plan` and `prep knowledge find meals` before changing code.
+- Related pattern: `assign-sheet.svelte:61` resets date/slot/cook when `today` refreshes on focus while open; apply the same "seed on open" fix there if it is a one-liner.
+- e2e runs against a built app with a seeded temp DB; with the SW active, the focus reload must hit the network, which draft 01 guarantees.
+- Depends on: 01

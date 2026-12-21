@@ -1,0 +1,5 @@
+- [ ] Playwright on `/plan`: open an item sheet, type a note and pick a different cook, dispatch `window.dispatchEvent(new Event('focus'))`, wait for the `__data.json` response; the note text and cook selection are unchanged.
+- [ ] Same sheet: after saving, closing and reopening the item, the stored note and cook are shown.
+- [ ] Playwright or client Vitest on `/meals/new` and `/meals/{id}/edit`: type a name, select a tag and add a URL, call `invalidateAll()` (e.g. via a focus event or `page.evaluate`); all three inputs keep their values.
+- [ ] A submit with a validation error on `/meals/new` still shows the submitted values and the German error message.
+- [ ] pnpm check, lint and test:unit --run pass.

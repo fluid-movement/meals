@@ -1,0 +1,5 @@
+- [ ] Playwright: type "Suppe" on `/search`, wait for `?q=Suppe`, click the "Suche" nav link; the input is empty and the result count equals the unfiltered count.
+- [ ] Playwright: on `/search?q=Suppe` go to another page and back with the browser back button, then forward; the input always matches `q` in the URL. Same for `maxMinutes` on `/surprise`.
+- [ ] Playwright: type in the search box and click another nav item within 100ms; no `pageerror` is emitted, and the URL stays on the new page after 1s. Same for `/surprise`.
+- [ ] Typing several characters quickly results in one URL update after the debounce, and the input keeps all typed characters.
+- [ ] pnpm check, lint and test:unit --run pass.

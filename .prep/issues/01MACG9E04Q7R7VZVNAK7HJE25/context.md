@@ -1,0 +1,4 @@
+- Read first: `src/routes/tags/+page.svelte`, `src/lib/components/ui/dialog/*`, `src/routes/requests/+page.svelte`, any existing date helpers in `src/lib` (e.g. `client-today.svelte.ts`). Run `prep knowledge find tags` and `prep knowledge find dates` before changing code.
+- The native `<select>` elements on the tags page are replaced by a separate issue (shadcn select); do not touch them here, and rebase if that one lands first.
+- Reproduce the date mismatch: Playwright context with `timezoneId: 'Pacific/Kiritimati'` against a server with `TZ=Europe/Berlin`, compare SSR HTML with the hydrated DOM.
+- e2e runs against a built app with a seeded temp DB; the seed needs at least one request and two tags.

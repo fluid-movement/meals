@@ -1,0 +1,5 @@
+- [ ] Vitest `server` test for the like data function: setting liked=1 twice leaves one like; liked=0 twice leaves none; a user cannot set a like on another household's meal (household-scoping test), against a real temp DB via `src/lib/server/test/db.ts`.
+- [ ] Playwright (SW active): tap the heart on `/meals` twice within 150ms; after 2s `aria-pressed` is `false` and stays `false` after reload. A single tap gives `true` at 100ms and 2s and after reload.
+- [ ] Same single-tap check on `/meals/{id}`.
+- [ ] The button's accessible name does not change between pressed and unpressed (Playwright `getByRole('button', { name: 'Gefällt mir' })` matches in both states).
+- [ ] pnpm check, lint and test:unit --run pass.

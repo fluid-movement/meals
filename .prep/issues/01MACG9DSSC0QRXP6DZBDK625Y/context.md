@@ -1,0 +1,4 @@
+- Read first: `src/lib/components/meals/like-button.svelte`, `src/lib/server/like-action.ts`, the like data module it calls, the routes that wire the action (`src/routes/meals/+page.server.ts`, `src/routes/meals/[id]/+page.server.ts`), `src/lib/i18n/de.ts`. Run `prep knowledge find likes` before changing code.
+- Reproduce: tap the heart twice quickly on `/meals` with the SW blocked; reload shows it not liked while the UI said liked.
+- e2e runs against a built app with a seeded temp DB with the SW active; acceptance 2 is only stable once the network-first fix lands.
+- Depends on: 01
