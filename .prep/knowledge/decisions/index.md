@@ -259,3 +259,11 @@
 * [The emoji scanner is pure; only the guard reads src](/decisions/01MAD3BVBVJ8HQV1VBEMQT7QMD.md) - `emojiHits(files)` takes `{path, text}` entries, so the planted-emoji test needs no files on disk, and `sourceFiles(root)` walks src for the real guard.
 * [Day-card add-slot chips lost their aria-label](/decisions/01MAD3BVBXFSM3CBT4TRH28YG2.md) - I did this as the brief asked: the chip's name is now its visible slot name (e.g.
 * [Empty-slot dash and quick-create sparkle](/decisions/01MAD3BVBYM7PFFRVPT8817GR6.md) - - **Empty slot:** the "–" placeholder for an empty slot in the full (desktop and day) view is now an aria-hidden lucide Minus.
+* [Seed-on-open keyed on a derived id](/decisions/01MAD4575Z60BHB6XP81CGC2KG.md) - The item sheet seeds `note` and `cookId` in an `$effect` that depends only on `seedKey = $derived(open ?
+* [Meal forms re-key on `form` (and meal id on edit)](/decisions/01MAD45761QB85GC1MSMMFJ5TT.md) - `{#key form}` replaces `{#key values}`; edit also wraps it in `{#key data.id}`.
+* [URL-synced inputs live in one helper](/decisions/01MAD45763HJB71A17S1YFQBA1.md) - `debouncedUrlInputs(source, commit)` returns reactive `values`, `typed`, `flush`, `set` and `onenter`.
+* [Like: `setLiked` added, `toggleLike` kept](/decisions/01MAD45765430ZYH5J94GH8FCT.md) - The heart is the `meal.liked` column, not a likes table, so "idempotent" is `update meal set liked = $desired` scoped by household.
+* [Tags: open flag separate from payload](/decisions/01MAD45767RXPFHSEZAAQVSNVY.md) - `open` is a separate flag.
+* [Timestamp formatter and zone via root layout data](/decisions/01MAD45768D64CY08XCMB3HCNZ.md) - `formatTimestamp(at, timeZone)` caches one `Intl.DateTimeFormat` per zone.
+* [New search e2e does not compare to an exact unfiltered count](/decisions/01MAD4576AJJTVKVE2P82F6XXA.md) - All spec files share one e2e database and run in parallel, and golden-path creates a meal.
+* [Focus-refresh e2e runs without the service worker](/decisions/01MAD4576C2N1GETZ26Q52V6WR.md) - The new case sits in `test.describe` with `serviceWorkers: 'block'`.

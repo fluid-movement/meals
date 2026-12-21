@@ -8,14 +8,13 @@
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
-	import { formatDayShort } from '#lib/i18n/format.ts';
+	import { formatDayShort, formatTimestamp } from '#lib/i18n/format.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const today = clientToday(() => data.today);
-	const requestedFmt = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' });
 
 	let assignOpen = $state(false);
 	let assignId = $state<string | null>(null);
@@ -68,7 +67,7 @@
 							{r.requested_by_name
 								? t('requests.by', { name: r.requested_by_name })
 								: de.requests.byUnknown}
-							· {requestedFmt.format(r.requested_at)}
+							· {formatTimestamp(r.requested_at, data.appTimeZone)}
 						</span>
 						{#if r.planned_date}
 							<span

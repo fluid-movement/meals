@@ -4,6 +4,7 @@
 	`fields`. Used by the planner (move, duplicate) and by requests, search and suggestions.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { addDays, isIsoDate, relativeLabel } from '#lib/date.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import SlotIcon from '#lib/components/plan/slot-icon.svelte';
@@ -62,9 +63,12 @@
 	// Start from the given values every time the sheet opens.
 	$effect(() => {
 		if (!open) return;
-		date = initialDate ?? today;
-		slot = initialSlot ?? 'dinner';
-		cookId = initialCook ?? '';
+		// `today` refreshes on focus; it must not reset the choices made while open.
+		untrack(() => {
+			date = initialDate ?? today;
+			slot = initialSlot ?? 'dinner';
+			cookId = initialCook ?? '';
+		});
 	});
 
 	const days = $derived(Array.from({ length: 7 }, (_, i) => addDays(today, i)));

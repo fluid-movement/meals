@@ -36,9 +36,12 @@
 		};
 	})}
 >
-	{#key values}
-		<MealFields {values} errors={form?.errors} detailsOpen />
-		<TagPicker selected={picked} tags={data.tags} categories={data.categories} />
+	<!-- Rebuild the fields only for a new submit result or another meal, never on invalidation. -->
+	{#key data.id}
+		{#key form}
+			<MealFields {values} errors={form?.errors} detailsOpen />
+			<TagPicker selected={picked} tags={data.tags} categories={data.categories} />
+		{/key}
 	{/key}
 
 	{#if form?.errors && Object.keys(form.errors).length > 0}

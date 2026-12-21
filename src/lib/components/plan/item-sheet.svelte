@@ -1,5 +1,6 @@
 <!-- Actions on one planned item: note and who cooks, move, duplicate, remove. -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { icons } from '#lib/components/app/icons.ts';
 	import SlotIcon from './slot-icon.svelte';
@@ -33,10 +34,16 @@
 	let cookId = $state('');
 	let busy = $state(false);
 
+	// Seed the fields only when the sheet opens or a different item is shown; refreshed data
+	// (focus revalidation, the other user's change) must not overwrite what is being typed.
+	// A $derived only changes when the id does, so a refreshed `item` object does not re-seed.
+	const seedKey = $derived(open ? (item?.id ?? null) : null);
 	$effect(() => {
-		if (!open || !item) return;
-		note = item.note ?? '';
-		cookId = item.cook_user_id ?? '';
+		if (!seedKey) return;
+		untrack(() => {
+			note = item?.note ?? '';
+			cookId = item?.cook_user_id ?? '';
+		});
 	});
 
 	const close = () => (open = false);

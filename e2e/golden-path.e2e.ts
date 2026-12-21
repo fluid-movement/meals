@@ -72,9 +72,14 @@ test('create, edit, heart, plan, request, import dry run and logout stay fresh',
 	await expect(mealRow(renamed)).toBeVisible(FRESH);
 	await expect(mealRow(name)).toHaveCount(0, FRESH);
 
-	// Heart: the optimistic state must not flip back to the cached one.
+	// Heart: a fast double tap sends the desired state twice and ends unliked.
 	const heart = mealRow(renamed).locator('button[aria-pressed]');
 	await expect(heart).toHaveAttribute('aria-pressed', 'false');
+	await heart.dblclick({ delay: 20 });
+	await page.waitForTimeout(2000);
+	await expect(heart).toHaveAttribute('aria-pressed', 'false', FRESH);
+
+	// Heart: the optimistic state must not flip back to the cached one.
 	await heart.click();
 	await page.waitForTimeout(100);
 	await expect(heart).toHaveAttribute('aria-pressed', 'true', FRESH);

@@ -39,3 +39,18 @@ export const formatDayShort = (date: string) => dayShortFmt.format(parse(date));
 export const formatWeekdayShort = (date: string) => weekdayShortFmt.format(parse(date));
 /** e.g. "21.12." */
 export const formatDayMonth = (date: string) => dayMonthFmt.format(parse(date));
+
+const timestampFmts = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * A date of an instant (e.g. "22.12.2026") in an explicit IANA zone, never the runtime's own, so
+ * server rendering and hydration show the same day. Pass the app's `APP_TIMEZONE`.
+ */
+export function formatTimestamp(at: Date, timeZone: string): string {
+	let fmt = timestampFmts.get(timeZone);
+	if (!fmt) {
+		fmt = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeZone });
+		timestampFmts.set(timeZone, fmt);
+	}
+	return fmt.format(at);
+}

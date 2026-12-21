@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { household, meal, plannedItem, type Slot } from './db/schema';
 import { lastEaten, mealHistory, timesEaten } from './history';
-import { createMeal, toggleLike } from './meals';
+import { createMeal, setLiked, toggleLike } from './meals';
 import { useTestDb } from './test/db';
 
 const t = useTestDb();
@@ -81,6 +81,22 @@ describe('toggleLike', () => {
 
 	it('rejects a meal of another household and leaves it untouched', async () => {
 		expect(await toggleLike(t.db, other, pasta)).toBeUndefined();
+		expect((await t.db.select().from(meal))[0]?.liked).toBe(false);
+	});
+});
+
+describe('setLiked', () => {
+	it('is idempotent', async () => {
+		expect(await setLiked(t.db, home, pasta, true)).toBe(true);
+		expect(await setLiked(t.db, home, pasta, true)).toBe(true);
+		expect((await t.db.select().from(meal))[0]?.liked).toBe(true);
+		expect(await setLiked(t.db, home, pasta, false)).toBe(false);
+		expect(await setLiked(t.db, home, pasta, false)).toBe(false);
+		expect((await t.db.select().from(meal))[0]?.liked).toBe(false);
+	});
+
+	it('rejects a meal of another household and leaves it untouched', async () => {
+		expect(await setLiked(t.db, other, pasta, true)).toBeUndefined();
 		expect((await t.db.select().from(meal))[0]?.liked).toBe(false);
 	});
 });

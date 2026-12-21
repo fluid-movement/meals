@@ -43,7 +43,8 @@
 		};
 	})}
 >
-	{#key values}
+	<!-- Rebuild the fields only for a new submit result, never on invalidation. -->
+	{#key form}
 		<MealFields
 			{values}
 			errors={form?.errors}

@@ -134,6 +134,24 @@ export async function restoreMeal(db: Db, householdId: string, id: string): Prom
 	return restored.length > 0;
 }
 
+/**
+ * Sets the shared heart to the given state (idempotent). Returns the stored value, or undefined
+ * if the meal is not in the household.
+ */
+export async function setLiked(
+	db: Db,
+	householdId: string,
+	id: string,
+	liked: boolean
+): Promise<boolean | undefined> {
+	const [row] = await db
+		.update(meal)
+		.set({ liked })
+		.where(scoped(householdId, id))
+		.returning({ liked: meal.liked });
+	return row?.liked;
+}
+
 /** Flips the shared heart. Returns the new value, or undefined if the meal is not in the household. */
 export async function toggleLike(
 	db: Db,

@@ -11,6 +11,7 @@
 	import TagChip from '#lib/components/search/tag-chip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { debouncedUrlInputs } from '#lib/debounced-url-inputs.svelte.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
@@ -30,13 +31,23 @@
 
 	const today = clientToday(() => data.today);
 
-	// Text and minutes are edited locally and applied after a short pause; everything else applies
-	// at once. The URL is the source of truth, so a search can be bookmarked or shared.
-	// svelte-ignore state_referenced_locally
-	let q = $state(data.filters.q);
-	// svelte-ignore state_referenced_locally
-	let maxMinutes = $state(data.filters.maxMinutes ? String(data.filters.maxMinutes) : '');
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	// Text and minutes are edited locally and applied after a short pause (Enter applies at once);
+	// everything else applies at once. The URL is the source of truth, so a search can be
+	// bookmarked or shared, and the inputs follow it when it changes.
+	const inputs = debouncedUrlInputs(
+		() => ({
+			q: data.filters.q,
+			maxMinutes: data.filters.maxMinutes ? String(data.filters.maxMinutes) : ''
+		}),
+		({ q, maxMinutes }) => {
+			const minutes = Number(maxMinutes);
+			apply({
+				...data.filters,
+				q,
+				maxMinutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null
+			});
+		}
+	);
 
 	function apply(filters: SearchFilters) {
 		const query = serializeSearchFilters(filters).toString();
@@ -47,21 +58,8 @@
 		});
 	}
 
-	function typed() {
-		clearTimeout(timer);
-		timer = setTimeout(() => {
-			const minutes = Number(maxMinutes);
-			apply({
-				...data.filters,
-				q,
-				maxMinutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null
-			});
-		}, 300);
-	}
-
 	function reset() {
-		q = '';
-		maxMinutes = '';
+		inputs.set({ q: '', maxMinutes: '' });
 		apply(emptyFilters);
 	}
 
@@ -112,8 +110,7 @@
 	class="mb-6 flex flex-col gap-5"
 	onsubmit={(e) => {
 		e.preventDefault();
-		clearTimeout(timer);
-		typed();
+		inputs.flush();
 	}}
 >
 	<div class="flex flex-col gap-2">
@@ -121,8 +118,10 @@
 		<Input
 			id="search-q"
 			type="search"
-			bind:value={q}
-			oninput={typed}
+			bind:value={inputs.values.q}
+			oninput={inputs.typed}
+			onkeydown={inputs.onenter}
+			enterkeyhint="search"
 			placeholder={de.search.placeholder}
 			autocomplete="off"
 			class="h-12 min-w-0 text-base"
@@ -161,8 +160,9 @@
 			type="number"
 			inputmode="numeric"
 			min="1"
-			bind:value={maxMinutes}
-			oninput={typed}
+			bind:value={inputs.values.maxMinutes}
+			oninput={inputs.typed}
+			onkeydown={inputs.onenter}
 			class="h-12 w-40 text-base"
 		/>
 		<p class="text-sm text-muted-foreground">{de.search.maxMinutesHint}</p>

@@ -119,8 +119,7 @@ export const de = {
 			3: 'Kochprojekt'
 		},
 		effortLevel: 'Aufwand {n} von 3',
-		like: 'Gefällt uns',
-		unlike: 'Gefällt uns nicht mehr',
+		like: 'Gefällt mir',
 		history: {
 			title: 'Schon gegessen',
 			empty: 'Noch nie gegessen.',

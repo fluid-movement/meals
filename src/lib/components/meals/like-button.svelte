@@ -14,15 +14,23 @@
 
 	const HeartIcon = icons.like;
 
-	// Optimistic value while the request is in flight; null means "use the server value".
+	// Optimistic value while requests are in flight: the state the latest tap asked for.
+	// null means "use the server value".
 	let optimistic = $state<boolean | null>(null);
 	const shown = $derived(optimistic ?? liked);
+	let latest = 0;
 
-	const likeEnhance = fromAction(enhance, () => () => {
-		optimistic = !liked;
+	const likeEnhance = fromAction(enhance, () => ({ formData }) => {
+		// Send the desired state, not "toggle": a fast double tap then ends in the last tap's state.
+		const desired = !shown;
+		optimistic = desired;
+		formData.set('liked', desired ? '1' : '0');
+		const mine = ++latest;
 		return async ({ update }) => {
+			// A newer tap owns the display; its own response settles it.
+			if (mine !== latest) return;
 			await update({ reset: false });
-			optimistic = null;
+			if (mine === latest) optimistic = null;
 		};
 	});
 </script>
@@ -32,7 +40,7 @@
 	<button
 		type="submit"
 		aria-pressed={shown}
-		aria-label={shown ? de.meals.unlike : de.meals.like}
+		aria-label={de.meals.like}
 		class={cn(
 			'press flex size-12 shrink-0 items-center justify-center rounded-full transition-colors',
 			shown ? 'text-primary' : 'text-muted-foreground hover:text-primary',

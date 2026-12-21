@@ -8,6 +8,7 @@
 	import TagChip from '#lib/components/search/tag-chip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { debouncedUrlInputs } from '#lib/debounced-url-inputs.svelte.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
@@ -43,9 +44,17 @@
 		pickedId = pickWeighted(others.length > 0 ? others : pool, Math.random)?.id ?? null;
 	}
 
-	// svelte-ignore state_referenced_locally
-	let maxMinutes = $state(data.filters.maxMinutes ? String(data.filters.maxMinutes) : '');
-	let timer: ReturnType<typeof setTimeout> | undefined;
+	// The minutes input follows the URL and is applied after a short pause (Enter applies at once).
+	const inputs = debouncedUrlInputs(
+		() => ({ maxMinutes: data.filters.maxMinutes ? String(data.filters.maxMinutes) : '' }),
+		({ maxMinutes }) => {
+			const minutes = Number(maxMinutes);
+			apply({
+				...data.filters,
+				maxMinutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null
+			});
+		}
+	);
 
 	function apply(filters: SearchFilters) {
 		pickedId = null;
@@ -55,17 +64,6 @@
 			replace: true,
 			reset: false
 		});
-	}
-
-	function typed() {
-		clearTimeout(timer);
-		timer = setTimeout(() => {
-			const minutes = Number(maxMinutes);
-			apply({
-				...data.filters,
-				maxMinutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null
-			});
-		}, 300);
 	}
 
 	const groups = $derived(
@@ -195,8 +193,10 @@
 				type="number"
 				inputmode="numeric"
 				min="1"
-				bind:value={maxMinutes}
-				oninput={typed}
+				bind:value={inputs.values.maxMinutes}
+				oninput={inputs.typed}
+				onkeydown={inputs.onenter}
+				enterkeyhint="search"
 				class="h-12 w-40 text-base"
 			/>
 		</div>
@@ -250,7 +250,7 @@
 					variant="ghost"
 					class="press h-11 rounded-full px-4 text-base"
 					onclick={() => {
-						maxMinutes = '';
+						inputs.set({ maxMinutes: '' });
 						apply(emptyFilters);
 					}}
 				>

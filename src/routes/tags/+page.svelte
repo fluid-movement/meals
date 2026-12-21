@@ -12,7 +12,7 @@
 	import { de, t } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
 
-	let { data, form }: PageProps = $props();
+	let { data }: PageProps = $props();
 
 	type Dialogs =
 		| { kind: 'tag'; id: string }
@@ -22,8 +22,19 @@
 		| { kind: 'deleteCategory'; id: string }
 		| null;
 
+	// `open` is separate from the payload: the payload (and the content shown) stays until the
+	// close animation has finished.
+	let open = $state(false);
 	let dialog = $state<Dialogs>(null);
+	// The one error surface of an open dialog, shown inline next to its fields.
+	let dialogError = $state<{ action: string; text: string } | null>(null);
 	let busy = $state(false);
+
+	function openDialog(next: NonNullable<Dialogs>) {
+		dialogError = null;
+		dialog = next;
+		open = true;
+	}
 
 	const s = de.tags;
 	const tagById = $derived(new Map(data.tags.map((x) => [x.id, x])));
@@ -32,22 +43,38 @@
 	const count = (n: number) => (n === 1 ? s.mealCountOne : t('tags.mealCount', { n }));
 
 	const dialogId = $derived(dialog && 'id' in dialog ? dialog.id : undefined);
-	const current = $derived(dialogId ? tagById.get(dialogId) : undefined);
-	const currentCategory = $derived(data.categories.find((c) => c.id === dialogId));
-	const mergeSource = $derived(dialog?.kind === 'merge' ? tagById.get(dialog.source) : undefined);
-	const mergeTarget = $derived(dialog?.kind === 'merge' ? tagById.get(dialog.target) : undefined);
+	const live = $derived({
+		current: dialogId ? tagById.get(dialogId) : undefined,
+		currentCategory: data.categories.find((c) => c.id === dialogId),
+		mergeSource: dialog?.kind === 'merge' ? tagById.get(dialog.source) : undefined,
+		mergeTarget: dialog?.kind === 'merge' ? tagById.get(dialog.target) : undefined
+	});
+	// Remembers what the open dialog showed, so a deleted or merged entity does not empty the
+	// dialog while it animates out (the refreshed data no longer has it).
+	// svelte-ignore state_referenced_locally
+	let lastOpen = live;
+	$effect.pre(() => {
+		if (open) lastOpen = live;
+	});
+	const view = $derived(open ? live : lastOpen);
+	const current = $derived(view.current);
+	const currentCategory = $derived(view.currentCategory);
+	const mergeSource = $derived(view.mergeSource);
+	const mergeTarget = $derived(view.mergeTarget);
 
-	const open = $derived(dialog !== null);
-
-	const submit = (message: string) =>
-		fromAction(enhance, () => () => {
+	/** `inDialog` forms show failures inline in the dialog; the others toast. */
+	const submit = (message: string, inDialog = true) =>
+		fromAction(enhance, () => ({ action }) => {
 			busy = true;
+			dialogError = null;
 			return async ({ result, update }) => {
 				if (result.type === 'success') {
 					toast.success(message);
-					dialog = null;
+					open = false;
 				} else if (result.type === 'failure') {
-					toast.error((result.data as { error?: string } | undefined)?.error ?? s.errors.generic);
+					const text = (result.data as { error?: string } | undefined)?.error ?? s.errors.generic;
+					if (inDialog) dialogError = { action: action.search.replace(/^.*\//, ''), text };
+					else toast.error(text);
 				}
 				await update({ reset: false });
 				busy = false;
@@ -63,12 +90,6 @@
 </svelte:head>
 
 <PageHeader title={s.title} subtitle={s.subtitle} />
-
-{#if form?.error}
-	<p role="alert" class="mb-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-		{form.error}
-	</p>
-{/if}
 
 {#if data.suggestions.length > 0}
 	<section class="mb-6 flex flex-col gap-3 rounded-3xl border-2 border-accent bg-accent/30 p-4">
@@ -87,7 +108,7 @@
 						type="button"
 						variant="secondary"
 						class={pill}
-						onclick={() => (dialog = { kind: 'merge', source: pair.a, target: pair.b })}
+						onclick={() => openDialog({ kind: 'merge', source: pair.a, target: pair.b })}
 					>
 						<icons.merge data-icon="inline-start" aria-hidden="true" />
 						{s.merge}
@@ -122,7 +143,7 @@
 							variant="ghost"
 							class="press size-11 rounded-full"
 							aria-label={s.rename}
-							onclick={() => (dialog = { kind: 'tag', id: tag.id })}
+							onclick={() => openDialog({ kind: 'tag', id: tag.id })}
 						>
 							<icons.edit aria-hidden="true" class="size-5" />
 						</Button>
@@ -133,7 +154,7 @@
 							aria-label={s.merge}
 							disabled={data.tags.length < 2}
 							onclick={() =>
-								(dialog = {
+								openDialog({
 									kind: 'merge',
 									source: tag.id,
 									target: data.tags.find((x) => x.id !== tag.id)!.id
@@ -146,7 +167,7 @@
 							variant="ghost"
 							class="press size-11 rounded-full"
 							aria-label={de.common.delete}
-							onclick={() => (dialog = { kind: 'delete', id: tag.id })}
+							onclick={() => openDialog({ kind: 'delete', id: tag.id })}
 						>
 							<icons.delete aria-hidden="true" class="size-5" />
 						</Button>
@@ -172,7 +193,7 @@
 						variant="ghost"
 						class="press size-11 rounded-full"
 						aria-label={s.rename}
-						onclick={() => (dialog = { kind: 'category', id: category.id })}
+						onclick={() => openDialog({ kind: 'category', id: category.id })}
 					>
 						<icons.edit aria-hidden="true" class="size-5" />
 					</Button>
@@ -181,7 +202,7 @@
 						variant="ghost"
 						class="press size-11 rounded-full"
 						aria-label={de.common.delete}
-						onclick={() => (dialog = { kind: 'deleteCategory', id: category.id })}
+						onclick={() => openDialog({ kind: 'deleteCategory', id: category.id })}
 					>
 						<icons.delete aria-hidden="true" class="size-5" />
 					</Button>
@@ -193,7 +214,7 @@
 		method="POST"
 		action="?/createCategory"
 		class="flex flex-col gap-2 sm:flex-row sm:items-end"
-		{@attach submit(s.saved)}
+		{@attach submit(s.saved, false)}
 	>
 		<div class="flex flex-1 flex-col gap-2">
 			<Label for="category-name">{s.newCategory}</Label>
@@ -213,9 +234,17 @@
 	</form>
 </section>
 
+{#snippet errorLine(action: string)}
+	{#if dialogError?.action === action}
+		<p role="alert" class="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+			{dialogError.text}
+		</p>
+	{/if}
+{/snippet}
+
 <Dialog.Root
-	{open}
-	onOpenChange={(value) => {
+	bind:open
+	onOpenChangeComplete={(value) => {
 		if (!value) dialog = null;
 	}}
 >
@@ -241,6 +270,7 @@
 					autocomplete="off"
 					class="h-12 text-base"
 				/>
+				{@render errorLine('renameTag')}
 				<Label for="rename-category">{s.category}</Label>
 				<select id="rename-category" name="category_id" class={select}>
 					<option value="" selected={!current.category_id}>{s.noCategory}</option>
@@ -297,6 +327,7 @@
 				<p class="rounded-2xl bg-muted px-4 py-3 font-medium">
 					{t('tags.mergeAffected', { n: mergeSource.meal_count })}
 				</p>
+				{@render errorLine('mergeTags')}
 				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
 					<icons.merge data-icon="inline-start" aria-hidden="true" />
 					{s.merge}
@@ -316,7 +347,8 @@
 				{@attach submit(s.deleted)}
 			>
 				<input type="hidden" name="id" value={current.id} />
-				<Button type="button" variant="ghost" class={pill} onclick={() => (dialog = null)}>
+				{@render errorLine('deleteTag')}
+				<Button type="button" variant="ghost" class={pill} onclick={() => (open = false)}>
 					{de.common.cancel}
 				</Button>
 				<Button type="submit" variant="destructive" disabled={busy} class={pill}>
@@ -343,6 +375,7 @@
 					autocomplete="off"
 					class="h-12 text-base"
 				/>
+				{@render errorLine('renameCategory')}
 				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
 					{de.common.save}
 				</Button>
@@ -367,6 +400,7 @@
 							{s.merge}
 						</Button>
 					</div>
+					{@render errorLine('mergeCategories')}
 				</form>
 			{/if}
 		{:else if dialog?.kind === 'deleteCategory' && currentCategory}
@@ -381,7 +415,8 @@
 				{@attach submit(s.deleted)}
 			>
 				<input type="hidden" name="id" value={currentCategory.id} />
-				<Button type="button" variant="ghost" class={pill} onclick={() => (dialog = null)}>
+				{@render errorLine('deleteCategory')}
+				<Button type="button" variant="ghost" class={pill} onclick={() => (open = false)}>
 					{de.common.cancel}
 				</Button>
 				<Button type="submit" variant="destructive" disabled={busy} class={pill}>

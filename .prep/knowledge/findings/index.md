@@ -89,3 +89,6 @@
 * [Sticky banner shifts the desktop sidebar](/findings/01MAD2F332YY36680XRJZ564HN.md) - On desktop the 36 px banner sits above the `h-dvh` sticky sidebar, so while the banner shows the page gains 36 px of scroll.
 * [Lucide 1.94 renamed several icons](/findings/01MAD3BVC007SBYTEZ6CAX56E5.md) - Under `@lucide/svelte/icons/*` there is no `trash-2`, `archive-restore`, `history` or `triangle-alert`.
 * [No emojis outside components and routes](/findings/01MAD3BVC24R36Z7TRW9FJ5PJY.md) - After the previous issues, the manifest, `src/app.html`, the skills/meal-import examples, e2e and seed text were already emoji-free.
+* [/meals/new and edit pages are not refreshed on focus](/findings/01MAD4576E5MVXGZ7CVNF0V76X.md) - `isCacheableRequest` excludes them, so focus revalidation never reloads their data.
+* [Throwaway checks run (file deleted)](/findings/01MAD4576GG1NG6CFZZ1Q15R0X.md) - With the service worker blocked: typing in /search or /surprise and then clicking the Plan nav link gave no pageerror, and the URL stayed on /plan after 1s.
+* [First unit run after idle failed on a Postgres connect timeout](/findings/01MAD4576JS5ZFD1Z6KF2HXVPQ.md) - `pnpm test:unit --run` hit "Tests need Postgres ...
