@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
+	import RediscoverStrip from '#lib/components/rediscover-strip.svelte';
 	import { de } from '#lib/i18n/de.ts';
 	import { planForm } from './plan-form.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
@@ -18,6 +19,7 @@
 		meals,
 		cooks,
 		requests = [],
+		suggestions = [],
 		today,
 		actionPrefix,
 		variant
@@ -28,6 +30,8 @@
 		cooks: PlanCook[];
 		/** Open requests, offered at the top of the slot picker. */
 		requests?: { id: string; meal: PlanMeal }[];
+		/** "Not had in a while" meals for the Wiederentdecken strip. */
+		suggestions?: PlanMeal[];
 		today: string;
 		actionPrefix: string;
 		/** week: collapsed cards on phones, 7 columns from lg; day: one card with all slots. */
@@ -87,6 +91,16 @@
 	{/each}
 </div>
 
+{#if variant === 'day' && items.length === 0}
+	<div class="mt-4 rounded-3xl border bg-card p-3">
+		<RediscoverStrip
+			meals={suggestions}
+			action="{actionPrefix}/plan"
+			fields={{ date: dates[0], slot: 'dinner' }}
+		/>
+	</div>
+{/if}
+
 <MealPickerSheet
 	bind:open={pickerOpen}
 	date={pickerTarget.date || today}
@@ -137,6 +151,12 @@
 				</form>
 			</section>
 		{/if}
+		<RediscoverStrip
+			meals={suggestions}
+			action="{actionPrefix}/plan"
+			fields={{ date, slot }}
+			onsuccess={close}
+		/>
 	{/snippet}
 </MealPickerSheet>
 

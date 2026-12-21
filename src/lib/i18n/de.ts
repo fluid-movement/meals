@@ -304,6 +304,27 @@ export const de = {
 		toMeals: 'Zu den Gerichten',
 		pickerHeading: 'Wünsche'
 	},
+	suggest: {
+		stripHeading: 'Wiederentdecken',
+		stripHint: 'Lange nicht gehabt:',
+		emptyTitle: 'Noch nichts zu entdecken',
+		emptyText: 'Leg ein Gericht an oder importiere eure Sammlung, dann gibt es hier Ideen.',
+		create: 'Gericht anlegen',
+		import: 'Importieren',
+		surpriseTitle: 'Überrasch uns',
+		surpriseSubtitle: 'Wir würfeln etwas, das ihr länger nicht hattet.',
+		surpriseNone: 'Mit diesen Filtern fällt uns nichts ein. Lockere ein paar davon.',
+		pick: 'Überrasch uns!',
+		reroll: 'Nochmal würfeln',
+		accept: 'Das nehmen wir',
+		acceptTitle: 'Wann soll es das geben?',
+		accepted: 'Eingeplant!',
+		reset: 'Filter zurücksetzen',
+		liked: 'Nur Lieblinge',
+		tags: 'Tags',
+		maxMinutes: 'Höchstens so lange (Min.)',
+		effort: 'Aufwand'
+	},
 	search: {
 		title: 'Suche',
 		subtitle: 'Finde genau das, worauf ihr Lust habt.',
