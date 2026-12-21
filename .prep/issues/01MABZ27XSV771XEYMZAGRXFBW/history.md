@@ -9,3 +9,5 @@
 - 2026-12-21T13:36:08Z claude-code: gate 834cd6c7670e445fa19deb2a01e10f8fa3ab0fbd covers 834cd6c7670e445fa19deb2a01e10f8fa3ab0fbd: 0 check+lint+unit
 
 - 2026-12-21T13:36:53Z claude-code: Check failed: criterion 5 not met: not verified: needs Coolify/S3 access (user-run); - The Dockerfile HEALTHCHECK and the docker run restore command were not exercised (no Docker run). The restore logic was covered by the unit tests only. - Rolling-updates-off guidance ("Consistent Container Name") is the implementer's best guess for Coolify and is flagged in the doc as version-dependent. I could not verify it.
+
+- 2026-12-21T13:36:56Z claude-code: Implemented and checked at 834cd6c; only criterion 5 (real Coolify/S3 deploy, scheduled backup, restore) remains and is user-run. Follow docs/deploy.md.
