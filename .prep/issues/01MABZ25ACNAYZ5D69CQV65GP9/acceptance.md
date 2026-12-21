@@ -1,7 +1,7 @@
-- [ ] Pasting a recipe URL prefills name, image (external https URL) and time when available; no image is downloaded or stored locally
-- [ ] Suggested tags are accepted explicitly, not auto-created
-- [ ] SSRF table tests cover loopback, private, link-local, CGNAT, unique-local, 0.0.0.0/8, ::, IPv4-mapped IPv6, decimal/octal/hex literals, ports other than 80/443, redirects to blocked targets, non-HTML responses and oversize bodies
-- [ ] The connection goes to the vetted IP via a custom connect lookup (tested with an injected resolver)
-- [ ] Fetch failure falls back to saving the bare URL
-- [ ] Fixture tests cover JSON-LD with @graph, plain JSON-LD, OpenGraph only and title only
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
+- [x] Pasting a recipe URL prefills name, image (external https URL) and time when available; no image is downloaded or stored locally
+- [x] Suggested tags are accepted explicitly, not auto-created
+- [x] SSRF table tests cover loopback, private, link-local, CGNAT, unique-local, 0.0.0.0/8, ::, IPv4-mapped IPv6, decimal/octal/hex literals, ports other than 80/443, redirects to blocked targets, non-HTML responses and oversize bodies
+- [x] The connection goes to the vetted IP via a custom connect lookup (tested with an injected resolver)
+- [x] Fetch failure falls back to saving the bare URL
+- [x] Fixture tests cover JSON-LD with @graph, plain JSON-LD, OpenGraph only and title only
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass

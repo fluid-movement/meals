@@ -9,3 +9,5 @@
 - 2026-12-21T13:16:52Z claude-code: Problems: - I did not run `prep knowledge find` (AGENTS.md asks for it) because the brief forbids reading `.prep`. If there are recorded decisions on HTTP clients or API route conventions, I have not checked against them. - I added no e2e or client component test for the prefill UI. The brief only asks for unit tests, and the network call cannot run in the e2e setup without a fake upstream.
 
 - 2026-12-21T13:17:15Z claude-code: gate 2b54b901efcc8fba71261c53b14bc0265600f19a covers 2b54b901efcc8fba71261c53b14bc0265600f19a: 0 check+lint+unit
+
+- 2026-12-21T13:19:55Z claude-code: Check failed: - Extra check: unauthenticated POST /api/metadata on the running built app returned 303 to /login?redirectTo=%2Fapi%2Fmetadata (auth guard works). - My first temp spec assertion that the suggestion chip disappears after tapping failed only because the same name now matches the picked chip; the behaviour is correct. - A successful real fetch via the UI could not be tested with a localhost stub (it is blocked by design), so the success path was tested with a stubbed endpoint response.
