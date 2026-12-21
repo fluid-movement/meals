@@ -1,0 +1,6 @@
+- [ ] scoreMeals and pickWeighted are pure, take injected today (YYYY-MM-DD) and rng, and unit tests cover staleness, likes, never-eaten and the exclusion window
+- [ ] The suggestion list puts open requested meals first and excludes archived meals and meals planned from today through today+7 (tested)
+- [ ] With fewer candidates than asked the list shows what exists; with none an empty state links to create and import
+- [ ] Überrasch uns respects active filters, can reroll, and accept opens the assign sheet
+- [ ] The Wiederentdecken strip appears in the planner's empty day view and slot picker
+- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass

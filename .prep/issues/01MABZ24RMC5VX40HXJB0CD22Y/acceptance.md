@@ -1,0 +1,7 @@
+- [ ] Tags can be added to meals inline with an optional category; categories can be created in the app
+- [ ] Renaming a tag keeps the old name as an alias; creating a tag equal to an existing tag or alias returns that tag (tested)
+- [ ] Merging two tags repoints all meals without duplicates, moves aliases and leaves an alias for the old name; both ids must belong to the caller's household (tested)
+- [ ] Category merge and category delete behave as in the tags decision (tested)
+- [ ] Duplicate suggestions catch German plurals (-n/-en/-e/-s/-er) and umlaut variants (unit test with Tomate/Tomaten, Nudel/Nudeln, Käse/Kase)
+- [ ] Every written id is verified against the caller's household; a test proves cross-household tag ids are rejected
+- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass

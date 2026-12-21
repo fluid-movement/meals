@@ -1,0 +1,6 @@
+- [ ] No derived stat is stored in the database (no new tables or columns)
+- [ ] Unit tests with fixture data and injected today cover most eaten (all-time and 30 days), tag breakdown, variety score, forgotten favourites and library counts, including household scoping
+- [ ] With an empty household every section renders its German empty state (load function test returns empty results without errors)
+- [ ] No eating-out or streak stat exists
+- [ ] The page has no horizontal scroll at a 375px viewport (checked in a browser)
+- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass

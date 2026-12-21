@@ -1,0 +1,5 @@
+- [ ] Meal history, last-eaten and times-eaten are derived from planned items dated today or earlier; nothing is stored separately (tested: today counts, tomorrow does not)
+- [ ] Meal detail shows the history list and the 'zuletzt vor ...' badge, also for archived meals
+- [ ] Heart toggle on meal cards and detail persists and is shared by both users; like-button component and toggleLike action are reusable by search
+- [ ] History helpers and toggleLike are household-scoped (tested)
+- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass

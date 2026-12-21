@@ -1,0 +1,2 @@
+- [ ] Skill file with schema reference and examples exists in the repo
+- [ ] Every shipped example file validates against the schema (vitest test over skills/meal-import/examples/*.json using the zod schema)

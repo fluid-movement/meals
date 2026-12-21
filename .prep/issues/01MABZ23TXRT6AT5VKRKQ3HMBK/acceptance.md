@@ -1,0 +1,9 @@
+- [ ] Unauthenticated requests to any app route redirect to /login and back to the original path after login; /healthz, /login and PWA static assets are reachable without a session
+- [ ] Return-to accepts only same-origin relative paths starting with a single '/'; unit tests reject //evil.com, /\evil.com and absolute URLs
+- [ ] Login goes through Better Auth's HTTP handler with rateLimit.enabled true and the client IP from x-real-ip; a test gets 429 after N bad attempts; wrong passwords are rejected
+- [ ] Sign-up, update-user, change-password, change-email, delete-user and password-reset endpoints are rejected and only the allowlisted /api/auth paths respond (tested); no registration UI exists
+- [ ] household_id cannot be changed through any endpoint (test posts it to update-user and checks the DB)
+- [ ] Session lasts 30 days sliding; a session whose expiresAt is set in the past in the DB is rejected (test); logout deletes the session
+- [ ] handleError never logs bodies, form data, cookies or passwords and shows a German message; kit.csp is enabled with img-src allowing https:
+- [ ] Playwright global setup seeds the login user; one e2e flow covers login, redirect back and logout
+- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass

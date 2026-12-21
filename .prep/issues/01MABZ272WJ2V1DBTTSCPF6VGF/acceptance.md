@@ -1,0 +1,7 @@
+- [ ] Full export then import into an empty household reproduces meals, URLs, tags, categories, aliases, liked, archived state, open requests and planned items with new ids; cook_user_id and requested_by are NULL (round-trip test)
+- [ ] A full import into a household that already has meals is refused and writes nothing
+- [ ] Dry run shows new, duplicate and conflict rows without writing
+- [ ] Each merge mode behaves as specified; merge never overwrites non-empty fields
+- [ ] Invalid files (including non-http(s) URLs) report per-row errors and write nothing; files over 5 MB or over 2000 meals are refused (tested)
+- [ ] JSON Schema file is published and a test proves it matches the zod schema
+- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass

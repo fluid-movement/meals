@@ -1,0 +1,11 @@
+- [ ] All node:sqlite / drizzle-orm/node-sqlite references are gone; the DB layer uses better-sqlite3 with drizzle-orm/better-sqlite3 and a createDb(path) factory that sets WAL, foreign_keys=ON and busy_timeout=5000 (unit test reads the pragmas back)
+- [ ] `docker build` succeeds with no env vars set (no DB opened during build); the image runs on a pinned Node 24 LTS base, installs pnpm explicitly, contains the drizzle/ migrations folder and has no VOLUME directive
+- [ ] With a fresh DATA_DIR the app refuses to start unless ALLOW_EMPTY_DB=1; with it, the DB is created and migrated; restarting against the existing DB starts without the flag (tested in a unit test of the startup function)
+- [ ] Pending migrations on an existing DB trigger a VACUUM INTO snapshot under DATA_DIR/backups, keeping the last 5 (unit test)
+- [ ] In production mode startup fails with a clear message when BETTER_AUTH_SECRET is shorter than 32 chars or ORIGIN is not https (localhost exempt) (unit test of the validator)
+- [ ] GET /healthz returns 200 without a session when the DB answers SELECT 1
+- [ ] Schema contains exactly the tables and columns listed in the requirement: every data table has household_id NOT NULL, user.household_id NOT NULL, planned_item.meal_id NOT NULL, cook_user_id and requested_by ON DELETE SET NULL, unique (household_id, meal_id) on requested_meal, unique (household_id, normalized) on tag/tag_category/tag_alias, composite PK on meal_tag, partial unique index on meal.external_id; no vote, event or reaction tables
+- [ ] createAuth(db, opts) loads without SvelteKit virtual modules (imported by a plain vitest server test) and declares household_id with input:false
+- [ ] Demo routes, example task table and example tests are removed; adapter-node is used; .env.example lists DATA_DIR, ORIGIN, BETTER_AUTH_SECRET, ALLOW_EMPTY_DB, APP_TIMEZONE
+- [ ] Shared test helpers exist (src/lib/server/test/db.ts with real migrations; Playwright webServer with ORIGIN=http://localhost:4173, temp DATA_DIR, ALLOW_EMPTY_DB=1, schema-only setup); one example unit test and one e2e smoke test (GET /healthz and the home page load against the built app) pass
+- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass

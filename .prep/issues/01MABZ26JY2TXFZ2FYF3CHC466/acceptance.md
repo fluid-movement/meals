@@ -1,0 +1,4 @@
+- [ ] A round of candidates is created and each user votes independently
+- [ ] Shortlist shows meals both voted yes on and can be assigned to a day/slot
+- [ ] Vote state is per user and household-scoped
+- [ ] Swipe and button input both work
