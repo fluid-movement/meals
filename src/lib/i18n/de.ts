@@ -93,6 +93,9 @@ export const de = {
 			url: 'Link {n}',
 			urlPlaceholder: 'https://…',
 			addUrl: 'Link hinzufügen',
+			pasteUrl: 'Link einfügen',
+			pasteUrlEmpty: 'In der Zwischenablage ist kein Link.',
+			pasteUrlDenied: 'Kein Zugriff auf die Zwischenablage. Füg den Link einfach von Hand ein.',
 			removeUrl: 'Link entfernen',
 			bookTitle: 'Kochbuch',
 			bookTitlePlaceholder: 'z. B. Jamie kocht',
@@ -398,6 +401,12 @@ export const de = {
 			mode: 'Unbekannter Import-Modus.',
 			generic: 'Der Import hat nicht geklappt. Es wurde nichts gespeichert.'
 		}
+	},
+	offline: {
+		title: 'Du bist offline',
+		text: 'Diese Seite hat der Kühlschrank gerade nicht vorrätig. Sobald du wieder Netz hast, geht es weiter.',
+		hint: 'Schon besucht und offline lesbar:',
+		retry: 'Nochmal versuchen'
 	},
 	empty: {
 		title: 'Hier ist noch nichts',

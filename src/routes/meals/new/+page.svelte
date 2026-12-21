@@ -41,7 +41,7 @@
 	})}
 >
 	{#key values}
-		<MealFields {values} errors={form?.errors} />
+		<MealFields {values} errors={form?.errors} pasteUrl />
 		<TagPicker selected={picked} tags={data.tags} categories={data.categories} />
 	{/key}
 

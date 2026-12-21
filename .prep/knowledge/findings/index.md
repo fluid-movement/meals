@@ -31,3 +31,5 @@
 * [Client specs run under Vitest browser](/findings/01MAC5WQY4Y2AXQZD3Y8RMBWMK.md) - The client project works in this environment: `tag-chip.svelte.spec.ts` ran in Chromium.
 * [adapter-node's default body limit is 512K](/findings/01MAC6G3P32YQBZM7FX0GPTJ8G.md) - `node_modules/@sveltejs/adapter-node/src/handler.js` defaults `BODY_SIZE_LIMIT` to `512K`, and `parse_as_bytes` accepts the K, M and G suffixes.
 * [The JSON Schema does not limit URLs to http and https](/findings/01MAC6G3P3ZMC91CSC14P3BDB1.md) - `z.toJSONSchema` renders the shared `httpUrl` as `format: uri` with no protocol restriction.
+* [Kit's CSRF check blocks POSTs without an Origin header](/findings/01MACBBMZH710XM8T561BSJ1DQ.md) - A Playwright `request.post('/logout')` without an `Origin` header got a response with no Clear-Site-Data.
+* [Chromium offline emulation also covers service worker fetches](/findings/01MACBBMZHGF38XSNQZASM436V.md) - `context.setOffline(true)` in Playwright was enough to exercise the worker's offline paths, so criterion 4 can be checked automatically.

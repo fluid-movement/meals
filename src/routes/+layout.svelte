@@ -3,13 +3,16 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { page } from '$app/state';
+	import { invalidateAll } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { ModeWatcher } from 'mode-watcher';
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import MoreMenu from '#lib/components/app/more-menu.svelte';
 	import { mainNav } from '#lib/components/app/nav-items.ts';
+	import { refreshDeviceToday } from '#lib/client-today.svelte.ts';
 	import { TZ_COOKIE } from '#lib/date.ts';
+	import { watchFocus } from '#lib/sw/client.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { cn } from '#lib/utils.js';
 	import type { LayoutProps } from './$types';
@@ -27,6 +30,13 @@
 		if (current !== encodeURIComponent(zone)) {
 			document.cookie = `${TZ_COOKIE}=${encodeURIComponent(zone)}; path=/; max-age=31536000; SameSite=Lax`;
 		}
+	});
+
+	// Pages may come from the service worker cache with a stale "today": re-derive it from the
+	// device after hydration and on focus, and refresh cached pages when the window regains focus.
+	onMount(() => {
+		refreshDeviceToday();
+		return watchFocus(refreshDeviceToday, () => void invalidateAll());
 	});
 
 	// The login page has no app shell (nav needs a session).

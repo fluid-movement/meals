@@ -3,12 +3,20 @@
 	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { de } from '#lib/i18n/de.ts';
+	import { CLEAR_DATA_CACHES, type AppMessage } from '#lib/sw/messages.ts';
 	import { cn } from '#lib/utils.js';
 	import { moreIcon, moreNav, logoutIcon } from './nav-items.ts';
 
 	let { class: className, side = 'top' }: { class?: string; side?: 'top' | 'right' } = $props();
 
 	let logoutForm: HTMLFormElement | undefined = $state();
+
+	// The logout response also sends Clear-Site-Data; this covers browsers that ignore it.
+	function logout() {
+		const message: AppMessage = { type: CLEAR_DATA_CACHES };
+		navigator.serviceWorker?.controller?.postMessage(message);
+		logoutForm?.requestSubmit();
+	}
 </script>
 
 <DropdownMenu.Root>
@@ -28,11 +36,7 @@
 			</DropdownMenu.Item>
 		{/each}
 		<DropdownMenu.Separator />
-		<DropdownMenu.Item
-			variant="destructive"
-			class="min-h-11 text-base"
-			onSelect={() => logoutForm?.requestSubmit()}
-		>
+		<DropdownMenu.Item variant="destructive" class="min-h-11 text-base" onSelect={logout}>
 			<HugeiconsIcon icon={logoutIcon} strokeWidth={2} />
 			{de.nav.logout}
 		</DropdownMenu.Item>

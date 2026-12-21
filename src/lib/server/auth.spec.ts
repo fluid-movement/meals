@@ -4,6 +4,8 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAuth, type Auth } from './auth';
 import { createAuthHandle } from './auth-handle';
+import { shareTarget } from '../share';
+import { RETURN_TO_PARAM, safeReturnTo } from './return-to';
 import { household, session, user } from './db/schema';
 import { signInViaHandler } from './sign-in';
 import { seedUser } from './test/auth';
@@ -169,6 +171,18 @@ describe('route guard and sessions', () => {
 		expect(await hook('/meals?tab=new')).toEqual({
 			redirect: '/login?redirectTo=%2Fmeals%3Ftab%3Dnew'
 		});
+	});
+
+	it('sends a signed-out share through /login and back to /share with its query', async () => {
+		const share = '/share?title=Lasagne&text=Lecker+https%3A%2F%2Fr.example%2Flasagne';
+		const result = await hook(share);
+		const login = new URL(String(result.redirect), ORIGIN);
+		expect(login.pathname).toBe('/login');
+		const back = safeReturnTo(login.searchParams.get(RETURN_TO_PARAM));
+		expect(back).toBe(share);
+		expect(shareTarget(new URL(back, ORIGIN).searchParams)).toBe(
+			'/meals/new?url=https%3A%2F%2Fr.example%2Flasagne'
+		);
 	});
 
 	it('serves /healthz, /login and static assets without a session', async () => {

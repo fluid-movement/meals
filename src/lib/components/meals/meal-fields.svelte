@@ -3,14 +3,23 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { toast } from 'svelte-sonner';
 	import { de, t } from '#lib/i18n/de.ts';
+	import { firstHttpUrl } from '#lib/share.ts';
 	import type { MealFormErrors, MealFormValues } from '#lib/server/meal-form.ts';
 
 	let {
 		values,
 		errors = {},
-		detailsOpen = false
-	}: { values: MealFormValues; errors?: MealFormErrors; detailsOpen?: boolean } = $props();
+		detailsOpen = false,
+		pasteUrl = false
+	}: {
+		values: MealFormValues;
+		errors?: MealFormErrors;
+		detailsOpen?: boolean;
+		/** Shows a button that adds the first link from the clipboard (new-meal form). */
+		pasteUrl?: boolean;
+	} = $props();
 
 	const f = de.meals.fields;
 
@@ -19,12 +28,33 @@
 	let urls = $state(values.urls.length > 0 ? [...values.urls] : ['']);
 
 	// svelte-ignore state_referenced_locally
-	const open =
+	let open = $state(
 		detailsOpen ||
-		Object.keys(errors).some((key) => key !== 'name') ||
-		Object.entries(values).some(([key, value]) =>
-			key === 'name' ? false : Array.isArray(value) ? value.some(Boolean) : value !== ''
-		);
+			Object.keys(errors).some((key) => key !== 'name') ||
+			Object.entries(values).some(([key, value]) =>
+				key === 'name' ? false : Array.isArray(value) ? value.some(Boolean) : value !== ''
+			)
+	);
+
+	// Links from browsers without the Android share sheet: read the first URL from the clipboard.
+	async function pasteFromClipboard() {
+		let text: string;
+		try {
+			text = await navigator.clipboard.readText();
+		} catch {
+			toast.error(f.pasteUrlDenied);
+			return;
+		}
+		const url = firstHttpUrl(text);
+		if (!url) {
+			toast.info(f.pasteUrlEmpty);
+			return;
+		}
+		const empty = urls.findIndex((u) => u.trim() === '');
+		if (empty >= 0) urls[empty] = url;
+		else urls.push(url);
+		open = true;
+	}
 
 	const efforts = [
 		{ value: '', label: f.effortNone, emoji: '🤷' },
@@ -56,7 +86,18 @@
 	{@render fieldError(errors.name, 'meal-name-error')}
 </div>
 
-<details {open} class="group rounded-3xl border bg-card">
+{#if pasteUrl}
+	<Button
+		type="button"
+		variant="outline"
+		class="press h-11 self-start rounded-full px-4 text-base"
+		onclick={pasteFromClipboard}
+	>
+		📋 {f.pasteUrl}
+	</Button>
+{/if}
+
+<details bind:open class="group rounded-3xl border bg-card">
 	<summary
 		class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-3xl px-4 py-3 font-medium select-none"
 	>
