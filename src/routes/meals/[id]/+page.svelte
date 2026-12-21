@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { fromAction } from 'svelte/attachments';
 	import { toast } from 'svelte-sonner';
+	import RequestButton from '#lib/components/meals/request-button.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -94,6 +95,10 @@
 {/if}
 
 <div class="flex flex-col gap-4">
+	{#if !meal.archived_at}
+		<RequestButton mealId={meal.id} withNote />
+	{/if}
+
 	{#if isHttpsUrl(meal.image)}
 		<img
 			src={meal.image}

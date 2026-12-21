@@ -93,3 +93,9 @@
 * [Badge text](/decisions/01MAC5FZE4DBT6N4VQTCE7N529.md) - The badge is `zuletzt {relativeLabel(...)}` with the existing `relativeLabel` and the server `locals.today` returned from load.
 * [like-button takes an `action` prop](/decisions/01MAC5FZE4QZ1KQB2Q41ZBK5JQ.md) - It defaults to `?/toggleLike`.
 * [toggleLike is one atomic update](/decisions/01MAC5FZE4WJXRESPA7PH0RKBB.md) - `toggleLike(db, householdId, id)` runs `set liked = not liked` scoped by household and returns the new value, or undefined for a foreign or unknown meal.
+* [Route is /requests, nav href changed from /wishes](/decisions/01MAC5P6H4C3E12SEN1ZNNKQCJ.md) - The brief names `src/routes/requests`, but the scaffold nav pointed at `/wishes`.
+* [Assign runs plan.ts inside the outer transaction](/decisions/01MAC5P6H4RMGDWA349N6NHY0X.md) - `assignRequest` calls `createPlannedItem(tx as unknown as Db, ...)` inside its own `db.transaction`.
+* [Shared form actions in requests-actions.ts](/decisions/01MAC5P6H5238CJQDE8RPXCPGX.md) - `requestAction` (meal id plus optional note) is reused by /meals and /meals/[id].
+* [Request list excludes archived meals and shows the planned hint](/decisions/01MAC5P6H5DXHREKDAT6471JF5.md) - `listRequests` joins only non-archived meals.
+* [Request note is only stored for a new request](/decisions/01MAC5P6H5GME5WPZV3G0RD4YX.md) - `requestMeal` uses INSERT ...
+* [Picker section via the existing `top` snippet](/decisions/01MAC5P6H67ZT3HCATSQ3F44VX.md) - PlanBoard takes an optional `requests` prop and renders the Wünsche section through MealPickerSheet's `top` snippet.

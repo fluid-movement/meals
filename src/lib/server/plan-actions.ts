@@ -13,6 +13,7 @@ import {
 	type PlanResult,
 	type PlanTarget
 } from './plan';
+import { assignRequestAction } from './requests-actions';
 import { de } from '#lib/i18n/de.ts';
 
 function text(form: FormData, name: string): string {
@@ -47,6 +48,7 @@ async function read(event: Event) {
 }
 
 export const planActions = {
+	assignRequest: assignRequestAction,
 	plan: async (event: Event) => {
 		const { db, householdId, form } = await read(event);
 		const result = createPlannedItem(db, householdId, {

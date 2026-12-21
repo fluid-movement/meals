@@ -3,6 +3,8 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import { de } from '#lib/i18n/de.ts';
+	import { planForm } from './plan-form.ts';
+	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import type { PlanSlot } from '#lib/plan-view.ts';
 	import { cn } from '#lib/utils.js';
 	import DayCard from './day-card.svelte';
@@ -15,6 +17,7 @@
 		items,
 		meals,
 		cooks,
+		requests = [],
 		today,
 		actionPrefix,
 		variant
@@ -23,6 +26,8 @@
 		items: PlanItem[];
 		meals: PlanMeal[];
 		cooks: PlanCook[];
+		/** Open requests, offered at the top of the slot picker. */
+		requests?: { id: string; meal: PlanMeal }[];
 		today: string;
 		actionPrefix: string;
 		/** week: collapsed cards on phones, 7 columns from lg; day: one card with all slots. */
@@ -88,7 +93,52 @@
 	slot={pickerTarget.slot}
 	{meals}
 	{actionPrefix}
-/>
+>
+	{#snippet top({ date, slot, close }: { date: string; slot: PlanSlot; close: () => void })}
+		{#if requests.length > 0}
+			<section class="flex flex-col gap-1">
+				<h3 class="text-sm font-semibold text-muted-foreground">
+					🙏 {de.requests.pickerHeading}
+				</h3>
+				<form
+					method="POST"
+					action="{actionPrefix}/assignRequest"
+					class="flex flex-col gap-1"
+					{@attach planForm({ success: de.requests.assigned, onsuccess: close })}
+				>
+					<input type="hidden" name="date" value={date} />
+					<input type="hidden" name="slot" value={slot} />
+					{#each requests as r (r.id)}
+						<button
+							type="submit"
+							name="id"
+							value={r.id}
+							class="press flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-base transition-colors hover:bg-muted"
+						>
+							{#if isHttpsUrl(r.meal.image)}
+								<img
+									src={r.meal.image}
+									alt=""
+									loading="lazy"
+									referrerpolicy="no-referrer"
+									class="size-9 shrink-0 rounded-xl object-cover"
+								/>
+							{:else}
+								<span
+									aria-hidden="true"
+									class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent"
+								>
+									🍽️
+								</span>
+							{/if}
+							<span class="min-w-0 truncate">{r.meal.name}</span>
+						</button>
+					{/each}
+				</form>
+			</section>
+		{/if}
+	{/snippet}
+</MealPickerSheet>
 
 <ItemSheet
 	bind:open={itemOpen}

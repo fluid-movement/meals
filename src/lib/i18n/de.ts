@@ -271,6 +271,29 @@ export const de = {
 			nameRequired: 'Gib dem Gericht einen Namen.'
 		}
 	},
+	requests: {
+		title: 'Wünsche',
+		subtitle: 'Worauf habt ihr gerade Lust? Wünscht es euch hier.',
+		request: 'Wünschen',
+		requested: 'Gewünscht!',
+		alreadyRequested: 'schon gewünscht',
+		notePlaceholder: 'Notiz (optional)',
+		noteLabel: 'Notiz zum Wunsch',
+		by: 'von {name}',
+		byUnknown: 'von jemandem',
+		on: 'am {date}',
+		plannedOn: 'geplant am {day}',
+		assign: 'Einplanen',
+		assignTitle: 'Wann soll es das geben?',
+		assigned: 'Eingeplant. Wunsch erfüllt!',
+		remove: 'Wunsch entfernen',
+		removed: 'Wunsch entfernt.',
+		notFound: 'Diesen Wunsch gibt es nicht (mehr).',
+		emptyTitle: 'Keine offenen Wünsche',
+		emptyText: 'Wünsch dir ein Gericht aus der Liste, dann taucht es hier für euch beide auf.',
+		toMeals: 'Zu den Gerichten',
+		pickerHeading: 'Wünsche'
+	},
 	empty: {
 		title: 'Hier ist noch nichts',
 		text: 'Der Teller ist leer. Zeit für ein bisschen Inspiration!'

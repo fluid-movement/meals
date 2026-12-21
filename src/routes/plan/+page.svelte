@@ -65,6 +65,7 @@
 	items={data.items}
 	meals={data.meals}
 	cooks={data.cooks}
+	requests={data.requests}
 	today={today.current}
 	actionPrefix="?week={data.week}&"
 	variant="week"

@@ -3,6 +3,7 @@ import { getDb } from '#lib/server/app.ts';
 import { householdIdOf } from '#lib/server/household.ts';
 import { archiveMeal, getMeal, restoreMeal } from '#lib/server/meals.ts';
 import { toggleLikeAction } from '#lib/server/like-action.ts';
+import { requestAction } from '#lib/server/requests-actions.ts';
 import { lastEaten, mealHistory, timesEaten } from '#lib/server/history.ts';
 import { de } from '#lib/i18n/de.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -24,6 +25,7 @@ export const load: PageServerLoad = ({ locals, params }) => {
 
 export const actions: Actions = {
 	toggleLike: toggleLikeAction,
+	request: requestAction,
 	archive: ({ locals, params }) => {
 		if (!archiveMeal(getDb(), householdIdOf(locals), params.id, new Date())) {
 			error(404, de.meals.notFound);

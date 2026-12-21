@@ -26,3 +26,4 @@
 * [ESLint flags untyped inline callback params passed to typed component props](/findings/01MAC5BF154KHAWV4JYC78SBEJ.md) - `@typescript-eslint/no-unsafe-argument` fired on `onadd={(slot) => ...}` in a `.svelte` template.
 * [`shadcn-svelte add` overwrites existing components when run with `--overwrite`](/findings/01MAC5BF15FZBJVCY1HY89YCG7.md) - It has no flag to skip files that already exist.
 * [Run the checks through pnpm](/findings/01MAC5FZE553YDTVMP1S5EQF4X.md) - `npx prettier` fails with EBADDEVENGINES.
+* [Search page does not exist yet](/findings/01MAC5P6H6A4VSMS1JP9X15QV3.md) - Acceptance criterion 1 mentions the search page, but there is no `/search` route in this repo.

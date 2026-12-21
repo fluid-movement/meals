@@ -16,7 +16,7 @@ export const mainNav = [
 	{ href: '/plan', label: de.nav.plan, icon: Calendar03Icon },
 	{ href: '/meals', label: de.nav.meals, icon: Restaurant01Icon },
 	{ href: '/search', label: de.nav.search, icon: Search01Icon },
-	{ href: '/wishes', label: de.nav.wishes, icon: FavouriteIcon }
+	{ href: '/requests', label: de.nav.wishes, icon: FavouriteIcon }
 ] as const;
 
 export const moreIcon = MoreHorizontalIcon;

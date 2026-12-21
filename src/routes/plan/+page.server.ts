@@ -1,6 +1,7 @@
 import { getDb } from '#lib/server/app.ts';
 import { householdIdOf } from '#lib/server/household.ts';
 import { listCooks, listPickerMeals, listPlan } from '#lib/server/plan.ts';
+import { listRequests } from '#lib/server/requests.ts';
 import { planActions } from '#lib/server/plan-actions.ts';
 import { addDays } from '#lib/date.ts';
 import { resolveWeek } from '#lib/plan-view.ts';
@@ -16,7 +17,8 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		today: locals.today,
 		items: listPlan(db, householdId, week, addDays(week, 6)),
 		meals: listPickerMeals(db, householdId),
-		cooks: listCooks(db, householdId)
+		cooks: listCooks(db, householdId),
+		requests: listRequests(db, householdId, locals.today)
 	};
 };
 

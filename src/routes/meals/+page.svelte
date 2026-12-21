@@ -6,6 +6,7 @@
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
+	import RequestButton from '#lib/components/meals/request-button.svelte';
 	import MealListItem from '#lib/components/meals/meal-list-item.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -86,6 +87,9 @@
 					class="h-full min-h-12"
 					action={`?${data.archived ? 'archived=1&' : ''}/toggleLike`}
 				/>
+				{#if !data.archived}
+					<RequestButton mealId={meal.id} class="h-full" />
+				{/if}
 				{#if data.archived}
 					<form method="POST" action="?archived=1&/restore" class="flex" {@attach restoreEnhance}>
 						<input type="hidden" name="id" value={meal.id} />
