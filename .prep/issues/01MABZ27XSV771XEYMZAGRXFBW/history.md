@@ -11,3 +11,5 @@
 - 2026-12-21T13:36:53Z claude-code: Check failed: criterion 5 not met: not verified: needs Coolify/S3 access (user-run); - The Dockerfile HEALTHCHECK and the docker run restore command were not exercised (no Docker run). The restore logic was covered by the unit tests only. - Rolling-updates-off guidance ("Consistent Container Name") is the implementer's best guess for Coolify and is flagged in the doc as version-dependent. I could not verify it.
 
 - 2026-12-21T13:36:56Z claude-code: Implemented and checked at 834cd6c; only criterion 5 (real Coolify/S3 deploy, scheduled backup, restore) remains and is user-run. Follow docs/deploy.md.
+
+- 2026-12-21T14:06:38Z claude-code: Backups were later removed from the app (infra-level via Coolify volume backup); criteria 1-3 and the restore runbook part of 4 are obsolete. Remaining: user-run Coolify deploy check (criterion 5) per docs/deploy.md; then drop or complete this issue.
