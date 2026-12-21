@@ -1,0 +1,4 @@
+- [ ] A Vitest test (or script in the `server` project) computes contrast from the `layout.css` tokens and asserts: muted text ≥ 4.5:1, primary hover ≥ 4.5:1, input/border vs background ≥ 3:1 (light), destructive text on its tint ≥ 4.5:1 (dark).
+- [ ] Playwright at 375px: choosing "Dunkel" in the "Mehr" menu sets the `dark` class on `<html>`, and it persists after reload; "System" follows `prefers-color-scheme` emulation.
+- [ ] Visual check via Playwright screenshots at 375px in light and dark for `/plan` and `/meals/new`: borders of inputs visible, empty-slot marker readable.
+- [ ] pnpm check, lint and test:unit --run pass.

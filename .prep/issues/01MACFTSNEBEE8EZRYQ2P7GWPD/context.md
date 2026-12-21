@@ -1,0 +1,3 @@
+- Read first: `src/lib/components/app/empty-state.svelte`, `src/hooks.server.ts` (error handling around line 40), `src/lib/i18n/de.ts` (`common` section), SvelteKit `+error.svelte` / `page.error` / `page.status` docs.
+- Touch: new `src/routes/+error.svelte`, `src/lib/i18n/de.ts`, possibly `src/lib/components/app/empty-state.svelte` (icon slot for a lucide icon).
+- Coordinate with the emoji-removal issue: if `EmptyState` still takes an emoji prop, use its lucide icon variant once available.

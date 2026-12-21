@@ -1,0 +1,3 @@
+- Read first: `src/lib/components/ui/button/button.svelte`, `ui/input/input.svelte`, `ui/textarea/textarea.svelte`, `.agents/skills/shadcn-svelte/rules/styling.md` and `customization.md`.
+- Touch: those ui files, `ui/sheet/sheet-content.svelte`, `ui/dialog/dialog-content.svelte`, `plan/day-card.svelte`, `src/routes/+layout.svelte`, and the call sites carrying the repeated override classes.
+- Depends on: 01 (reorder controls move out of the day card there), 05 (Select added there, so the field radius covers it).

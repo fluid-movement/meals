@@ -1,0 +1,5 @@
+- [ ] `rg '<select' src` and `rg '<details' src` return nothing; `src/lib/components/ui/` contains select, radio-group, toggle(-group), badge, alert, collapsible.
+- [ ] Playwright at 375px: creating a tag with a category in the tag picker, renaming a tag's category and merging two tags/categories on `/tags` all succeed and persist after reload.
+- [ ] Playwright at 375px: choosing effort in the meal form, slot in the assign sheet and cook in cook-choice still saves the chosen value; every chip/select trigger is at least 44px tall.
+- [ ] Existing client tests for tag filter chips pass unchanged in behaviour (keyboard toggling and `aria-pressed`/state announced).
+- [ ] pnpm check, lint and test:unit --run pass.

@@ -1,0 +1,3 @@
+- Read first: `src/routes/+layout.svelte`, `src/lib/components/app/nav-items.ts`, `more-menu.svelte`, `src/routes/login/+page.server.ts`, the login/redirect e2e test, `static/manifest.webmanifest`.
+- Touch: `+layout.svelte`, `more-menu.svelte`, `src/routes/+page.svelte` (+ new `+page.server.ts` redirect), login server action, `stats/+page.svelte`, `meals/new/+page.svelte`, `meals/[id]/edit/+page.svelte`, `plan/[date]/+page.svelte`, `src/lib/i18n/de.ts`.
+- Update the existing login-redirect e2e test to expect `/plan`.

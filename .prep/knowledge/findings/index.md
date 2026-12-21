@@ -58,3 +58,4 @@
 * [Passwords shorter than 12 characters are rejected by Better Auth](/findings/01MACEF3WMJ3W63TPFY8K5SXMJ.md) - My first pty runs used 9-character passwords and failed with "Password must be at least 12 characters long." That error comes from the existing password policy, not from the prompt.
 * [Pre-migration snapshot still exists in code](/findings/01MACEN2ZRFFEE21FK9ESC7ZWK.md) - `src/lib/server/db/migrate.ts` still snapshots to `DATA_DIR/backups/pre-migrate-*.db` (it keeps 5) before pending migrations, and docs/deploy.md mentions it.
 * [`npx prettier` fails in this repo](/findings/01MACEN2ZS55SAFJB710DJTQGX.md) - devEngines requires pnpm, so `npx` aborts with EBADDEVENGINES.
+* [Inventory of installed shadcn components (context for all "has a shadcn equivalent" findings)](/findings/01MACFK1HDYY63H8FH25K518YR.md) - `src/lib/components/ui` contains only: button, card, dialog, dropdown-menu, input, label, sheet, sonner, textarea.

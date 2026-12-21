@@ -1,0 +1,4 @@
+- [ ] Playwright at 375px: create a meal with a 100-character unbroken name, open `/meals/<id>` and `/meals/<id>/edit`; `document.documentElement.scrollWidth` equals the viewport width on both.
+- [ ] On the same pages the full name is visible (wraps over several lines, not truncated) and header buttons remain at least 44px.
+- [ ] The Playwright check is added to the e2e suite (one test, not per page).
+- [ ] pnpm check, lint and test:unit --run pass.

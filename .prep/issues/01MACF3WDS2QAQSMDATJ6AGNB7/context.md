@@ -1,0 +1,3 @@
+- Read first: `src/routes/layout.css` (radius tokens around lines 33 and 117), `.agents/skills/shadcn-svelte/SKILL.md` and `rules/styling.md`, `src/lib/components/ui/card/card.svelte`.
+- Touch: `src/lib/components/plan/day-card.svelte`, `plan-board.svelte`, `item-sheet.svelte`, `rediscover-strip.svelte`, `src/lib/components/meals/meal-list-item.svelte`, `meal-fields.svelte`, `tag-picker.svelte`, `src/lib/components/app/empty-state.svelte`, and the route files listed in the requirement.
+- Run `prep knowledge find ui` before changing code. Coordinate with the emoji-removal issue (it replaces the ▲▼ glyphs in `day-card.svelte` with lucide icons).

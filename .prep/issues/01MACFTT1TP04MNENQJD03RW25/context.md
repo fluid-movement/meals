@@ -1,0 +1,3 @@
+- Read first: `.agents/skills/shadcn-svelte/rules/composition.md`, `src/lib/components/ui/dropdown-menu/`, `src/lib/components/meals/meal-list-item.svelte`, `request-button.svelte`, `like-button.svelte`, the assign sheet (`assign-sheet.svelte`).
+- Touch: `src/routes/search/+page.svelte`, `src/routes/meals/+page.svelte`, `src/routes/tags/+page.svelte`, `meal-list-item.svelte`, `request-button.svelte`.
+- Depends on: 01 (shared card radius/padding for the row surface).

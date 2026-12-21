@@ -1,0 +1,2 @@
+- Read first: `src/app.html`, `static/manifest.webmanifest`, `static/` icons, `src/lib/components/ui/sonner/sonner.svelte`, `src/routes/+layout.svelte`, service worker precache list (`src/service-worker` / `src/lib/sw/`) so the new icon is cached.
+- Touch: `src/app.html`, `static/apple-touch-icon.png`, `+layout.svelte` or `sonner.svelte`, possibly `layout.css`.

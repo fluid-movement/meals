@@ -1,0 +1,3 @@
+- Read first: the existing archive confirm dialog in `src/routes/meals/[id]/+page.svelte` and tag delete dialog in `src/routes/tags/+page.svelte`, `src/lib/components/ui/sonner/`, plan form actions (`plan-form.ts`), the plan and requests data modules under `src/lib/server/`.
+- Touch: `item-sheet.svelte`, `src/routes/requests/+page.svelte` (+ its server actions), `src/routes/settings/data/+page.svelte`, `src/lib/i18n/de.ts`.
+- Run `prep knowledge find plan` and `prep knowledge find import` first.

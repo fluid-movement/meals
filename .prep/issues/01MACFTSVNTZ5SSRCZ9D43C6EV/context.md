@@ -1,0 +1,2 @@
+- Read first: `src/lib/components/app/page-header.svelte`, `src/routes/meals/[id]/+page.svelte`, `src/routes/meals/[id]/edit/+page.svelte`, existing e2e tests and seed helpers under `e2e/` (or the Playwright config).
+- Touch: `page-header.svelte`, the edit page, one e2e spec.

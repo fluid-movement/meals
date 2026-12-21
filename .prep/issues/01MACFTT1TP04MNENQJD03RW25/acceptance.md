@@ -1,0 +1,5 @@
+- [ ] Playwright at 375px on `/search` with seeded meals: each row's name element width is at least 60% of the row width.
+- [ ] Playwright: request and assign still work from the overflow menu (wish appears on `/requests`, meal appears in the chosen plan slot).
+- [ ] Playwright at 375px: all visible action buttons in a search row and a `/meals` row have the same vertical center (±2px) and are at least 44x44px.
+- [ ] Playwright at 375px on `/tags`: every tag row with a 30-character name keeps its action buttons on the first line (row height equals a short-name row).
+- [ ] pnpm check, lint and test:unit --run pass.

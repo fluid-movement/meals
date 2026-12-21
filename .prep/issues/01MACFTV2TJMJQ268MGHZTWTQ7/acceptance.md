@@ -1,0 +1,5 @@
+- [ ] Playwright: submitting the meal form with an invalid URL and an empty name shows German inline messages (no native bubble; form has `novalidate`), and each invalid input's `aria-describedby` contains its error element id.
+- [ ] Playwright: typing a query on `/search` and pressing Enter updates the results/URL in under 100ms (no wait for the debounce).
+- [ ] Playwright at 375px: opening the meal picker sheet leaves `document.activeElement` outside the search input.
+- [ ] Client or server test: a failed request action due to network/validation shows a message different from `de.meals.notFound`.
+- [ ] pnpm check, lint and test:unit --run pass.

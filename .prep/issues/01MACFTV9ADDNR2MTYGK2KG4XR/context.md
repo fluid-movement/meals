@@ -1,0 +1,3 @@
+- Read first: `src/routes/layout.css` (`:root` and `.dark` tokens), `src/lib/components/ui/button/button.svelte`, `src/app.html`, mode-watcher docs, `.agents/skills/shadcn-svelte/rules/styling.md` and `customization.md`.
+- Touch: `layout.css`, `ui/button/button.svelte`, `plan/day-card.svelte`, `src/lib/components/app/more-menu.svelte`, `src/lib/i18n/de.ts`.
+- Depends on: 08 (both change the "Mehr" menu).

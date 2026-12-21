@@ -1,0 +1,5 @@
+- [ ] Playwright at 375px and 1280px: on `/stats`, `/surprise`, `/tags` and `/settings/data` the "Mehr" trigger has the active style and an accessible current indicator.
+- [ ] Playwright: after login the URL is `/plan`; requesting `/` redirects to `/plan`.
+- [ ] Playwright: `/stats` has a German document title different from the fallback "Meal Inspo".
+- [ ] Playwright at 375px: `/meals/new` and `/meals/<id>/edit` show a back link and an "Abbrechen" button (each at least 44px) that return to the previous list/detail page; "Mehr" label baseline equals the other nav labels (±1px).
+- [ ] pnpm check, lint and test:unit --run pass.

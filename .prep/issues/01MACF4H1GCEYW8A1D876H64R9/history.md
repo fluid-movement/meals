@@ -1,1 +1,3 @@
 - 2026-12-21T14:12:38Z claude-code: orchestrate: research sonnet, no check, parallel read-only audit
+
+- 2026-12-21T14:20:19Z claude-code: Check failed: - Not verified on a real phone: safe-area behaviour of sonner toasts, iOS install icon, OS-native select/date pickers, keyboard avoidance of sheets (headless Chromium only; German browser UI not simulated, so "Choose File" wording is what an English-UI browser shows). - Contrast numbers are computed (see Decisions), not browser-measured. - Dark-mode screenshots were reviewed for /plan and /settings/data only in detail; remaining dark pages were checked by token analysis, not visually. - No `.prep` content was read; the report is written to the requested path only.

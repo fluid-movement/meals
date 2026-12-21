@@ -1,0 +1,5 @@
+- [ ] Playwright at 375px: visiting `/definitely-missing` shows a heading with the German 404 text and a "Zum Plan" button at least 44px tall that navigates to `/plan`.
+- [ ] Playwright: `/plan/not-a-date` and `/meals/<bad-id>` render the same styled page (not bare text).
+- [ ] A forced 500 (e.g. unit/component test or temporary throwing load) shows the retry action, and the page contains no emoji characters (grep of the component).
+- [ ] No new English strings are visible; all strings live in `de.ts`.
+- [ ] pnpm check, lint and test:unit --run pass.

@@ -1,0 +1,4 @@
+- Read first: `.agents/skills/shadcn-svelte/SKILL.md`, `cli.md`, `rules/forms.md`, `rules/composition.md`, `rules/styling.md`; `components.json` (style "maia"); `src/lib/components/ui/input/input.svelte` for the field look to match.
+- Touch: `src/lib/components/ui/*` (new components via CLI), `tag-picker.svelte`, `meal-fields.svelte`, `assign-sheet.svelte`, `cook-choice.svelte`, `day-card.svelte`, `rediscover-strip.svelte`, `search/tag-chip.svelte`, routes `tags`, `search`, `surprise`, `requests`, `login`, `meals/new`, `meals/[id]`, `meals/[id]/edit`, `settings/data`.
+- Run `prep knowledge find ui` first. Adding the shadcn components and replacing the native/hand-rolled controls are kept in this one draft on purpose.
+- Depends on: 01 (card/field radius tokens; recommended, not strictly required)

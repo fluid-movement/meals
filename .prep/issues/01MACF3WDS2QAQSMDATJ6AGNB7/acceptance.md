@@ -1,0 +1,5 @@
+- [ ] Playwright at 375px and 1280px: day card, meal list item and tags row computed `border-radius` is at most 2.5x their padding, and the "Heute" badge box lies fully inside the card's padding box.
+- [ ] Playwright at 1024, 1280, 1440 and 1920px on `/plan`: no slot heading has `scrollWidth > clientWidth`, and each item name's text box is at least 140px wide.
+- [ ] Reorder (up/down) still works from the new location and the change persists after reload (Playwright).
+- [ ] No `rounded-3xl` remains on dense cards listed above (grep), only on hero/empty-state surfaces.
+- [ ] pnpm check, lint and test:unit --run pass.

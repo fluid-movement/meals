@@ -1,0 +1,4 @@
+- [ ] Playwright at 375px on `/plan`, `/plan/<today>`, an open sheet and an open dialog: every visible button and link has a bounding box of at least 44x44px (one test iterating over `button, a`).
+- [ ] `rg 'h-12 rounded-full px-6 text-base' src` returns at most a handful of intentional exceptions; buttons use the new variant.
+- [ ] Input, Textarea and Select (if present) have the same computed `border-radius` (Playwright or component test).
+- [ ] pnpm check, lint and test:unit --run pass.

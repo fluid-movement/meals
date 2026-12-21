@@ -1,0 +1,5 @@
+- [ ] Playwright at 375px: removing a planner item shows a toast with "Rückgängig"; clicking it restores the item in the same slot after reload.
+- [ ] Playwright: removing a wish behaves the same way (or confirms first, matching the chosen pattern).
+- [ ] Playwright: selecting overwrite mode and pressing import opens a confirm dialog; "Abbrechen" changes nothing, confirming runs the import.
+- [ ] Vitest server test covers the restore/undo action including a household-scoping case (if a server action was added).
+- [ ] pnpm check, lint and test:unit --run pass.

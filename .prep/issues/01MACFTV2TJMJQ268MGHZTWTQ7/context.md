@@ -1,0 +1,3 @@
+- Read first: `meal-fields.svelte`, `src/routes/search/+page.svelte`, `meal-picker-sheet.svelte`, `request-button.svelte`, bits-ui Dialog `onOpenAutoFocus` docs, `.agents/skills/shadcn-svelte/rules/forms.md`.
+- Touch: the files above, `src/routes/tags/+page.svelte`, `src/routes/meals/[id]/+page.svelte`, `src/lib/i18n/de.ts`.
+- Depends on: 05 (tags forms and form controls change there; do this after to avoid conflicts).

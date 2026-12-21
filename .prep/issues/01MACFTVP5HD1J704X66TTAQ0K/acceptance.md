@@ -1,0 +1,4 @@
+- [ ] `curl` of the built app's `/` HTML contains `rel="apple-touch-icon"`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style` and `apple-mobile-web-app-title`, and `/apple-touch-icon.png` returns 200 with a 180x180 PNG.
+- [ ] Playwright at 375px with a simulated top safe-area inset (CSS env override or iPhone device profile): a triggered toast's top edge is below the inset.
+- [ ] Manual check on an iPhone (note in the issue history if not possible): home-screen install shows the app icon and the German title.
+- [ ] pnpm check, lint and test:unit --run pass.

@@ -1,0 +1,4 @@
+- Read first: `src/lib/i18n/de.ts`, `src/lib/i18n/format.ts`, `src/lib/date.ts` (app time zone handling), `src/routes/settings/data/+page.svelte`.
+- Touch: those files plus `src/routes/meals/[id]/+page.svelte`, `src/routes/requests/+page.svelte`, `src/routes/stats/+page.svelte`, components that render effort.
+- Coordinate with the emoji-removal issue for the effort display.
+- Depends on: 02 (uses `de.common.retry`)
