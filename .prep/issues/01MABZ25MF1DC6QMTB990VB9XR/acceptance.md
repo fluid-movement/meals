@@ -1,6 +1,6 @@
-- [ ] A meal can be requested from the meal list, detail and search pages; only library meals can be requested
-- [ ] A second request for the same meal by either user is a no-op that keeps the first request and shows "schon gewünscht" (tested)
-- [ ] Requests list shows requester, date, note, a "geplant am <Tag>" hint when the meal is planned from today onward, and supports removal
-- [ ] Assigning a request (from the list or the planner picker's Wünsche section) creates the planned item via plan.ts and deletes the request in one transaction; deleting the planned item later does not restore it (tested)
-- [ ] Meal and request ids are verified against the caller's household (tested)
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
+- [x] A meal can be requested from the meal list, detail and search pages; only library meals can be requested
+- [x] A second request for the same meal by either user is a no-op that keeps the first request and shows "schon gewünscht" (tested)
+- [x] Requests list shows requester, date, note, a "geplant am <Tag>" hint when the meal is planned from today onward, and supports removal
+- [x] Assigning a request (from the list or the planner picker's Wünsche section) creates the planned item via plan.ts and deletes the request in one transaction; deleting the planned item later does not restore it (tested)
+- [x] Meal and request ids are verified against the caller's household (tested)
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass

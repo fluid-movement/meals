@@ -11,3 +11,5 @@
 - 2026-12-21T11:27:17Z claude-code: Problems: - No e2e tests were added or run. - I ran `prettier --write src` once, and git status shows only intended files changed.
 
 - 2026-12-21T11:27:38Z claude-code: gate 28e23d6ba06a8ea84587789f9440661e174ae5a8 covers 28e23d6ba06a8ea84587789f9440661e174ae5a8: 0 check+lint+unit
+
+- 2026-12-21T11:28:02Z claude-code: Check failed: None found. No separate "search page" exists; I treated the meals list search as the search surface.
