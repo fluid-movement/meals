@@ -51,3 +51,4 @@
 * [Process env wins over the env file](/findings/01MACDZE2YYBSAK134AEKBXZAX.md) - `BETTER_AUTH_SECRET=zzz tsx --env-file-if-exists=.env -e 'console.log(process.env.BETTER_AUTH_SECRET)'` printed `zzz`, although the temp `.env` held a different value.
 * [Checks](/findings/01MACDZE2Z87HFMNSY0MX5Q2QH.md) - `pnpm check` passes.
 * [Missing .env prints a notice](/findings/01MACDZE2ZX9NFB5NAAJPENNY7.md) - With `--env-file-if-exists` and no `.env` file, tsx prints ".env not found.
+* [Remaining `aws-sdk` strings in the lockfile are not from this code](/findings/01MACE4Q974VE4QGCTTBPNFMY1.md) - `pnpm-lock.yaml` still mentions `@aws-sdk/client-rds-data` in drizzle-orm's optional peer entries.
