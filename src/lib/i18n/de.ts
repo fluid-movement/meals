@@ -39,12 +39,12 @@ export const de = {
 	login: {
 		title: 'Schön, dass du da bist!',
 		subtitle: 'Melde dich an und hol dir Appetit.',
-		email: 'E-Mail',
+		username: 'Benutzername',
 		password: 'Passwort',
 		submit: 'Anmelden',
 		submitting: 'Einen Moment …',
-		missing: 'Bitte gib E-Mail und Passwort ein.',
-		invalid: 'E-Mail oder Passwort stimmt nicht. Probier es nochmal.',
+		missing: 'Bitte gib Benutzername und Passwort ein.',
+		invalid: 'Benutzername oder Passwort stimmt nicht. Probier es nochmal.',
 		tooMany: 'Zu viele Versuche. Gönn dir kurz einen Snack und versuch es in einer Minute nochmal.',
 		failed: 'Anmelden hat gerade nicht geklappt. Probier es gleich nochmal.'
 	},

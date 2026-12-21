@@ -28,6 +28,7 @@ CREATE TABLE `meal` (
 --> statement-breakpoint
 CREATE UNIQUE INDEX `meal_household_external_id_unique` ON `meal` (`household_id`,`external_id`) WHERE "meal"."external_id" is not null;--> statement-breakpoint
 CREATE INDEX `meal_household_name_normalized_idx` ON `meal` (`household_id`,`name_normalized`);--> statement-breakpoint
+CREATE INDEX `meal_household_archived_idx` ON `meal` (`household_id`,`archived_at`);--> statement-breakpoint
 CREATE TABLE `meal_tag` (
 	`household_id` text NOT NULL,
 	`meal_id` text NOT NULL,
@@ -38,6 +39,7 @@ CREATE TABLE `meal_tag` (
 	FOREIGN KEY (`tag_id`) REFERENCES `tag`(`id`) ON UPDATE no action ON DELETE cascade
 );
 --> statement-breakpoint
+CREATE INDEX `meal_tag_household_tag_idx` ON `meal_tag` (`household_id`,`tag_id`);--> statement-breakpoint
 CREATE TABLE `meal_url` (
 	`id` text PRIMARY KEY NOT NULL,
 	`household_id` text NOT NULL,
@@ -152,11 +154,13 @@ CREATE TABLE `user` (
 	`image` text,
 	`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
 	`updated_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,
+	`username` text NOT NULL,
 	`household_id` text NOT NULL,
 	FOREIGN KEY (`household_id`) REFERENCES `household`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `user_email_unique` ON `user` (`email`);--> statement-breakpoint
+CREATE UNIQUE INDEX `user_username_unique` ON `user` (`username`);--> statement-breakpoint
 CREATE TABLE `verification` (
 	`id` text PRIMARY KEY NOT NULL,
 	`identifier` text NOT NULL,

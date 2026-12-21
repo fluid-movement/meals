@@ -66,14 +66,17 @@ Users and the household are managed only through the CLI; there is no in-app pat
 available as `cli` inside the image:
 
 ```sh
-docker exec -it <container> cli user create anna@example.com --name Anna   # prompts for the password
-echo 'a long password' | docker exec -i <container> cli user create ben@example.com --password-stdin
-docker exec <container> cli user list
-docker exec -it <container> cli user reset-password anna@example.com       # also deletes her sessions
-docker exec <container> cli user delete anna@example.com --confirm
-docker exec <container> cli user link ben@example.com --household <id>
+docker exec -it <container> cli user create anna --name Anna   # prompts for the password
+echo 'a long password' | docker exec -i <container> cli user create ben --password-stdin
+docker exec <container> cli user list                          # username, display name, household
+docker exec -it <container> cli user reset-password anna       # also deletes the user's sessions
+docker exec <container> cli user delete anna --confirm
+docker exec <container> cli user link ben --household <id>
 ```
 
+- Users log in with their username and password. Usernames have 3-32 characters (letters, digits,
+  `_`, `.`, `-`), are stored lowercase and must be unique; login ignores case. The display name
+  (`--name`) is optional and defaults to the username.
 - Passwords need at least 12 characters. The first user creates the household; while exactly one
   household exists, new users join it. Otherwise pass `--household <name|id>`.
 - `delete` keeps all household data (planned items, history); references to the user become empty.
@@ -91,3 +94,10 @@ docker run --rm -v <volume>:/data -e DATA_DIR=/data -e BETTER_AUTH_SECRET=... <i
 ```
 
 In development use `pnpm cli user list` (tsx) or `pnpm build:cli && node dist/cli.js user list`.
+
+### Local databases after the username change
+
+Login now uses a username, and the migrations were regenerated from scratch (nothing was deployed
+yet). A local `./data/app.db` created before that change no longer matches the migrations:
+delete `./data` (or your `DATA_DIR`), start the app once with `pnpm dev` so it creates and migrates
+a fresh DB, then create the users again with `pnpm cli user create <username>`.

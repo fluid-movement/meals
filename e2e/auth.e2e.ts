@@ -5,7 +5,7 @@ test('login redirects back to the original page, logout ends the session', async
 	await page.goto('/meals?x=1');
 	await expect(page).toHaveURL('/login?redirectTo=%2Fmeals%3Fx%3D1');
 
-	await page.getByLabel('E-Mail').fill(E2E_USER.email);
+	await page.getByLabel('Benutzername').fill(E2E_USER.username.toUpperCase());
 	await page.getByLabel('Passwort').fill('wrong password');
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 	await expect(page.getByRole('alert')).toBeVisible();

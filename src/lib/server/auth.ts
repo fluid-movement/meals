@@ -1,14 +1,21 @@
 import { betterAuth } from 'better-auth/minimal';
 import type { BetterAuthPlugin } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { username } from 'better-auth/plugins/username';
 import type { Db } from './db/index';
+import {
+	isValidUsername,
+	normalizeUsername,
+	USERNAME_MAX_LENGTH,
+	USERNAME_MIN_LENGTH
+} from './username';
 
 export type RateLimitRule = { window: number; max: number };
 
 export type CreateAuthOptions = {
 	baseURL?: string;
 	secret?: string;
-	/** Rate limit for /sign-in/email per client IP. Defaults to 5 attempts per 60 s. */
+	/** Rate limit for /sign-in/username per client IP. Defaults to 5 attempts per 60 s. */
 	signInRateLimit?: RateLimitRule;
 	/** Extra plugins, e.g. sveltekitCookies from the app wrapper (it must stay last). */
 	plugins?: BetterAuthPlugin[];
@@ -25,7 +32,9 @@ export const DEFAULT_SIGN_IN_RATE_LIMIT: RateLimitRule = { window: 60, max: 5 };
  * the few endpoints the app needs (see route-guard.ts), so this is a second layer.
  */
 export const DISABLED_AUTH_PATHS = [
+	'/sign-in/email',
 	'/sign-up/email',
+	'/is-username-available',
 	'/update-user',
 	'/change-password',
 	'/change-email',
@@ -62,6 +71,8 @@ export function createAuth(db: Db, opts: CreateAuthOptions = {}) {
 		baseURL: opts.baseURL,
 		secret: opts.secret,
 		database: drizzleAdapter(db, { provider: 'sqlite' }),
+		// Kept for the password rules and disableSignUp. Its /sign-in/email endpoint is disabled;
+		// users log in through the username plugin's /sign-in/username.
 		emailAndPassword: {
 			enabled: true,
 			disableSignUp: true,
@@ -78,7 +89,7 @@ export function createAuth(db: Db, opts: CreateAuthOptions = {}) {
 			window: 60,
 			max: 100,
 			customRules: {
-				'/sign-in/email': opts.signInRateLimit ?? DEFAULT_SIGN_IN_RATE_LIMIT
+				'/sign-in/username': opts.signInRateLimit ?? DEFAULT_SIGN_IN_RATE_LIMIT
 			}
 		},
 		advanced: {
@@ -95,7 +106,19 @@ export function createAuth(db: Db, opts: CreateAuthOptions = {}) {
 				}
 			}
 		},
-		plugins: opts.plugins ?? []
+		plugins: [
+			username({
+				minUsernameLength: USERNAME_MIN_LENGTH,
+				maxUsernameLength: USERNAME_MAX_LENGTH,
+				usernameNormalization: normalizeUsername,
+				usernameValidator: isValidUsername,
+				validationOrder: { username: 'post-normalization' },
+				// The display name is the core `name` column.
+				displayUsername: false,
+				immutableUsername: true
+			}),
+			...(opts.plugins ?? [])
+		]
 	});
 }
 

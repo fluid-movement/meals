@@ -10,9 +10,10 @@ import { household, session, user } from './db/schema';
 import { signInViaHandler } from './sign-in';
 import { seedUser } from './test/auth';
 import { createTestDb, type TestDb } from './test/db';
+import { placeholderAddress } from './username';
 
 const ORIGIN = 'http://localhost';
-const EMAIL = 'anna@example.com';
+const USERNAME = 'anna';
 const PASSWORD = 'correct horse battery';
 
 let t: TestDb;
@@ -31,16 +32,16 @@ beforeEach(async () => {
 		user: { id: userId },
 		householdId
 	} = await seedUser(auth, t.db, {
-		email: EMAIL,
+		username: USERNAME,
 		password: PASSWORD,
 		name: 'Anna'
 	}));
 });
 afterEach(() => t.cleanup());
 
-function signIn(password = PASSWORD, ip = nextIp()) {
+function signIn(password = PASSWORD, ip = nextIp(), username = USERNAME) {
 	const incoming = new Request(`${ORIGIN}/login`, { method: 'POST', headers: { 'x-real-ip': ip } });
-	return signInViaHandler(auth, incoming, { email: EMAIL, password });
+	return signInViaHandler(auth, incoming, { username, password });
 }
 
 /** Signs in and returns the Cookie header value for the session. */
@@ -97,6 +98,16 @@ describe('sign-in through the HTTP handler', () => {
 		expect(days).toBeLessThanOrEqual(30);
 	});
 
+	it('ignores the case and surrounding spaces of the username', async () => {
+		expect((await signIn(PASSWORD, nextIp(), '  AnNa ')).status).toBe(200);
+	});
+
+	it('rejects an unknown username', async () => {
+		const response = await signIn(PASSWORD, nextIp(), 'ben');
+		expect(response.status).toBe(401);
+		expect(response.headers.getSetCookie()).toEqual([]);
+	});
+
 	it('rejects a wrong password', async () => {
 		const response = await signIn('wrong password');
 		expect(response.status).toBe(401);
@@ -116,12 +127,15 @@ describe('sign-in through the HTTP handler', () => {
 
 describe('locked-down auth endpoints', () => {
 	const mutating = [
-		['/sign-up/email', { email: 'eve@example.com', password: 'p4ssword!!', name: 'Eve' }],
+		['/sign-in/email', { email: placeholderAddress(USERNAME), password: PASSWORD }],
+		['/sign-up/email', { username: 'eve', password: 'p4ssword!!', name: 'Eve' }],
+		['/is-username-available', { username: 'eve' }],
 		['/update-user', { name: 'Hacker' }],
+		['/update-user', { username: 'hacker' }],
 		['/change-password', { currentPassword: PASSWORD, newPassword: 'n3w-password!!' }],
-		['/change-email', { newEmail: 'eve@example.com' }],
+		['/change-email', { newEmail: placeholderAddress('eve') }],
 		['/delete-user', { password: PASSWORD }],
-		['/request-password-reset', { email: EMAIL }],
+		['/request-password-reset', { email: placeholderAddress(USERNAME) }],
 		['/reset-password', { newPassword: 'n3w-password!!', token: 'x' }],
 		['/set-password', { newPassword: 'n3w-password!!' }]
 	] as const;
@@ -143,7 +157,7 @@ describe('locked-down auth endpoints', () => {
 	it('creates no user through sign-up', async () => {
 		await hook(
 			'/api/auth/sign-up/email',
-			authPost('', { email: 'eve@example.com', password: 'p4ssword!!', name: 'Eve' })
+			authPost('', { username: 'eve', password: 'p4ssword!!', name: 'Eve' })
 		);
 		expect(t.db.select().from(user).all()).toHaveLength(1);
 	});
@@ -152,7 +166,7 @@ describe('locked-down auth endpoints', () => {
 		const cookie = await sessionCookie();
 		const { response } = await hook('/api/auth/get-session', { headers: { cookie } });
 		expect(response?.status).toBe(200);
-		expect(await response?.json()).toMatchObject({ user: { email: EMAIL } });
+		expect(await response?.json()).toMatchObject({ user: { username: USERNAME } });
 	});
 
 	it('never changes household_id, even when posted to update-user', async () => {
@@ -163,6 +177,15 @@ describe('locked-down auth endpoints', () => {
 		await auth.handler(new Request(`${ORIGIN}/api/auth/update-user`, authPost('', body, cookie)));
 		const [row] = t.db.select().from(user).where(eq(user.id, userId)).all();
 		expect(row.household_id).toBe(householdId);
+	});
+
+	it('never changes the username, even when posted to update-user', async () => {
+		const cookie = await sessionCookie();
+		const body = { username: 'hacker' };
+		await hook('/api/auth/update-user', authPost('', body, cookie));
+		await auth.handler(new Request(`${ORIGIN}/api/auth/update-user`, authPost('', body, cookie)));
+		const [row] = t.db.select().from(user).where(eq(user.id, userId)).all();
+		expect(row.username).toBe(USERNAME);
 	});
 });
 

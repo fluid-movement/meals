@@ -15,7 +15,8 @@ import {
 	user
 } from '../lib/server/db/schema';
 import { createTestDb, type TestDb } from '../lib/server/test/db';
-import { createUser, deleteUser, linkUser, listUsers, resetPassword } from './commands';
+import { signInViaHandler } from '../lib/server/sign-in';
+import { CliError, createUser, deleteUser, linkUser, listUsers, resetPassword } from './commands';
 import { assignHousehold } from './households';
 import { openExistingDb } from './open-db';
 
@@ -31,8 +32,8 @@ afterEach(() => t.cleanup());
 
 const ctx = () => ({ db: t.db, auth });
 
-async function addUser(email: string, householdName?: string) {
-	return createUser(ctx(), { email, password: PASSWORD, household: householdName });
+async function addUser(username: string, householdName?: string) {
+	return createUser(ctx(), { username, password: PASSWORD, household: householdName });
 }
 
 function addSession(userId: string, token: string) {
@@ -74,10 +75,56 @@ function referenceRows(householdId: string, userId: string) {
 		.run();
 }
 
+describe('create and usernames', () => {
+	it('stores the username lowercased and defaults the display name to it', async () => {
+		await createUser(ctx(), { username: '  Anna.B ', password: PASSWORD });
+		await createUser(ctx(), { username: 'ben', name: ' Ben ', password: PASSWORD });
+		expect(listUsers(t.db).map(({ username, name }) => ({ username, name }))).toEqual([
+			{ username: 'anna.b', name: 'anna.b' },
+			{ username: 'ben', name: 'Ben' }
+		]);
+	});
+
+	it('rejects a duplicate username in any case', async () => {
+		await addUser('anna');
+		await expect(addUser('ANNA')).rejects.toThrow(/already exists/);
+		expect(listUsers(t.db)).toHaveLength(1);
+	});
+
+	it.each(['', '  ', 'ab', 'a'.repeat(33), 'anna b', 'anna@home', 'änna'])(
+		'rejects the invalid username %j',
+		async (username) => {
+			await expect(addUser(username)).rejects.toThrow(CliError);
+			expect(listUsers(t.db)).toHaveLength(0);
+		}
+	);
+
+	it('accepts letters, digits, underscore, dot and hyphen up to 32 characters', async () => {
+		await addUser('a_b.c-1');
+		await addUser('x'.repeat(32));
+		expect(listUsers(t.db)).toHaveLength(2);
+	});
+
+	it('creates a user who can sign in with the username in any case', async () => {
+		await addUser('anna');
+		const response = await signInViaHandler(
+			auth,
+			new Request('http://localhost/login', { method: 'POST' }),
+			{ username: 'Anna', password: PASSWORD }
+		);
+		expect(response.status).toBe(200);
+	});
+
+	it('errors on an unknown username', async () => {
+		await expect(resetPassword(ctx(), 'nobody', PASSWORD)).rejects.toThrow(/No user named nobody/);
+		await expect(deleteUser(ctx(), 'nobody', true)).rejects.toThrow(/No user named nobody/);
+	});
+});
+
 describe('household assignment', () => {
 	it('creates the first household, then new users join the only one', async () => {
-		const a = await addUser('a@example.com');
-		const b = await addUser('b@example.com');
+		const a = await addUser('anna');
+		const b = await addUser('ben');
 		expect(a.householdCreated).toBe(true);
 		expect(b.householdCreated).toBe(false);
 		expect(b.householdId).toBe(a.householdId);
@@ -85,7 +132,7 @@ describe('household assignment', () => {
 	});
 
 	it('requires --household when several exist and resolves by name or id', async () => {
-		const a = await addUser('a@example.com', 'One');
+		const a = await addUser('anna', 'One');
 		t.db.insert(household).values({ name: 'Two' }).run();
 		expect(() => assignHousehold(t.db)).toThrow(/--household/);
 		expect(assignHousehold(t.db, 'One').id).toBe(a.householdId);
@@ -96,19 +143,19 @@ describe('household assignment', () => {
 
 describe('passwords', () => {
 	it('rejects a too short password on create and reset', async () => {
-		await expect(createUser(ctx(), { email: 'a@example.com', password: 'short' })).rejects.toThrow(
+		await expect(createUser(ctx(), { username: 'anna', password: 'short' })).rejects.toThrow(
 			/at least 12/
 		);
-		await addUser('a@example.com');
-		await expect(resetPassword(ctx(), 'a@example.com', 'short')).rejects.toThrow(/at least 12/);
+		await addUser('anna');
+		await expect(resetPassword(ctx(), 'anna', 'short')).rejects.toThrow(/at least 12/);
 	});
 
 	it("reset-password sets a hash that verifies and deletes only that user's sessions", async () => {
-		const a = await addUser('a@example.com');
-		const b = await addUser('b@example.com');
+		const a = await addUser('anna');
+		const b = await addUser('ben');
 		addSession(a.userId, 'ta');
 		addSession(b.userId, 'tb');
-		await resetPassword(ctx(), 'a@example.com', 'another long password');
+		await resetPassword(ctx(), 'ANNA', 'another long password');
 		expect(sessionsOf(a.userId)).toHaveLength(0);
 		expect(sessionsOf(b.userId)).toHaveLength(1);
 		const c = await auth.$context;
@@ -121,16 +168,16 @@ describe('passwords', () => {
 
 describe('delete', () => {
 	it('requires --confirm', async () => {
-		await addUser('a@example.com');
-		await expect(deleteUser(ctx(), 'a@example.com', false)).rejects.toThrow(/--confirm/);
+		await addUser('anna');
+		await expect(deleteUser(ctx(), 'anna', false)).rejects.toThrow(/--confirm/);
 		expect(listUsers(t.db)).toHaveLength(1);
 	});
 
 	it('nulls references, keeps planned items and the household', async () => {
-		const a = await addUser('a@example.com');
+		const a = await addUser('anna');
 		referenceRows(a.householdId, a.userId);
 		addSession(a.userId, 'ta');
-		await deleteUser(ctx(), 'a@example.com', true);
+		await deleteUser(ctx(), 'anna', true);
 		expect(listUsers(t.db)).toHaveLength(0);
 		expect(t.db.select().from(session).all()).toHaveLength(0);
 		const items = t.db.select().from(plannedItem).all();
@@ -143,11 +190,11 @@ describe('delete', () => {
 
 describe('link', () => {
 	it('moves only the user, nulls old references and deletes sessions', async () => {
-		const a = await addUser('a@example.com', 'One');
+		const a = await addUser('anna', 'One');
 		const other = t.db.insert(household).values({ name: 'Two' }).returning().get();
 		referenceRows(a.householdId, a.userId);
 		addSession(a.userId, 'ta');
-		await linkUser(ctx(), 'a@example.com', other.id);
+		await linkUser(ctx(), 'Anna', other.id);
 		const moved = t.db.select().from(user).where(eq(user.id, a.userId)).get()!;
 		expect(moved.household_id).toBe(other.id);
 		expect(sessionsOf(a.userId)).toHaveLength(0);
@@ -187,7 +234,7 @@ function createTestDbAt(dir: string) {
 
 describe('bundle', () => {
 	it('builds and runs `user list` against a migrated temp DB', async () => {
-		await addUser('a@example.com');
+		await addUser('anna');
 		t.db.$client.pragma('wal_checkpoint(TRUNCATE)');
 		// Externals resolve from node_modules, so the bundle must live inside the project.
 		const out = join(process.cwd(), 'dist', 'cli.js');
@@ -213,6 +260,7 @@ describe('bundle', () => {
 		});
 		expect(run.stderr).toBe('');
 		expect(run.status).toBe(0);
-		expect(run.stdout).toContain('a@example.com');
+		expect(run.stdout).toContain('anna\tanna\t');
+		expect(run.stdout).not.toContain('@');
 	}, 60_000);
 });

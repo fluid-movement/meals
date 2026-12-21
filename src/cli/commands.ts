@@ -2,6 +2,13 @@ import { eq } from 'drizzle-orm';
 import { MIN_PASSWORD_LENGTH, type Auth } from '../lib/server/auth';
 import type { Db } from '../lib/server/db/index';
 import { household, plannedItem, requestedMeal, user } from '../lib/server/db/schema';
+import {
+	isValidUsername,
+	normalizeUsername as normalize,
+	placeholderAddress,
+	USERNAME_MAX_LENGTH,
+	USERNAME_MIN_LENGTH
+} from '../lib/server/username';
 import { assignHousehold, findHouseholdById } from './households';
 
 export class CliError extends Error {}
@@ -12,33 +19,45 @@ export function assertPassword(password: string): void {
 	}
 }
 
-export function normalizeEmail(email: string | undefined): string {
-	const value = email?.trim().toLowerCase();
-	if (!value || !value.includes('@')) throw new CliError('A valid <email> is required.');
+/** Trims and lowercases the <username> argument and checks the username rules. */
+export function normalizeUsername(input: string | undefined): string {
+	if (!input?.trim()) throw new CliError('A <username> is required.');
+	const value = normalize(input);
+	if (!isValidUsername(value)) {
+		throw new CliError(
+			`Invalid username "${input}": use ${USERNAME_MIN_LENGTH}-${USERNAME_MAX_LENGTH} characters, only letters, digits, "_", "." or "-".`
+		);
+	}
 	return value;
 }
 
-async function requireUser(auth: Auth, email: string) {
-	const found = await (await auth.$context).internalAdapter.findUserByEmail(email);
-	if (!found) throw new CliError(`No user with email ${email}.`);
-	return found.user;
+function findByUsername(db: Db, username: string) {
+	return db.select({ id: user.id }).from(user).where(eq(user.username, username)).get();
+}
+
+function requireUser(db: Db, username: string) {
+	const found = findByUsername(db, username);
+	if (!found) throw new CliError(`No user named ${username}.`);
+	return found;
 }
 
 export async function createUser(
 	{ db, auth }: { db: Db; auth: Auth },
-	input: { email: string; name?: string; household?: string; password: string }
+	input: { username: string; name?: string; household?: string; password: string }
 ) {
-	const email = normalizeEmail(input.email);
+	const username = normalizeUsername(input.username);
 	assertPassword(input.password);
 	const ctx = await auth.$context;
-	if (await ctx.internalAdapter.findUserByEmail(email)) {
-		throw new CliError(`A user with email ${email} already exists.`);
+	if (findByUsername(db, username)) {
+		throw new CliError(`A user named ${username} already exists.`);
 	}
 	const home = assignHousehold(db, input.household);
 	const created = await ctx.internalAdapter.createUser(
 		{
-			email,
-			name: input.name?.trim() || email.split('@')[0],
+			username,
+			// Better Auth core requires these columns; the value is synthetic and never shown.
+			email: placeholderAddress(username),
+			name: input.name?.trim() || username,
 			emailVerified: true,
 			household_id: home.id
 		},
@@ -56,35 +75,39 @@ export async function createUser(
 export function listUsers(db: Db) {
 	return db
 		.select({
-			email: user.email,
+			username: user.username,
 			name: user.name,
 			householdId: user.household_id,
 			household: household.name
 		})
 		.from(user)
 		.innerJoin(household, eq(household.id, user.household_id))
-		.orderBy(user.email)
+		.orderBy(user.username)
 		.all();
 }
 
 export async function resetPassword(
-	{ auth }: { auth: Auth },
-	emailInput: string,
+	{ db, auth }: { db: Db; auth: Auth },
+	usernameInput: string,
 	password: string
 ) {
-	const email = normalizeEmail(emailInput);
+	const username = normalizeUsername(usernameInput);
 	assertPassword(password);
 	const ctx = await auth.$context;
-	const found = await requireUser(auth, email);
+	const found = requireUser(db, username);
 	await ctx.internalAdapter.updatePassword(found.id, await ctx.password.hash(password));
 	await ctx.internalAdapter.deleteUserSessions(found.id);
 }
 
 /** Deletes the user, sessions and accounts. FK SET NULL clears cook_user_id / requested_by. */
-export async function deleteUser({ auth }: { auth: Auth }, emailInput: string, confirm: boolean) {
-	const email = normalizeEmail(emailInput);
+export async function deleteUser(
+	{ db, auth }: { db: Db; auth: Auth },
+	usernameInput: string,
+	confirm: boolean
+) {
+	const username = normalizeUsername(usernameInput);
 	if (!confirm) throw new CliError('Refusing to delete a user without --confirm.');
-	const found = await requireUser(auth, email);
+	const found = requireUser(db, username);
 	await (await auth.$context).internalAdapter.deleteUser(found.id);
 }
 
@@ -94,17 +117,17 @@ export async function deleteUser({ auth }: { auth: Auth }, emailInput: string, c
  */
 export async function linkUser(
 	{ db, auth }: { db: Db; auth: Auth },
-	emailInput: string,
+	usernameInput: string,
 	householdId: string | undefined
 ) {
-	const email = normalizeEmail(emailInput);
+	const username = normalizeUsername(usernameInput);
 	if (!householdId) throw new CliError('--household <id> is required.');
 	if (!findHouseholdById(db, householdId))
 		throw new CliError(`No household with id ${householdId}.`);
-	const found = await requireUser(auth, email);
+	const found = requireUser(db, username);
 	const current = db.select({ h: user.household_id }).from(user).where(eq(user.id, found.id)).get();
 	if (current?.h === householdId) {
-		throw new CliError(`${email} is already in household ${householdId}.`);
+		throw new CliError(`${username} is already in household ${householdId}.`);
 	}
 	const ctx = await auth.$context;
 	db.transaction((tx) => {

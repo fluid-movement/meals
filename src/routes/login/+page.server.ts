@@ -16,16 +16,17 @@ export const actions: Actions = {
 			const value = form.get(name);
 			return typeof value === 'string' ? value : '';
 		};
-		const email = field('email').trim();
+		const username = field('username').trim();
 		const password = field('password');
-		if (!email || !password) return fail(400, { email, error: de.login.missing });
+		if (!username || !password) return fail(400, { username, error: de.login.missing });
 
-		const response = await signInViaHandler(getAuth(), request, { email, password });
-		if (response.status === 429) return fail(429, { email, error: de.login.tooMany });
-		if (response.status === 400 || response.status === 401) {
-			return fail(400, { email, error: de.login.invalid });
+		const response = await signInViaHandler(getAuth(), request, { username, password });
+		if (response.status === 429) return fail(429, { username, error: de.login.tooMany });
+		// 422: the username breaks the format rules, so it cannot exist; same message as a miss.
+		if (response.status === 400 || response.status === 401 || response.status === 422) {
+			return fail(400, { username, error: de.login.invalid });
 		}
-		if (!response.ok) return fail(500, { email, error: de.login.failed });
+		if (!response.ok) return fail(500, { username, error: de.login.failed });
 
 		copyAuthCookies(response, cookies);
 		redirect(303, safeReturnTo(url.searchParams.get(RETURN_TO_PARAM)));

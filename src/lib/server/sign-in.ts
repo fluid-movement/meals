@@ -7,13 +7,13 @@ import { AUTH_BASE_PATH } from './route-guard';
 const FORWARDED_HEADERS = ['x-real-ip', 'user-agent'];
 
 /**
- * Signs in through Better Auth's HTTP handler, never `auth.api.signInEmail`, so the
+ * Signs in through Better Auth's HTTP handler, never `auth.api.signInUsername`, so the
  * rate limiter and the disabled-path checks apply exactly as for a direct API call.
  */
 export function signInViaHandler(
 	auth: Auth,
 	incoming: Request,
-	credentials: { email: string; password: string }
+	credentials: { username: string; password: string }
 ): Promise<Response> {
 	const url = new URL(incoming.url);
 	const headers = new Headers({ 'content-type': 'application/json', origin: url.origin });
@@ -22,7 +22,7 @@ export function signInViaHandler(
 		if (value) headers.set(name, value);
 	}
 	return auth.handler(
-		new Request(new URL(`${AUTH_BASE_PATH}/sign-in/email`, url), {
+		new Request(new URL(`${AUTH_BASE_PATH}/sign-in/username`, url), {
 			method: 'POST',
 			headers,
 			body: JSON.stringify(credentials)

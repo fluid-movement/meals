@@ -17,6 +17,7 @@ import {
 	updatePlannedItem
 } from './plan';
 import { createTestDb, type TestDb } from './test/db';
+import { placeholderAddress } from './username';
 
 let t: TestDb;
 let home: string;
@@ -34,7 +35,7 @@ function addUser(householdId: string, name: string): string {
 	const id = crypto.randomUUID();
 	t.db
 		.insert(user)
-		.values({ id, name, email: `${id}@example.test`, household_id: householdId })
+		.values({ id, name, username: id, email: placeholderAddress(id), household_id: householdId })
 		.run();
 	return id;
 }

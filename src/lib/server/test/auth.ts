@@ -1,8 +1,9 @@
 import type { Auth } from '../auth';
 import type { Db } from '../db/index';
 import { household } from '../db/schema';
+import { normalizeUsername, placeholderAddress } from '../username';
 
-export type SeedUser = { email: string; password: string; name: string; householdName?: string };
+export type SeedUser = { username: string; password: string; name: string; householdName?: string };
 
 /**
  * Creates a household and a credential user in it, the way the CLI does: through Better Auth's
@@ -15,9 +16,11 @@ export async function seedUser(auth: Auth, db: Db, input: SeedUser) {
 		.returning()
 		.all();
 	const ctx = await auth.$context;
+	const username = normalizeUsername(input.username);
 	const user = await ctx.internalAdapter.createUser(
 		{
-			email: input.email.toLowerCase(),
+			username,
+			email: placeholderAddress(username),
 			name: input.name,
 			emailVerified: true,
 			household_id: home.id

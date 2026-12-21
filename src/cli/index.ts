@@ -8,7 +8,7 @@ import {
 	deleteUser,
 	linkUser,
 	listUsers,
-	normalizeEmail,
+	normalizeUsername,
 	resetPassword
 } from './commands';
 import { openExistingDb } from './open-db';
@@ -21,11 +21,14 @@ const USAGE = `Usage: cli user <command> | cli backup | cli restore <backup file
                                        prune local copies older than 7 days, call BACKUP_PING_URL
   restore <file> --confirm             replace DATA_DIR/app.db with a backup (.db.gz or .db);
                                        only while the app is stopped
-  user create <email> [--name <name>] [--household <name|id>] [--password-stdin]
+  user create <username> [--name <display name>] [--household <name|id>] [--password-stdin]
   user list
-  user reset-password <email> [--password-stdin]
-  user delete <email> --confirm
-  user link <email> --household <id>
+  user reset-password <username> [--password-stdin]
+  user delete <username> --confirm
+  user link <username> --household <id>
+
+Usernames: 3-32 characters, letters, digits, "_", "." or "-"; stored lowercase, login ignores case.
+The display name defaults to the username.
 
 Environment: DATA_DIR (default ./data); BETTER_AUTH_SECRET (user commands);
 S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, optional S3_SSE
@@ -81,7 +84,7 @@ async function main(argv: string[]) {
 			help: { type: 'boolean', short: 'h', default: false }
 		}
 	});
-	const [group, command, email] = positionals;
+	const [group, command, usernameArg] = positionals;
 	const dataDir = process.env.DATA_DIR || './data';
 	if (!values.help && group === 'backup') {
 		const { s3, bucket, sse } = s3FromEnv(process.env);
@@ -119,16 +122,16 @@ async function main(argv: string[]) {
 		const ctx = { db, auth };
 		switch (command) {
 			case 'create': {
-				normalizeEmail(email);
+				const username = normalizeUsername(usernameArg);
 				const password = await readPassword(values['password-stdin'], true);
 				const result = await createUser(ctx, {
-					email,
+					username,
 					name: values.name,
 					household: values.household,
 					password
 				});
 				console.log(
-					`Created user ${email} in household ${result.householdId}${result.householdCreated ? ' (new)' : ''}.`
+					`Created user ${username} in household ${result.householdId}${result.householdCreated ? ' (new)' : ''}.`
 				);
 				break;
 			}
@@ -136,24 +139,28 @@ async function main(argv: string[]) {
 				const users = listUsers(db);
 				if (users.length === 0) console.log('No users.');
 				for (const u of users)
-					console.log(`${u.email}\t${u.name}\t${u.household} (${u.householdId})`);
+					console.log(`${u.username}\t${u.name}\t${u.household} (${u.householdId})`);
 				break;
 			}
 			case 'reset-password': {
-				normalizeEmail(email);
+				const username = normalizeUsername(usernameArg);
 				const password = await readPassword(values['password-stdin'], true);
-				await resetPassword(ctx, email, password);
-				console.log(`Password reset for ${email}; all sessions were deleted.`);
+				await resetPassword(ctx, username, password);
+				console.log(`Password reset for ${username}; all sessions were deleted.`);
 				break;
 			}
-			case 'delete':
-				await deleteUser(ctx, email, values.confirm);
-				console.log(`Deleted user ${email}.`);
+			case 'delete': {
+				const username = normalizeUsername(usernameArg);
+				await deleteUser(ctx, username, values.confirm);
+				console.log(`Deleted user ${username}.`);
 				break;
-			case 'link':
-				await linkUser(ctx, email, values.household);
-				console.log(`Moved ${email} to household ${values.household}; sessions were deleted.`);
+			}
+			case 'link': {
+				const username = normalizeUsername(usernameArg);
+				await linkUser(ctx, username, values.household);
+				console.log(`Moved ${username} to household ${values.household}; sessions were deleted.`);
 				break;
+			}
 			default:
 				console.log(USAGE);
 				return 1;

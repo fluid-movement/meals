@@ -12,7 +12,7 @@ you; nothing in this repository changes them.
 
 ```sh
 BETTER_AUTH_SECRET=$(openssl rand -base64 32) ALLOW_EMPTY_DB=1 docker compose up --build
-docker compose exec app cli user create anna@example.com --name Anna
+docker compose exec app cli user create anna --name Anna
 ```
 
 Open <http://localhost:3000>. The named volume `data` holds `/data`; remove `ALLOW_EMPTY_DB` once
@@ -57,7 +57,7 @@ Open <http://localhost:3000>. The named volume `data` holds `/data`; remove `ALL
       daily period and set its URL as `BACKUP_PING_URL`. The backup calls it (GET) only after a
       successful upload, so a backup that never runs also alerts.
 - [ ] **Users:** created only via the CLI in the running container:
-      `docker exec -it <container> cli user create anna@example.com --name Anna` (see the README for
+      `docker exec -it <container> cli user create anna --name Anna` (see the README for
       all user commands). On Coolify, use the container's _Terminal_ tab or `docker ps` on the server
       to find the container name.
 

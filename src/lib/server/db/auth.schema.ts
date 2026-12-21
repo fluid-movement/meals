@@ -5,6 +5,8 @@ import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 export const user = sqliteTable('user', {
 	id: text('id').primaryKey(),
 	name: text('name').notNull(),
+	// Required by Better Auth core; holds a synthetic `<username>@users.invalid` that is never
+	// shown or used (see src/lib/server/username.ts). Login is by username.
 	email: text('email').notNull().unique(),
 	emailVerified: integer('email_verified', { mode: 'boolean' }).default(false).notNull(),
 	image: text('image'),
@@ -15,6 +17,7 @@ export const user = sqliteTable('user', {
 		.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
 		.$onUpdate(() => /* @__PURE__ */ new Date())
 		.notNull(),
+	username: text('username').notNull().unique(),
 	household_id: text('household_id')
 		.notNull()
 		.references(() => household.id)

@@ -44,3 +44,7 @@
 * [Turning off rolling updates on Coolify depends on the version](/findings/01MACD1A4M2BP3K1BBWGP6MKPJ.md) - Coolify has no plain "rolling updates" toggle.
 * [Coolify's own healthcheck would fail on this image without the Dockerfile HEALTHCHECK](/findings/01MACD1A4M48KX1Z9VZEWKZNFP.md) - The runtime image is bookworm-slim, which has no curl or wget.
 * [The AWS SDK sends a Buffer body as a plain PUT that S3-compatible servers accept](/findings/01MACD1A4NF4YNG3AW5Y8KC4RX.md) - With the fake S3 server, the received body gunzipped directly into a valid DB, with no aws-chunked framing.
+* [Regenerating needs the whole `drizzle/` folder removed](/findings/01MACDHSQMGBHV43T1D7X4Q2E1.md) - If only the `.sql` and meta files are deleted, `drizzle-kit generate` fails with ENOENT on `meta/_journal.json`.
+* [The username plugin's create hook also validates and checks uniqueness on `internalAdapter.createUser`](/findings/01MACDHSQMQQC72XE3FEBF969C.md) - In `better-auth/dist/plugins/username/index.mjs`, `databaseHooks.user.create.before` runs `validateUsername` (format and uniqueness) for any path other than `/sign-up/email` and `/update-user`, which includes CLI calls with no path.
+* [The existing local `./data/app.db` is stale](/findings/01MACDHSQN5Q9TMR95DJ44EYXG.md) - `./data/app.db` was built from the old migrations.
+* [docs/deploy.md still mentions "email" once, as a Coolify notification channel](/findings/01MACDHSQNG5K3CMYQB4AWNYJR.md) - Line 54 reads "enable a channel (email, Telegram, ...)".

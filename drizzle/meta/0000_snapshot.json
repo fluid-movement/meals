@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "0605b04b-d83b-4bcd-a596-16ca1fc31a19",
+  "id": "3582c85a-abd1-445f-a2fc-9ba4c62c7fdf",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "household": {
@@ -176,6 +176,14 @@
             "name_normalized"
           ],
           "isUnique": false
+        },
+        "meal_household_archived_idx": {
+          "name": "meal_household_archived_idx",
+          "columns": [
+            "household_id",
+            "archived_at"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -227,7 +235,16 @@
           "autoincrement": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "meal_tag_household_tag_idx": {
+          "name": "meal_tag_household_tag_idx",
+          "columns": [
+            "household_id",
+            "tag_id"
+          ],
+          "isUnique": false
+        }
+      },
       "foreignKeys": {
         "meal_tag_household_id_household_id_fk": {
           "name": "meal_tag_household_id_household_id_fk",
@@ -1104,6 +1121,13 @@
           "autoincrement": false,
           "default": "(cast(unixepoch('subsecond') * 1000 as integer))"
         },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "household_id": {
           "name": "household_id",
           "type": "text",
@@ -1117,6 +1141,13 @@
           "name": "user_email_unique",
           "columns": [
             "email"
+          ],
+          "isUnique": true
+        },
+        "user_username_unique": {
+          "name": "user_username_unique",
+          "columns": [
+            "username"
           ],
           "isUnique": true
         }

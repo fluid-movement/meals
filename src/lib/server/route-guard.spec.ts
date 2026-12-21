@@ -23,7 +23,7 @@ describe('routeAccess', () => {
 		}
 	);
 
-	it.each(['/api/auth/sign-in/email', '/api/auth/sign-out', '/api/auth/get-session'])(
+	it.each(['/api/auth/sign-in/username', '/api/auth/sign-out', '/api/auth/get-session'])(
 		'hands allowlisted %s to Better Auth',
 		(path) => {
 			expect(routeAccess(path)).toBe('auth-api');
@@ -35,7 +35,9 @@ describe('routeAccess', () => {
 		'/api/auth/',
 		'/api/auth/sign-up/email',
 		'/api/auth/update-user',
-		'/api/auth/sign-in/email/',
+		'/api/auth/sign-in/email',
+		'/api/auth/sign-in/username/',
+		'/api/auth/is-username-available',
 		'/api/auth/sign-in/social',
 		'/api/auth/list-sessions',
 		'/api/auth/ok'

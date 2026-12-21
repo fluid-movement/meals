@@ -37,15 +37,17 @@
 				})}
 			>
 				<div class="flex flex-col gap-2">
-					<Label for="email">{de.login.email}</Label>
+					<Label for="username">{de.login.username}</Label>
 					<Input
-						id="email"
-						name="email"
-						type="email"
+						id="username"
+						name="username"
+						type="text"
 						autocomplete="username"
-						inputmode="email"
+						autocapitalize="none"
+						autocorrect="off"
+						spellcheck={false}
 						required
-						value={form?.email ?? ''}
+						value={form?.username ?? ''}
 						class="h-12 text-base"
 					/>
 				</div>

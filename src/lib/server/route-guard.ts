@@ -6,7 +6,7 @@ export const AUTH_BASE_PATH = '/api/auth';
  * CLI, so nothing that creates or changes users may be exposed; every other /api/auth path is 404.
  */
 export const AUTH_API_ALLOWLIST: readonly string[] = [
-	'/sign-in/email',
+	'/sign-in/username',
 	'/sign-out',
 	'/get-session'
 ];

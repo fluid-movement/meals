@@ -22,6 +22,7 @@ import { createPlannedItem } from './plan';
 import { requestMeal } from './requests';
 import { applyPickedTags, createCategory, getMealTags, renameTag } from './tags';
 import { createTestDb, type TestDb } from './test/db';
+import { placeholderAddress } from './username';
 
 const fixture = (name: string) =>
 	readFileSync(new URL(`../import-export/fixtures/${name}`, import.meta.url), 'utf8');
@@ -38,7 +39,7 @@ function addUser(householdId: string, name: string): string {
 	const id = crypto.randomUUID();
 	t.db
 		.insert(user)
-		.values({ id, name, email: `${id}@example.test`, household_id: householdId })
+		.values({ id, name, username: id, email: placeholderAddress(id), household_id: householdId })
 		.run();
 	return id;
 }

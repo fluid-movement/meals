@@ -1,0 +1,6 @@
+- [ ] Login works with username + password (case-insensitive username); the login form has no email field or wording; error messages are German
+- [ ] CLI user create/list/reset-password/delete/link take a username; a duplicate (any case) or invalid username fails with a clear error; tests cover create, duplicate, invalid, reset-password, delete, link
+- [ ] No user-facing or CLI-facing occurrence of email/E-Mail remains in src, README, docs, scripts or tests, except the unavoidable synthetic column inside the generated Better Auth schema (documented in a comment); the synthetic email is never displayed
+- [ ] Migrations are regenerated from scratch as one clean set; pnpm auth:schema still works with the household_id FK patch intact; a fresh DB migrates and the app starts
+- [ ] Update-user, change-email and username change via the Better Auth API are blocked (tested); sign-up stays disabled; the household_id input:false test still passes
+- [ ] e2e tests use the username and pass against the seeded temp DB; pnpm check, pnpm lint and pnpm test:unit --run pass
