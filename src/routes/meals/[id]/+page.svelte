@@ -3,11 +3,13 @@
 	import { resolve } from '$app/paths';
 	import { fromAction } from 'svelte/attachments';
 	import { toast } from 'svelte-sonner';
+	import LikeButton from '#lib/components/meals/like-button.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { de, t } from '#lib/i18n/de.ts';
+	import { relativeLabel } from '#lib/date.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import type { PageProps } from './$types';
 
@@ -17,6 +19,15 @@
 	const effort = $derived(
 		meal.effort === 1 || meal.effort === 2 || meal.effort === 3 ? meal.effort : null
 	);
+
+	const dateFormat = new Intl.DateTimeFormat('de-DE', {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+		timeZone: 'UTC'
+	});
+	const formatDate = (iso: string) => dateFormat.format(new Date(`${iso}T00:00:00Z`));
 
 	let archiveOpen = $state(false);
 	let busy = $state(false);
@@ -57,7 +68,11 @@
 	</Button>
 </div>
 
-<PageHeader title={meal.name} emoji="🍽️" />
+<PageHeader title={meal.name} emoji="🍽️">
+	{#snippet actions()}
+		<LikeButton mealId={meal.id} liked={meal.liked} />
+	{/snippet}
+</PageHeader>
 
 {#if meal.archived_at}
 	<div
@@ -148,6 +163,41 @@
 			</Card.Content>
 		</Card.Root>
 	{/if}
+
+	<Card.Root class="rounded-3xl">
+		<Card.Header>
+			<Card.Title class="font-display text-lg">🍴 {de.meals.history.title}</Card.Title>
+			{#if data.lastEaten}
+				<p class="flex flex-wrap gap-2 text-sm">
+					<span class="rounded-full bg-accent px-3 py-1 font-medium text-accent-foreground">
+						{t('meals.history.lastBadge', { when: relativeLabel(data.lastEaten, data.today) })}
+					</span>
+					<span class="rounded-full bg-secondary px-3 py-1 text-secondary-foreground">
+						{t('meals.history.times', { n: data.timesEaten })}
+					</span>
+				</p>
+			{/if}
+		</Card.Header>
+		<Card.Content>
+			{#if data.history.length === 0}
+				<p class="text-muted-foreground">{de.meals.history.empty}</p>
+			{:else}
+				<ul class="flex flex-col gap-2">
+					{#each data.history as entry (entry.id)}
+						<li class="flex flex-col">
+							<span class="font-medium">
+								{formatDate(entry.date)} · {de.plan.slotEmoji[entry.slot]}
+								{de.plan.slots[entry.slot]}
+							</span>
+							{#if entry.note}
+								<span class="text-sm break-words text-muted-foreground">{entry.note}</span>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Card.Content>
+	</Card.Root>
 
 	{#if meal.notes}
 		<Card.Root class="rounded-3xl">

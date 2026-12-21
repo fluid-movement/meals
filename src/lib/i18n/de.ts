@@ -112,6 +112,14 @@ export const de = {
 			2: 'Etwas Arbeit',
 			3: 'Kochprojekt'
 		},
+		like: 'Gefällt uns',
+		unlike: 'Gefällt uns nicht mehr',
+		history: {
+			title: 'Schon gegessen',
+			empty: 'Noch nie gegessen.',
+			lastBadge: 'zuletzt {when}',
+			times: '{n}× gegessen'
+		},
 		detail: {
 			book: '{title}, S. {page}',
 			page: 'S. {page}',

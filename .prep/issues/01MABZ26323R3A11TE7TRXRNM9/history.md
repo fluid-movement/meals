@@ -1,3 +1,9 @@
 - 2026-12-21T09:32:04Z edited by claude-code: title, requirement
 
 - 2026-12-21T10:19:51Z edited by claude-code: requirement
+
+- 2026-12-21T11:22:11Z claude-code: orchestrate: impl sonnet, check sonnet, direct mode B=1be6f00c45e0e9e0d18df37e0b7bdb098cc6f8dc
+
+- 2026-12-21T11:23:53Z claude-code: Implemented, ready for check: Added derived eaten-history helpers, history list and "zuletzt" badge on meal detail, and a shared heart (like-button component + toggleLike action) on meal list cards and detail. Changes are in the working tree of the main checkout, uncommitted.
+
+- 2026-12-21T11:23:53Z claude-code: Problems: No e2e test added for the heart (the brief asks for none). I did not manually exercise the optimistic UI in a browser.

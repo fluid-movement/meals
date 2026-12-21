@@ -19,6 +19,7 @@ export type MealListItem = Pick<
 	| 'cook_minutes'
 	| 'book_title'
 	| 'archived_at'
+	| 'liked'
 >;
 export type DuplicateMeal = Pick<Meal, 'id' | 'name' | 'archived_at'>;
 
@@ -121,6 +122,17 @@ export function restoreMeal(db: Db, householdId: string, id: string): boolean {
 	return restored.length > 0;
 }
 
+/** Flips the shared heart. Returns the new value, or undefined if the meal is not in the household. */
+export function toggleLike(db: Db, householdId: string, id: string): boolean | undefined {
+	const [row] = db
+		.update(meal)
+		.set({ liked: sql`not ${meal.liked}` })
+		.where(scoped(householdId, id))
+		.returning({ liked: meal.liked })
+		.all();
+	return row?.liked;
+}
+
 /** A meal of the household with its URLs in order, archived or not. */
 export function getMeal(db: Db, householdId: string, id: string): MealWithUrls | undefined {
 	const row = db.select().from(meal).where(scoped(householdId, id)).get();
@@ -161,7 +173,8 @@ export function listMeals(
 			prep_minutes: meal.prep_minutes,
 			cook_minutes: meal.cook_minutes,
 			book_title: meal.book_title,
-			archived_at: meal.archived_at
+			archived_at: meal.archived_at,
+			liked: meal.liked
 		})
 		.from(meal)
 		.where(

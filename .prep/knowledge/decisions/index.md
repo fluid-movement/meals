@@ -89,3 +89,7 @@
 * [Sheet component added through the shadcn-svelte CLI](/decisions/01MAC5BF14432F9Z6GPY4387DP.md) - The CLI also wanted to overwrite `ui/button`; I reverted that so the existing button stays unchanged.
 * [Form actions keep the selected week](/decisions/01MAC5BF144F4WB7RR1XQ9Z019.md) - Actions are posted to `?week=<monday>&/<action>` (on the day view, `?/<action>`).
 * [Slot list duplicated in a client-safe module, guarded by a test](/decisions/01MAC5BF14VCNJEK02KKVTKJMJ.md) - Client code cannot import `$lib/server/db/schema`, so `SLOTS` lives in `plan-view.ts`.
+* [History helpers return Maps](/decisions/01MAC5FZE3CCCY27E7VTX9MN12.md) - `lastEaten` and `timesEaten` return `Map<mealId, value>` with never-eaten meals absent, so suggestions and the dashboard can look up many meals with one query.
+* [Badge text](/decisions/01MAC5FZE4DBT6N4VQTCE7N529.md) - The badge is `zuletzt {relativeLabel(...)}` with the existing `relativeLabel` and the server `locals.today` returned from load.
+* [like-button takes an `action` prop](/decisions/01MAC5FZE4QZ1KQB2Q41ZBK5JQ.md) - It defaults to `?/toggleLike`.
+* [toggleLike is one atomic update](/decisions/01MAC5FZE4WJXRESPA7PH0RKBB.md) - `toggleLike(db, householdId, id)` runs `set liked = not liked` scoped by household and returns the new value, or undefined for a foreign or unknown meal.

@@ -2,6 +2,7 @@ import { fail } from '@sveltejs/kit';
 import { getDb } from '#lib/server/app.ts';
 import { householdIdOf } from '#lib/server/household.ts';
 import { listMeals, restoreMeal } from '#lib/server/meals.ts';
+import { toggleLikeAction } from '#lib/server/like-action.ts';
 import { de } from '#lib/i18n/de.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -13,6 +14,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 };
 
 export const actions: Actions = {
+	toggleLike: toggleLikeAction,
 	restore: async ({ locals, request }) => {
 		const id = (await request.formData()).get('id');
 		if (typeof id !== 'string' || !restoreMeal(getDb(), householdIdOf(locals), id)) {

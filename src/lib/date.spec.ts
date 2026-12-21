@@ -71,3 +71,9 @@ describe('relativeLabel', () => {
 		expect(relativeLabel(date, t)).toBe(label);
 	});
 });
+
+describe('relativeLabel for "zuletzt" badges', () => {
+	it('reads "vor N Wochen" for dates weeks back', () => {
+		expect(relativeLabel('2026-11-30', '2026-12-21')).toBe('vor 3 Wochen');
+	});
+});

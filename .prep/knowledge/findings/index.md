@@ -25,3 +25,4 @@
 * [Käse/Kase cannot coexist as two stored tags](/findings/01MAC4TP4FSC25EJBR1A6G7S8F.md) - Both normalize to `kase`, so `createTag` returns the existing tag.
 * [ESLint flags untyped inline callback params passed to typed component props](/findings/01MAC5BF154KHAWV4JYC78SBEJ.md) - `@typescript-eslint/no-unsafe-argument` fired on `onadd={(slot) => ...}` in a `.svelte` template.
 * [`shadcn-svelte add` overwrites existing components when run with `--overwrite`](/findings/01MAC5BF15FZBJVCY1HY89YCG7.md) - It has no flag to skip files that already exist.
+* [Run the checks through pnpm](/findings/01MAC5FZE553YDTVMP1S5EQF4X.md) - `npx prettier` fails with EBADDEVENGINES.
