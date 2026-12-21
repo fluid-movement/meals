@@ -9,3 +9,5 @@
 - 2026-12-21T11:07:03Z claude-code: Problems: - The Dockerfile and wrapper were not built or run, because there is no Docker run here. The bundle itself was run locally with node, and the missing-DB case exits 1 with a clear message. - Create, delete and link were exercised only through tests that call the command functions directly. The interactive prompt and `--password-stdin` paths were not tested.
 
 - 2026-12-21T11:07:20Z claude-code: gate 9c50d9d76c06698196e1c08bbde3359e198dddbc covers 9c50d9d76c06698196e1c08bbde3359e198dddbc: 0 check+lint+unit
+
+- 2026-12-21T11:07:49Z claude-code: Check failed: - The --password-stdin path and the interactive muted prompt have no automated test; I verified them by reading the code only. - The Docker image was not built, so the wrapper and the production node_modules externals are unverified at runtime. - The tests build into the project's dist/, which is gitignored.

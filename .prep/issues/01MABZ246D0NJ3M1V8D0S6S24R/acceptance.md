@@ -1,8 +1,8 @@
-- [ ] Two users created with the CLI end up in the same household and see the same data
-- [ ] reset-password enforces the 12-char minimum, accepts --password-stdin and deletes that user's sessions (tested)
-- [ ] user delete requires --confirm, sets cook_user_id and requested_by to NULL and keeps planned items (tested)
-- [ ] user link moves only the user, nulls their references in the old household and deletes their sessions (tested)
-- [ ] The CLI never runs migrations or creates the DB: a missing DB file exits non-zero with a clear message (tested)
-- [ ] The esbuild bundle runs: a test executes node dist/cli.js user list against a migrated temp DB; the Docker image exposes it as `cli`
-- [ ] README 'Managing users' documents docker exec usage and the one-off docker run --rm -v <volume>:/data recovery path
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
+- [x] Two users created with the CLI end up in the same household and see the same data
+- [x] reset-password enforces the 12-char minimum, accepts --password-stdin and deletes that user's sessions (tested)
+- [x] user delete requires --confirm, sets cook_user_id and requested_by to NULL and keeps planned items (tested)
+- [x] user link moves only the user, nulls their references in the old household and deletes their sessions (tested)
+- [x] The CLI never runs migrations or creates the DB: a missing DB file exits non-zero with a clear message (tested)
+- [x] The esbuild bundle runs: a test executes node dist/cli.js user list against a migrated temp DB; the Docker image exposes it as `cli`
+- [x] README 'Managing users' documents docker exec usage and the one-off docker run --rm -v <volume>:/data recovery path
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass
