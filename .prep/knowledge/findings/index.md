@@ -35,3 +35,5 @@
 * [Chromium offline emulation also covers service worker fetches](/findings/01MACBBMZHGF38XSNQZASM436V.md) - `context.setOffline(true)` in Playwright was enough to exercise the worker's offline paths, so criterion 4 can be checked automatically.
 * [undici fetch with `redirect: 'manual'` returns the real 3xx response](/findings/01MACBYVZSPJRYPD4C257R20A2.md) - Unlike browsers, Node/undici give access to the status and `Location` header, so manual hop-by-hop validation works.
 * [Heredoc file writes through Bash can hang in this environment](/findings/01MACBYVZTN3CBW269B00CR6HG.md) - A Bash call that created the fixture files with `cat <<'EOF'` wrote all the files but never returned and had to be stopped.
+* [archiveMeal signature](/findings/01MACCA8RW4KZ41XQQ3ZMQJ0J9.md) - `archiveMeal` takes a `now: Date` argument, which the tests supply.
+* [Both planner loaders changed](/findings/01MACCA8RX4AW5T8100M2Y3PW0.md) - The planner loader changes touch both `/plan` and `/plan/[date]`, since the strip appears in the slot picker on both pages.

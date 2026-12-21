@@ -140,3 +140,8 @@
 * [Prefill only fills empty fields](/decisions/01MACBYVZRQV8MJ3P4JA61AAH1.md) - Name, image, prep, cook and servings are now bound local state in `MealFields`.
 * [Parsing details](/decisions/01MACBYVZS8ZK396NATGTGBJ6H.md) - Lookup order: - **JSON-LD:** every `application/ld+json` block is read, and broken blocks are skipped.
 * [Suggestions resolved server-side, accepted client-side, created only on save](/decisions/01MACBYVZSP065NFQTYB5ENV40.md) - The endpoint maps cuisine, category and keyword names through `resolveTag` (household-scoped, aliases included).
+* [Requested meals filtering and exclusion](/decisions/01MACCA8RT9R1H1CR7JR421Q6Y.md) - Requested meals are not scored.
+* [Weight formula and constants](/decisions/01MACCA8RTHSWX0AX4VSZ9D0Q7.md) - weight = min(days since last eaten, 120) x 1.5 if liked.
+* [Strip empty state](/decisions/01MACCA8RV5FMZ7M2YWECVBET5.md) - With no candidates the strip shows a short empty state linking to /meals/new ("Gericht anlegen") and /settings/data ("Importieren").
+* [Strip shows scored meals only](/decisions/01MACCA8RVM097NKFF1DVQCD0X.md) - The planner loaders pass the top 4 scored meals, not requested ones, because the picker already has a Wünsche section above the strip.
+* [Surprise page](/decisions/01MACCA8RVZRYC6QA54779HW49.md) - The pool is the scored list.
