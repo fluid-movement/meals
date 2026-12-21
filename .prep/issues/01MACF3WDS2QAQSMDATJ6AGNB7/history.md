@@ -11,3 +11,5 @@
 - 2026-12-21T20:45:20Z claude-code: Problems: None open. The checker still has to run the uncommitted measurement scripts itself; I ran mine once, with the results above.
 
 - 2026-12-21T20:46:29Z claude-code: gate 0ffcf284f63f48405e77230575dd6be5da712a50 covers 0ffcf284f63f48405e77230575dd6be5da712a50: 0 check+lint+unit+e2e
+
+- 2026-12-21T20:49:16Z claude-code: Check failed: - No console errors or horizontal overflow on any route in either theme or width (/plan, /plan/[date], /meals, /requests, /stats, /surprise, /tags, /settings/data, /meals/new). - The seven-column week grid appears only at 1920px (auto-fit minmax 12.5rem, a documented decision); 3 columns at 1024 and 4 at 1280. This follows the issue's "fewer columns below". - Light destructive on a /20 tint is 4.19:1. The issue limits light tints to /10 and /15, so this is not a failure. - The working tree is clean.
