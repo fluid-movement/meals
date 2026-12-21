@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { icons } from '#lib/components/app/icons.ts';
+	import SlotIcon from './slot-icon.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { formatDayMonth, formatWeekdayShort, formatLongDate } from '#lib/i18n/format.ts';
 	import { collapsedDay, SLOTS, type PlanSlot } from '#lib/plan-view.ts';
@@ -75,9 +77,9 @@
 	{#each shownSlots as slot (slot)}
 		<div class="flex flex-col gap-1.5">
 			<div class="flex items-center justify-between gap-1">
-				<h3 class="truncate text-sm font-semibold text-muted-foreground">
-					<span aria-hidden="true">{de.plan.slotEmoji[slot]}</span>
-					{de.plan.slots[slot]}
+				<h3 class="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+					<SlotIcon of={slot} />
+					<span class="truncate">{de.plan.slots[slot]}</span>
 				</h3>
 				<button
 					type="button"
@@ -85,7 +87,7 @@
 					aria-label={t('plan.addTo', { slot: de.plan.slots[slot] })}
 					onclick={() => onadd(slot)}
 				>
-					<span aria-hidden="true" class="text-xl leading-none">＋</span>
+					<icons.add aria-hidden="true" class="size-5" />
 				</button>
 			</div>
 			{#if bySlot[slot].length > 0}
@@ -105,17 +107,26 @@
 									{/if}
 								</span>
 								{#if item.cook_name}
-									<span class="text-xs text-muted-foreground">
-										👩‍🍳 {t('plan.cooks', { name: item.cook_name })}
+									<span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
+										<icons.cookPerson aria-hidden="true" class="size-3.5 shrink-0" />
+										{t('plan.cooks', { name: item.cook_name })}
 									</span>
 								{/if}
 								{#if item.note}
-									<span class="w-full truncate text-xs text-muted-foreground">📝 {item.note}</span>
+									<span
+										class="flex w-full min-w-0 items-center gap-1 text-xs text-muted-foreground"
+									>
+										<icons.note aria-hidden="true" class="size-3.5 shrink-0" /><span
+											class="truncate"
+										>
+											{item.note}
+										</span>
+									</span>
 								{/if}
 							</button>
 							{#if bySlot[slot].length > 1}
 								<div class="flex shrink-0 flex-col justify-center">
-									{#each [{ dir: 'up', label: de.plan.moveUp, icon: '▲', off: i === 0 }, { dir: 'down', label: de.plan.moveDown, icon: '▼', off: i === bySlot[slot].length - 1 }] as btn (btn.dir)}
+									{#each [{ dir: 'up', label: de.plan.moveUp, icon: icons.moveUp, off: i === 0 }, { dir: 'down', label: de.plan.moveDown, icon: icons.moveDown, off: i === bySlot[slot].length - 1 }] as btn (btn.dir)}
 										<form method="POST" action="{actionPrefix}/reorder" {@attach planForm()}>
 											<input type="hidden" name="id" value={item.id} />
 											<input type="hidden" name="direction" value={btn.dir} />
@@ -125,7 +136,7 @@
 												aria-label={btn.label}
 												disabled={btn.off}
 											>
-												<span aria-hidden="true" class="text-xs">{btn.icon}</span>
+												<btn.icon aria-hidden="true" class="size-4" />
 											</button>
 										</form>
 									{/each}
@@ -135,7 +146,9 @@
 					{/each}
 				</ul>
 			{:else}
-				<p class="text-sm text-muted-foreground/70">–</p>
+				<p class="text-muted-foreground/70">
+					<icons.empty aria-hidden="true" class="size-4" />
+				</p>
 			{/if}
 		</div>
 	{/each}
@@ -149,21 +162,26 @@
 				<button
 					type="button"
 					class="press inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed px-4 text-sm font-medium transition-colors hover:bg-muted"
-					aria-label={t('plan.addTo', { slot: de.plan.slots[slot] })}
 					onclick={() => onadd(slot)}
 				>
-					<span aria-hidden="true">＋ {de.plan.slotEmoji[slot]}</span>
+					<icons.add aria-hidden="true" class="size-4 shrink-0" />
+					<SlotIcon of={slot} />
 					{de.plan.slots[slot]}
 				</button>
 			{/each}
 			{#if collapsed.canToggle}
 				<button
 					type="button"
-					class="press inline-flex min-h-11 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted"
+					class="press inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted"
 					aria-expanded={extrasOn}
 					onclick={() => (extrasOn = !extrasOn)}
 				>
-					{extrasOn ? de.plan.hideExtras : `＋ ${de.plan.showExtras}`}
+					{#if extrasOn}
+						{de.plan.hideExtras}
+					{:else}
+						<icons.add aria-hidden="true" class="size-4 shrink-0" />
+						{de.plan.showExtras}
+					{/if}
 				</button>
 			{/if}
 		</div>

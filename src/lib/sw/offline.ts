@@ -4,14 +4,14 @@ import { de } from '#lib/i18n/de.ts';
 
 /** Pages that open read-only offline once visited. */
 const CACHED_PAGES = [
-	{ href: '/plan', label: de.nav.plan, emoji: '📅' },
-	{ href: '/meals', label: de.nav.meals, emoji: '🍝' },
-	{ href: '/requests', label: de.nav.wishes, emoji: '💌' }
+	{ href: '/plan', label: de.nav.plan },
+	{ href: '/meals', label: de.nav.meals },
+	{ href: '/requests', label: de.nav.wishes }
 ];
 
 export function offlineHtml(): string {
 	const links = CACHED_PAGES.map(
-		(page) => `<li><a href="${page.href}">${page.emoji} ${page.label}</a></li>`
+		(page) => `<li><a href="${page.href}">${page.label}</a></li>`
 	).join('');
 	return `<!doctype html>
 <html lang="de">
@@ -26,8 +26,7 @@ export function offlineHtml(): string {
 *{box-sizing:border-box}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;padding:max(1.5rem,env(safe-area-inset-top)) 1.5rem max(1.5rem,env(safe-area-inset-bottom))}
 main{max-width:26rem;text-align:center}
-.emoji{font-size:4rem;line-height:1}
-h1{font-size:1.75rem;margin:.75rem 0 .5rem}
+h1{font-size:1.75rem;margin:0 0 .5rem}
 p{color:var(--muted);line-height:1.5}
 ul{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
 a{display:flex;align-items:center;justify-content:center;min-height:3rem;border-radius:999px;text-decoration:none;font-weight:600}
@@ -37,7 +36,6 @@ li a{background:var(--card);color:var(--fg);border:2px solid color-mix(in srgb,v
 </head>
 <body>
 <main>
-<div class="emoji" aria-hidden="true">🥨</div>
 <h1>${de.offline.title}</h1>
 <p>${de.offline.text}</p>
 <p>${de.offline.hint}</p>

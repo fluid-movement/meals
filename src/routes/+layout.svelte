@@ -7,10 +7,10 @@
 	import { invalidateAll } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { ModeWatcher } from 'mode-watcher';
-	import { HugeiconsIcon } from '@hugeicons/svelte';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import MoreMenu from '#lib/components/app/more-menu.svelte';
 	import { mainNav } from '#lib/components/app/nav-items.ts';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { refreshDeviceToday } from '#lib/client-today.svelte.ts';
 	import { TZ_COOKIE } from '#lib/date.ts';
 	import {
@@ -62,6 +62,8 @@
 	const isActive = (href: string) =>
 		page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 
+	const BrandIcon = icons.brand;
+
 	const linkBase =
 		'press flex items-center justify-center gap-1 text-sm font-medium transition-colors';
 </script>
@@ -91,7 +93,12 @@
 		<aside
 			class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-2 border-r bg-sidebar p-4 text-sidebar-foreground md:flex"
 		>
-			<a href="/" class="wobble mb-4 px-3 font-display text-2xl font-semibold">🍳 {de.app.name}</a>
+			<a
+				href="/"
+				class="wobble mb-4 flex items-center gap-2 px-3 font-display text-2xl font-semibold"
+			>
+				<BrandIcon aria-hidden="true" class="size-7 shrink-0 text-primary" />{de.app.name}
+			</a>
 			<nav aria-label={de.nav.main} class="flex flex-col gap-1">
 				{#each mainNav as item (item.href)}
 					<a
@@ -105,7 +112,7 @@
 								: 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 						)}
 					>
-						<HugeiconsIcon icon={item.icon} strokeWidth={2} class="size-6" />
+						<item.icon aria-hidden="true" class="size-6" />
 						<span class="ml-2">{item.label}</span>
 					</a>
 				{/each}
@@ -151,7 +158,7 @@
 								isActive(item.href) && 'bg-primary/15'
 							)}
 						>
-							<HugeiconsIcon icon={item.icon} strokeWidth={2} class="size-6" />
+							<item.icon aria-hidden="true" class="size-6" />
 						</span>
 						<span>{item.label}</span>
 					</a>

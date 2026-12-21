@@ -3,6 +3,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import RediscoverStrip from '#lib/components/rediscover-strip.svelte';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { planForm } from './plan-form.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
@@ -111,8 +112,9 @@
 	{#snippet top({ date, slot, close }: { date: string; slot: PlanSlot; close: () => void })}
 		{#if requests.length > 0}
 			<section class="flex flex-col gap-1">
-				<h3 class="text-sm font-semibold text-muted-foreground">
-					🙏 {de.requests.pickerHeading}
+				<h3 class="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+					<icons.wish aria-hidden="true" class="size-4 shrink-0" />
+					{de.requests.pickerHeading}
 				</h3>
 				<form
 					method="POST"
@@ -140,9 +142,9 @@
 							{:else}
 								<span
 									aria-hidden="true"
-									class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent"
+									class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
 								>
-									🍽️
+									<icons.meal aria-hidden="true" class="size-5 shrink-0" />
 								</span>
 							{/if}
 							<span class="min-w-0 truncate">{r.meal.name}</span>

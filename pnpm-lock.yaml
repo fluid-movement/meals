@@ -210,15 +210,12 @@ importers:
       '@fontsource-variable/fredoka':
         specifier: ^5.3.1
         version: 5.3.1
-      '@hugeicons/core-free-icons':
-        specifier: ^4.5.0
-        version: 4.5.0
-      '@hugeicons/svelte':
-        specifier: ^1.1.6
-        version: 1.1.6(svelte@5.62.0(@typescript-eslint/types@8.76.0))
       '@internationalized/date':
         specifier: ^3.12.4
         version: 3.12.4
+      '@lucide/svelte':
+        specifier: ^1.94.0
+        version: 1.94.0(svelte@5.62.0(@typescript-eslint/types@8.76.0))
       '@playwright/test':
         specifier: ^1.66.1
         version: 1.66.1
@@ -1109,14 +1106,6 @@ packages:
   '@fontsource-variable/fredoka@5.3.1':
     resolution: {integrity: sha512-3LRAz0YVjTw/B4oa9T3J0uN/cuEbrGYXEeWHRvAkqLuhYwgAnLRJA7aeTBC0K2VezY+wXSfYRbhgVLVvJtbr9w==}
 
-  '@hugeicons/core-free-icons@4.5.0':
-    resolution: {integrity: sha512-rtYzoqplxsB+pY9FRMkSb3CC8wCQkI8yNcBv4b1323SyYbQHpghK4hn4Mg7RxvA8hPtDka0aPXnyz/iZRzCn9w==}
-
-  '@hugeicons/svelte@1.1.6':
-    resolution: {integrity: sha512-SQ7fS+0Ty5ifR9uNdfxaNkRcy2wVBcNPR896OXAf2leiWp9QQuSi6gyVbwC2EvrjWL2TZ1T4ojXAjOUmNNqOpQ==}
-    peerDependencies:
-      svelte: ^5.0.0
-
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
     engines: {node: '>=18.18.0'}
@@ -1167,6 +1156,11 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
+
+  '@lucide/svelte@1.94.0':
+    resolution: {integrity: sha512-mS8AiC38M0lZ25gve4k4Fyw9K5ATWZlcbTOSRoaXsxqXTcVH0Xkxek7Pdk84Kac3sl7FXQn1wK/ItvCFD4ufyg==}
+    peerDependencies:
+      svelte: ^5
 
   '@mrleebo/prisma-ast@0.16.0':
     resolution: {integrity: sha512-a9ELYNIflEQP38tSu6gnUgSAWgXjuhMvC52868K5sWgyRmYsjiJMWTUmm8iy7hZT5EN2ZKVydMTFP2q3/+6ccg==}
@@ -3749,12 +3743,6 @@ snapshots:
 
   '@fontsource-variable/fredoka@5.3.1': {}
 
-  '@hugeicons/core-free-icons@4.5.0': {}
-
-  '@hugeicons/svelte@1.1.6(svelte@5.62.0(@typescript-eslint/types@8.76.0))':
-    dependencies:
-      svelte: 5.62.0(@typescript-eslint/types@8.76.0)
-
   '@humanfs/core@0.19.2':
     dependencies:
       '@humanfs/types': 0.15.0
@@ -3803,6 +3791,10 @@ snapshots:
       keyv: 5.6.0
 
   '@keyv/serialize@1.1.1': {}
+
+  '@lucide/svelte@1.94.0(svelte@5.62.0(@typescript-eslint/types@8.76.0))':
+    dependencies:
+      svelte: 5.62.0(@typescript-eslint/types@8.76.0)
 
   '@mrleebo/prisma-ast@0.16.0':
     dependencies:

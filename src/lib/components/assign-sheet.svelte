@@ -5,6 +5,8 @@
 -->
 <script lang="ts">
 	import { addDays, isIsoDate, relativeLabel } from '#lib/date.ts';
+	import { icons } from '#lib/components/app/icons.ts';
+	import SlotIcon from '#lib/components/plan/slot-icon.svelte';
 	import { de } from '#lib/i18n/de.ts';
 	import { formatDayShort } from '#lib/i18n/format.ts';
 	import { SLOTS, type PlanSlot } from '#lib/plan-view.ts';
@@ -102,7 +104,9 @@
 			{/each}
 
 			<fieldset class="flex flex-col gap-2">
-				<legend class="mb-2 font-medium">📅 {de.plan.assign.date}</legend>
+				<legend class="mb-2 inline-flex items-center gap-1.5 font-medium">
+					<icons.plan aria-hidden="true" class="size-4 shrink-0" />{de.plan.assign.date}
+				</legend>
 				<div class="flex flex-wrap gap-2">
 					{#each days as d (d)}
 						<button
@@ -128,7 +132,9 @@
 			</fieldset>
 
 			<fieldset class="flex flex-col gap-2">
-				<legend class="mb-2 font-medium">🍽️ {de.plan.assign.slot}</legend>
+				<legend class="mb-2 inline-flex items-center gap-1.5 font-medium">
+					<icons.meal aria-hidden="true" class="size-4 shrink-0" />{de.plan.assign.slot}
+				</legend>
 				<div class="grid grid-cols-2 gap-2">
 					{#each SLOTS as s (s)}
 						<label
@@ -139,7 +145,7 @@
 							)}
 						>
 							<input type="radio" class="sr-only" name="slot" value={s} bind:group={slot} />
-							<span aria-hidden="true">{de.plan.slotEmoji[s]}</span>
+							<SlotIcon of={s} />
 							{de.plan.slots[s]}
 						</label>
 					{/each}

@@ -5,6 +5,7 @@
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
 
@@ -20,7 +21,9 @@
 <div class="flex min-h-dvh items-center justify-center px-4 py-10">
 	<Card.Root class="w-full max-w-sm rounded-3xl">
 		<Card.Header class="text-center">
-			<div aria-hidden="true" class="wobble mb-2 text-6xl">🍳</div>
+			<div aria-hidden="true" class="wobble mb-2 flex justify-center text-primary">
+				<icons.brand aria-hidden="true" class="size-16 shrink-0" />
+			</div>
 			<Card.Title class="font-display text-2xl"><h1>{de.login.title}</h1></Card.Title>
 			<Card.Description>{de.login.subtitle}</Card.Description>
 		</Card.Header>

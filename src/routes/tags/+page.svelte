@@ -8,6 +8,7 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
 
@@ -61,7 +62,7 @@
 	<title>{s.title} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={s.title} subtitle={s.subtitle} emoji="🏷️" />
+<PageHeader title={s.title} subtitle={s.subtitle} />
 
 {#if form?.error}
 	<p role="alert" class="mb-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -71,7 +72,12 @@
 
 {#if data.suggestions.length > 0}
 	<section class="mb-6 flex flex-col gap-3 rounded-3xl border-2 border-accent bg-accent/30 p-4">
-		<h2 class="font-display text-lg font-semibold">🧐 {s.suggestionsTitle}</h2>
+		<h2 class="flex items-center gap-2 font-display text-lg font-semibold">
+			<icons.suggestion
+				aria-hidden="true"
+				class="size-5 shrink-0 text-primary"
+			/>{s.suggestionsTitle}
+		</h2>
 		<p>{s.suggestionsText}</p>
 		<ul class="flex flex-col gap-2">
 			{#each data.suggestions as pair (pair.a + pair.b)}
@@ -83,7 +89,8 @@
 						class={pill}
 						onclick={() => (dialog = { kind: 'merge', source: pair.a, target: pair.b })}
 					>
-						🔀 {s.merge}
+						<icons.merge data-icon="inline-start" aria-hidden="true" />
+						{s.merge}
 					</Button>
 				</li>
 			{/each}
@@ -92,7 +99,7 @@
 {/if}
 
 {#if data.tags.length === 0}
-	<EmptyState emoji="🏷️" title={s.emptyTitle} text={s.emptyText} />
+	<EmptyState icon={icons.tag} title={s.emptyTitle} text={s.emptyText} />
 {:else}
 	<ul class="flex flex-col gap-2">
 		{#each data.tags as tag (tag.id)}
@@ -113,16 +120,16 @@
 						<Button
 							type="button"
 							variant="ghost"
-							class="press size-11 rounded-full text-lg"
+							class="press size-11 rounded-full"
 							aria-label={s.rename}
 							onclick={() => (dialog = { kind: 'tag', id: tag.id })}
 						>
-							✏️
+							<icons.edit aria-hidden="true" class="size-5" />
 						</Button>
 						<Button
 							type="button"
 							variant="ghost"
-							class="press size-11 rounded-full text-lg"
+							class="press size-11 rounded-full"
 							aria-label={s.merge}
 							disabled={data.tags.length < 2}
 							onclick={() =>
@@ -132,16 +139,16 @@
 									target: data.tags.find((x) => x.id !== tag.id)!.id
 								})}
 						>
-							🔀
+							<icons.merge aria-hidden="true" class="size-5" />
 						</Button>
 						<Button
 							type="button"
 							variant="ghost"
-							class="press size-11 rounded-full text-lg"
+							class="press size-11 rounded-full"
 							aria-label={de.common.delete}
 							onclick={() => (dialog = { kind: 'delete', id: tag.id })}
 						>
-							🗑️
+							<icons.delete aria-hidden="true" class="size-5" />
 						</Button>
 					</div>
 				</div>
@@ -151,7 +158,9 @@
 {/if}
 
 <section class="mt-8 flex flex-col gap-3">
-	<h2 class="font-display text-xl font-semibold">📂 {s.categoriesTitle}</h2>
+	<h2 class="flex items-center gap-2 font-display text-xl font-semibold">
+		<icons.category aria-hidden="true" class="size-5 shrink-0 text-primary" />{s.categoriesTitle}
+	</h2>
 	<p class="text-muted-foreground">{s.categoriesText}</p>
 	<ul class="flex flex-col gap-2">
 		{#each data.categories as category (category.id)}
@@ -161,20 +170,20 @@
 					<Button
 						type="button"
 						variant="ghost"
-						class="press size-11 rounded-full text-lg"
+						class="press size-11 rounded-full"
 						aria-label={s.rename}
 						onclick={() => (dialog = { kind: 'category', id: category.id })}
 					>
-						✏️
+						<icons.edit aria-hidden="true" class="size-5" />
 					</Button>
 					<Button
 						type="button"
 						variant="ghost"
-						class="press size-11 rounded-full text-lg"
+						class="press size-11 rounded-full"
 						aria-label={de.common.delete}
 						onclick={() => (dialog = { kind: 'deleteCategory', id: category.id })}
 					>
-						🗑️
+						<icons.delete aria-hidden="true" class="size-5" />
 					</Button>
 				</span>
 			</li>
@@ -198,7 +207,8 @@
 			/>
 		</div>
 		<Button type="submit" disabled={busy} class="press h-12 rounded-full px-5 text-base">
-			＋ {s.createCategory}
+			<icons.add data-icon="inline-start" aria-hidden="true" />
+			{s.createCategory}
 		</Button>
 	</form>
 </section>
@@ -280,14 +290,16 @@
 								dialog = { kind: 'merge', source: dialog.target, target: dialog.source };
 						}}
 					>
-						⇅ {s.mergeSwap}
+						<icons.swap data-icon="inline-start" aria-hidden="true" />
+						{s.mergeSwap}
 					</Button>
 				</div>
 				<p class="rounded-2xl bg-muted px-4 py-3 font-medium">
 					{t('tags.mergeAffected', { n: mergeSource.meal_count })}
 				</p>
 				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
-					🔀 {s.merge}
+					<icons.merge data-icon="inline-start" aria-hidden="true" />
+					{s.merge}
 				</Button>
 			</form>
 		{:else if dialog?.kind === 'delete' && current}
@@ -351,7 +363,8 @@
 							{/each}
 						</select>
 						<Button type="submit" variant="secondary" disabled={busy} class={pill}>
-							🔀 {s.merge}
+							<icons.merge data-icon="inline-start" aria-hidden="true" />
+							{s.merge}
 						</Button>
 					</div>
 				</form>

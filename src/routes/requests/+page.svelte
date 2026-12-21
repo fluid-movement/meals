@@ -6,6 +6,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { planForm } from '#lib/components/plan/plan-form.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { formatDayShort } from '#lib/i18n/format.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
@@ -27,10 +28,10 @@
 	<title>{de.requests.title} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={de.requests.title} subtitle={de.requests.subtitle} emoji="🙏" />
+<PageHeader title={de.requests.title} subtitle={de.requests.subtitle} />
 
 {#if data.requests.length === 0}
-	<EmptyState emoji="🙏" title={de.requests.emptyTitle} text={de.requests.emptyText}>
+	<EmptyState icon={icons.wish} title={de.requests.emptyTitle} text={de.requests.emptyText}>
 		<Button href={resolve('/meals')} class="press h-11 rounded-full px-6 text-base">
 			{de.requests.toMeals}
 		</Button>
@@ -51,9 +52,9 @@
 					{:else}
 						<span
 							aria-hidden="true"
-							class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-2xl"
+							class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground"
 						>
-							🍽️
+							<icons.meal aria-hidden="true" class="size-6 shrink-0" />
 						</span>
 					{/if}
 					<div class="flex min-w-0 flex-col">
@@ -71,9 +72,10 @@
 						</span>
 						{#if r.planned_date}
 							<span
-								class="mt-1 w-fit rounded-full bg-accent px-3 py-0.5 text-sm text-accent-foreground"
+								class="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-accent px-3 py-0.5 text-sm text-accent-foreground"
 							>
-								📅 {t('requests.plannedOn', { day: formatDayShort(r.planned_date) })}
+								<icons.scheduled aria-hidden="true" class="size-4 shrink-0" />
+								{t('requests.plannedOn', { day: formatDayShort(r.planned_date) })}
 							</span>
 						{/if}
 					</div>
@@ -90,7 +92,8 @@
 							assignOpen = true;
 						}}
 					>
-						📅 {de.requests.assign}
+						<icons.schedule data-icon="inline-start" aria-hidden="true" />
+						{de.requests.assign}
 					</Button>
 					<form
 						method="POST"
@@ -106,7 +109,7 @@
 							class="press h-11 rounded-full px-4 text-base"
 							aria-label={de.requests.remove}
 						>
-							🗑️
+							<icons.delete aria-hidden="true" class="size-5" />
 						</Button>
 					</form>
 				</div>

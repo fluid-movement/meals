@@ -2,6 +2,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { normalizeName } from '#lib/normalize.ts';
 
@@ -96,7 +97,9 @@
 </script>
 
 <fieldset class="flex min-w-0 flex-col gap-3 rounded-3xl border bg-card p-4">
-	<legend class="px-1 font-medium">🏷️ {p.label}</legend>
+	<legend class="inline-flex items-center gap-1.5 px-1 font-medium">
+		<icons.tag aria-hidden="true" class="size-4 shrink-0" />{p.label}
+	</legend>
 
 	{#each picked as item (item.id ?? `new:${item.name}`)}
 		<input type="hidden" name="tag" value={JSON.stringify(item)} />
@@ -114,7 +117,8 @@
 						aria-label={t('tags.picker.remove', { name: item.name })}
 						onclick={() => (picked = picked.filter((x) => x !== item))}
 					>
-						{item.name} <span aria-hidden="true">✕</span>
+						{item.name}
+						<icons.remove aria-hidden="true" class="size-4 shrink-0" />
 					</button>
 				</li>
 			{/each}
@@ -125,7 +129,9 @@
 		<div class="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-accent p-3">
 			<div class="flex items-start justify-between gap-2">
 				<div>
-					<p class="text-sm font-medium">✨ {p.suggested}</p>
+					<p class="flex items-center gap-1.5 text-sm font-medium">
+						<icons.suggestion aria-hidden="true" class="size-4 shrink-0" />{p.suggested}
+					</p>
 					<p class="text-xs text-muted-foreground">{p.suggestedHint}</p>
 				</div>
 				<Button
@@ -135,7 +141,7 @@
 					aria-label={p.dismiss}
 					onclick={() => (suggestionsHidden = true)}
 				>
-					✕
+					<icons.remove aria-hidden="true" class="size-5" />
 				</Button>
 			</div>
 			<ul class="flex flex-wrap gap-2">
@@ -147,7 +153,7 @@
 							aria-label={t('tags.picker.accept', { name: s.name })}
 							onclick={() => accept(s)}
 						>
-							<span aria-hidden="true">＋</span>
+							<icons.add aria-hidden="true" class="size-4 shrink-0" />
 							{s.name}
 						</button>
 					</li>
@@ -219,7 +225,8 @@
 			class="press h-12 rounded-full px-5 text-base"
 			onclick={addNew}
 		>
-			＋ {p.add}
+			<icons.add data-icon="inline-start" aria-hidden="true" />
+			{p.add}
 		</Button>
 	</div>
 </fieldset>

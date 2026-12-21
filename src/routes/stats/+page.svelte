@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import PageHeader from '#lib/components/app/page-header.svelte';
+	import { icons } from '#lib/components/app/icons.ts';
 	import RediscoverStrip from '#lib/components/rediscover-strip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { relativeLabel } from '#lib/date.ts';
@@ -36,12 +37,12 @@
 	</ul>
 {/snippet}
 
-<PageHeader title={de.stats.title} subtitle={de.stats.subtitle} emoji="📊" />
+<PageHeader title={de.stats.title} subtitle={de.stats.subtitle} />
 
 <div class="flex flex-col gap-4">
 	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-library">
-		<h2 id="stats-library" class="font-display text-xl font-semibold">
-			🍱 {de.stats.libraryTitle}
+		<h2 id="stats-library" class="flex items-center gap-2 font-display text-xl font-semibold">
+			<icons.meal aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats.libraryTitle}
 		</h2>
 		{#if hasMeals}
 			<dl class="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -63,7 +64,10 @@
 	</section>
 
 	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-most">
-		<h2 id="stats-most" class="font-display text-xl font-semibold">🏆 {de.stats.mostEatenTitle}</h2>
+		<h2 id="stats-most" class="flex items-center gap-2 font-display text-xl font-semibold">
+			<icons.mostEaten aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats
+				.mostEatenTitle}
+		</h2>
 		{#if data.mostEatenAllTime.length === 0}
 			<p class="mt-2 text-muted-foreground">{de.stats.mostEatenEmpty}</p>
 		{:else}
@@ -95,7 +99,9 @@
 	</section>
 
 	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-tags">
-		<h2 id="stats-tags" class="font-display text-xl font-semibold">🌍 {de.stats.tagsTitle}</h2>
+		<h2 id="stats-tags" class="flex items-center gap-2 font-display text-xl font-semibold">
+			<icons.tag aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats.tagsTitle}
+		</h2>
 		{#if data.tagBreakdown90.length === 0}
 			<p class="mt-2 text-muted-foreground">{de.stats.tagsEmpty}</p>
 		{:else}
@@ -117,8 +123,9 @@
 	</section>
 
 	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-variety">
-		<h2 id="stats-variety" class="font-display text-xl font-semibold">
-			🎲 {de.stats.varietyTitle}
+		<h2 id="stats-variety" class="flex items-center gap-2 font-display text-xl font-semibold">
+			<icons.variety aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats
+				.varietyTitle}
 		</h2>
 		{#if data.variety90.total === 0}
 			<p class="mt-2 text-muted-foreground">{de.stats.varietyEmpty}</p>
@@ -147,8 +154,9 @@
 	</section>
 
 	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-forgotten">
-		<h2 id="stats-forgotten" class="font-display text-xl font-semibold">
-			💔 {de.stats.forgottenTitle}
+		<h2 id="stats-forgotten" class="flex items-center gap-2 font-display text-xl font-semibold">
+			<icons.forgotten aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats
+				.forgottenTitle}
 		</h2>
 		{#if data.forgotten.length === 0}
 			<p class="mt-2 text-muted-foreground">{de.stats.forgottenEmpty}</p>

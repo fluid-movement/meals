@@ -118,6 +118,7 @@ export const de = {
 			2: 'Etwas Arbeit',
 			3: 'Kochprojekt'
 		},
+		effortLevel: 'Aufwand {n} von 3',
 		like: 'Gefällt uns',
 		unlike: 'Gefällt uns nicht mehr',
 		history: {
@@ -210,12 +211,6 @@ export const de = {
 			lunch: 'Mittagessen',
 			dinner: 'Abendessen',
 			snack: 'Snack'
-		},
-		slotEmoji: {
-			breakfast: '🥐',
-			lunch: '🥗',
-			dinner: '🍝',
-			snack: '🍪'
 		},
 		prevWeek: 'Vorherige Woche',
 		nextWeek: 'Nächste Woche',

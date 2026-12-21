@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import { planForm } from '#lib/components/plan/plan-form.ts';
@@ -33,7 +34,9 @@
 </script>
 
 <section class="flex flex-col gap-1" aria-label={de.suggest.stripHeading}>
-	<h3 class="text-sm font-semibold text-muted-foreground">🔄 {de.suggest.stripHeading}</h3>
+	<h3 class="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+		<icons.suggestion aria-hidden="true" class="size-4 shrink-0" />{de.suggest.stripHeading}
+	</h3>
 	{#if shown.length === 0}
 		<div class="flex flex-col gap-2 rounded-2xl bg-muted/60 p-3 text-sm">
 			<p class="text-muted-foreground">{de.suggest.emptyText}</p>
@@ -81,9 +84,9 @@
 					{:else}
 						<span
 							aria-hidden="true"
-							class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent"
+							class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
 						>
-							🍽️
+							<icons.meal aria-hidden="true" class="size-5 shrink-0" />
 						</span>
 					{/if}
 					<span class="min-w-0 truncate">{meal.name}</span>

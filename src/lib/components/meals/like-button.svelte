@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
-	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { FavouriteIcon } from '@hugeicons/core-free-icons';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { cn } from '#lib/utils.js';
 
@@ -12,6 +11,8 @@
 		action = '?/toggleLike',
 		class: className
 	}: { mealId: string; liked: boolean; action?: string; class?: string } = $props();
+
+	const HeartIcon = icons.like;
 
 	// Optimistic value while the request is in flight; null means "use the server value".
 	let optimistic = $state<boolean | null>(null);
@@ -38,11 +39,6 @@
 			className
 		)}
 	>
-		<HugeiconsIcon
-			icon={FavouriteIcon}
-			strokeWidth={2}
-			class="size-6"
-			fill={shown ? 'currentColor' : 'none'}
-		/>
+		<HeartIcon aria-hidden="true" class="size-6" fill={shown ? 'currentColor' : 'none'} />
 	</button>
 </form>

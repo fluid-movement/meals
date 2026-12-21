@@ -4,8 +4,7 @@
 
 <script lang="ts">
 	import { Dialog as SheetPrimitive } from 'bits-ui';
-	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { Cancel01Icon } from '@hugeicons/core-free-icons';
+	import XIcon from '@lucide/svelte/icons/x';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { de } from '#lib/i18n/de.ts';
 	import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
@@ -47,7 +46,7 @@
 			<SheetPrimitive.Close data-slot="sheet-close">
 				{#snippet child({ props })}
 					<Button variant="ghost" class="absolute top-4 right-4" size="icon-sm" {...props}>
-						<HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+						<XIcon aria-hidden="true" />
 						<span class="sr-only">{de.common.close}</span>
 					</Button>
 				{/snippet}

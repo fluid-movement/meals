@@ -5,6 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { addDays, relativeLabel } from '#lib/date.ts';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { formatLongDate } from '#lib/i18n/format.ts';
 	import type { PageProps } from './$types';
@@ -20,14 +21,11 @@
 	<title>{formatLongDate(data.date)} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader
-	title={formatLongDate(data.date)}
-	subtitle={relativeLabel(data.date, today.current)}
-	emoji="🍽️"
->
+<PageHeader title={formatLongDate(data.date)} subtitle={relativeLabel(data.date, today.current)}>
 	{#snippet actions()}
 		<Button href="{resolve('/plan')}?week={data.date}" variant="secondary" class={navBtn}>
-			🗓️ {de.plan.weekView}
+			<icons.plan data-icon="inline-start" aria-hidden="true" />
+			{de.plan.weekView}
 		</Button>
 	{/snippet}
 </PageHeader>
@@ -39,11 +37,12 @@
 		class={navBtn}
 		aria-label={de.plan.prevDay}
 	>
-		←
+		<icons.prev aria-hidden="true" class="size-5" />
 	</Button>
 	{#if data.date !== today.current}
 		<Button href={dayHref(today.current)} variant="ghost" class={navBtn}>
-			☀️ {de.plan.todayView}
+			<icons.today data-icon="inline-start" aria-hidden="true" />
+			{de.plan.todayView}
 		</Button>
 	{/if}
 	<Button
@@ -52,7 +51,7 @@
 		class={navBtn}
 		aria-label={de.plan.nextDay}
 	>
-		→
+		<icons.next aria-hidden="true" class="size-5" />
 	</Button>
 </nav>
 

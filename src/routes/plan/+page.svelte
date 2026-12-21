@@ -5,6 +5,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { addDays, weekStart } from '#lib/date.ts';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { formatDate } from '#lib/i18n/format.ts';
 	import { weekDates } from '#lib/plan-view.ts';
@@ -24,14 +25,11 @@
 	<title>{de.plan.title} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader
-	title={de.plan.title}
-	subtitle={t('plan.weekOf', { date: formatDate(data.week) })}
-	emoji="🗓️"
->
+<PageHeader title={de.plan.title} subtitle={t('plan.weekOf', { date: formatDate(data.week) })}>
 	{#snippet actions()}
 		<Button href={resolve('/plan/[date]', { date: today.current })} class={navBtn}>
-			☀️ {de.plan.todayView}
+			<icons.today data-icon="inline-start" aria-hidden="true" />
+			{de.plan.todayView}
 		</Button>
 	{/snippet}
 </PageHeader>
@@ -43,7 +41,7 @@
 		class={navBtn}
 		aria-label={de.plan.prevWeek}
 	>
-		←
+		<icons.prev aria-hidden="true" class="size-5" />
 	</Button>
 	{#if !isCurrentWeek}
 		<Button href={weekHref(weekStart(today.current))} variant="ghost" class={navBtn}>
@@ -56,7 +54,7 @@
 		class={navBtn}
 		aria-label={de.plan.nextWeek}
 	>
-		→
+		<icons.next aria-hidden="true" class="size-5" />
 	</Button>
 </nav>
 

@@ -10,6 +10,7 @@
 	import MealListItem from '#lib/components/meals/meal-list-item.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
 
@@ -31,12 +32,11 @@
 <PageHeader
 	title={data.archived ? de.meals.archiveTitle : de.meals.title}
 	subtitle={data.archived ? de.meals.archiveSubtitle : de.meals.subtitle}
-	emoji={data.archived ? '📦' : '🍝'}
 >
 	{#snippet actions()}
 		{#if !data.archived}
 			<Button href={resolve('/meals/new')} class="press h-11 rounded-full px-4 text-base">
-				<span aria-hidden="true">＋</span>
+				<icons.add data-icon="inline-start" aria-hidden="true" />
 				{de.meals.newShort}
 			</Button>
 		{/if}
@@ -63,14 +63,18 @@
 {#if data.meals.length === 0}
 	{#if data.query}
 		<EmptyState
-			emoji="🔍"
+			icon={icons.search}
 			title={de.meals.emptyFilterTitle}
 			text={t('meals.emptyFilterText', { query: data.query })}
 		/>
 	{:else if data.archived}
-		<EmptyState emoji="📦" title={de.meals.emptyArchiveTitle} text={de.meals.emptyArchiveText} />
+		<EmptyState
+			icon={icons.archive}
+			title={de.meals.emptyArchiveTitle}
+			text={de.meals.emptyArchiveText}
+		/>
 	{:else}
-		<EmptyState emoji="🥘" title={de.meals.emptyTitle} text={de.meals.emptyText}>
+		<EmptyState icon={icons.meal} title={de.meals.emptyTitle} text={de.meals.emptyText}>
 			<Button href={resolve('/meals/new')} class="press h-11 rounded-full px-6 text-base">
 				{de.meals.new}
 			</Button>
@@ -98,7 +102,7 @@
 							variant="secondary"
 							class="press h-full min-h-12 rounded-3xl px-4 text-base"
 						>
-							<span aria-hidden="true">♻️</span>
+							<icons.restore aria-hidden="true" class="size-5" />
 							<span class="sr-only sm:not-sr-only">{de.meals.restore}</span>
 						</Button>
 					</form>
@@ -114,6 +118,11 @@
 		variant="ghost"
 		class="press h-11 rounded-full px-5 text-base text-muted-foreground"
 	>
-		{data.archived ? de.meals.showActive : `📦 ${de.meals.showArchive}`}
+		{#if data.archived}
+			{de.meals.showActive}
+		{:else}
+			<icons.archive data-icon="inline-start" aria-hidden="true" />
+			{de.meals.showArchive}
+		{/if}
 	</Button>
 </div>

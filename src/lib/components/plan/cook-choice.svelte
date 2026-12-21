@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { cn } from '#lib/utils.js';
 
@@ -14,7 +15,9 @@
 </script>
 
 <fieldset class="flex flex-col gap-2">
-	<legend class="mb-2 font-medium">👩‍🍳 {de.plan.item.cook}</legend>
+	<legend class="mb-2 inline-flex items-center gap-1.5 font-medium">
+		<icons.cookPerson aria-hidden="true" class="size-4 shrink-0" />{de.plan.item.cook}
+	</legend>
 	<div class="flex flex-wrap gap-2">
 		{#each options as option (option.id)}
 			<label

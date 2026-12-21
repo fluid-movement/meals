@@ -5,6 +5,7 @@
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import type { ImportMode, ImportReport, RowError } from '#lib/server/import.ts';
 
@@ -106,20 +107,24 @@
 	<title>{s.title} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={s.title} subtitle={s.subtitle} emoji="📦" />
+<PageHeader title={s.title} subtitle={s.subtitle} />
 
 <section class="mb-6 flex flex-col gap-3 rounded-3xl border bg-card p-4">
-	<h2 class="font-display text-xl font-semibold">⬇️ {s.exportTitle}</h2>
+	<h2 class="flex items-center gap-2 font-display text-xl font-semibold">
+		<icons.download aria-hidden="true" class="size-5 shrink-0 text-primary" />{s.exportTitle}
+	</h2>
 	<p class="text-muted-foreground">{s.exportText}</p>
 	<div class="grid gap-3 sm:grid-cols-2">
-		{#each [{ kind: 'meals', label: s.exportMeals, hint: s.exportMealsHint, emoji: '🍝' }, { kind: 'backup', label: s.exportBackup, hint: s.exportBackupHint, emoji: '🗄️' }] as const as item (item.kind)}
+		{#each [{ kind: 'meals', label: s.exportMeals, hint: s.exportMealsHint, icon: icons.meal }, { kind: 'backup', label: s.exportBackup, hint: s.exportBackupHint, icon: icons.backup }] as const as item (item.kind)}
 			<a
 				href={exportUrl(item.kind)}
 				download
 				data-sveltekit-reload
 				class="press flex min-h-11 flex-col gap-1 rounded-2xl border-2 bg-background p-3 hover:bg-accent"
 			>
-				<span class="font-semibold"><span aria-hidden="true">{item.emoji}</span> {item.label}</span>
+				<span class="flex items-center gap-2 font-semibold">
+					<item.icon aria-hidden="true" class="size-5 shrink-0 text-primary" />{item.label}
+				</span>
 				<span class="text-sm text-muted-foreground">{item.hint}</span>
 			</a>
 		{/each}
@@ -127,7 +132,9 @@
 </section>
 
 <section class="flex flex-col gap-4 rounded-3xl border bg-card p-4">
-	<h2 class="font-display text-xl font-semibold">⬆️ {s.importTitle}</h2>
+	<h2 class="flex items-center gap-2 font-display text-xl font-semibold">
+		<icons.upload aria-hidden="true" class="size-5 shrink-0 text-primary" />{s.importTitle}
+	</h2>
 	<p class="text-muted-foreground">{s.importText}</p>
 
 	<div class="flex flex-col gap-2">
@@ -228,9 +235,15 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#if report?.ok}
-			<Button class={pill} disabled={busy} onclick={confirm}>✅ {s.confirm}</Button>
+			<Button class={pill} disabled={busy} onclick={confirm}>
+				<icons.confirm data-icon="inline-start" aria-hidden="true" />
+				{s.confirm}
+			</Button>
 		{:else}
-			<Button class={pill} disabled={busy || !file} onclick={preview}>👀 {s.preview}</Button>
+			<Button class={pill} disabled={busy || !file} onclick={preview}>
+				<icons.preview data-icon="inline-start" aria-hidden="true" />
+				{s.preview}
+			</Button>
 		{/if}
 		{#if file}
 			<Button variant="outline" class={pill} disabled={busy} onclick={reset}>{s.reset}</Button>

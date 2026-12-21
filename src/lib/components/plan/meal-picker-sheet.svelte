@@ -5,6 +5,8 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { icons } from '#lib/components/app/icons.ts';
+	import SlotIcon from './slot-icon.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { formatLongDate } from '#lib/i18n/format.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
@@ -61,7 +63,7 @@
 	>
 		<Sheet.Header class="pb-3">
 			<Sheet.Title class="font-display text-xl">
-				<span aria-hidden="true">{de.plan.slotEmoji[slot]}</span>
+				<SlotIcon of={slot} class="mr-1 inline-block size-5 align-[-0.15em] text-primary" />
 				{t('plan.picker.title', { slot: de.plan.slots[slot], date: formatLongDate(date) })}
 			</Sheet.Title>
 			<Sheet.Description>{de.plan.picker.description}</Sheet.Description>
@@ -94,7 +96,7 @@
 						disabled={busy}
 						class="{row} border-2 border-dashed border-primary/60 font-medium text-primary"
 					>
-						<span aria-hidden="true" class="text-xl">✨</span>
+						<icons.add aria-hidden="true" class="size-5 shrink-0" />
 						<span class="min-w-0 break-words">
 							{t('plan.picker.quickCreate', { name: query.trim() })}
 						</span>
@@ -132,9 +134,9 @@
 								{:else}
 									<span
 										aria-hidden="true"
-										class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent"
+										class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
 									>
-										🍽️
+										<icons.meal aria-hidden="true" class="size-5 shrink-0" />
 									</span>
 								{/if}
 								<span class="min-w-0 truncate">{meal.name}</span>

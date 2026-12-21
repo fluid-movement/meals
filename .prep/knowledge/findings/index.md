@@ -87,3 +87,5 @@
 * [SvelteKit mask semantics](/findings/01MAD2F32Y59Z4RRSFD3GF61DY.md) - In `node_modules/@sveltejs/kit/src/runtime/server/respond.js:161-165` the server splits the mask into booleans with `node === '1'`.
 * [`node build` once kept running after SIGTERM, holding a Postgres connection](/findings/01MAD2F330038138YVBWA85J47.md) - In one of my two `node build` runs on port 5199, SIGTERM closed the listener, but the process stayed alive for about 3 minutes with an idle connection to the database.
 * [Sticky banner shifts the desktop sidebar](/findings/01MAD2F332YY36680XRJZ564HN.md) - On desktop the 36 px banner sits above the `h-dvh` sticky sidebar, so while the banner shows the page gains 36 px of scroll.
+* [Lucide 1.94 renamed several icons](/findings/01MAD3BVC007SBYTEZ6CAX56E5.md) - Under `@lucide/svelte/icons/*` there is no `trash-2`, `archive-restore`, `history` or `triangle-alert`.
+* [No emojis outside components and routes](/findings/01MAD3BVC24R36Z7TRW9FJ5PJY.md) - After the previous issues, the manifest, `src/app.html`, the skills/meal-import examples, e2e and seed text were already emoji-free.

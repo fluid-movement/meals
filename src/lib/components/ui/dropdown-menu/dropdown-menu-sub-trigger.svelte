@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
-	import { HugeiconsIcon } from '@hugeicons/svelte';
-	import { ArrowRight01Icon } from '@hugeicons/core-free-icons';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -26,5 +25,5 @@
 	{...restProps}
 >
 	{@render children?.()}
-	<HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} class="cn-rtl-flip ml-auto" />
+	<ChevronRightIcon aria-hidden="true" class="cn-rtl-flip ml-auto" />
 </DropdownMenuPrimitive.SubTrigger>

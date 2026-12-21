@@ -12,6 +12,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { clientToday } from '#lib/client-today.svelte.ts';
+	import { icons } from '#lib/components/app/icons.ts';
+	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
 	import {
 		emptyFilters,
@@ -103,7 +105,7 @@
 	<title>{de.search.title} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={de.search.title} subtitle={de.search.subtitle} emoji="🔍" />
+<PageHeader title={de.search.title} subtitle={de.search.subtitle} />
 
 <form
 	role="search"
@@ -129,7 +131,9 @@
 
 	{#if groups.length > 0}
 		<fieldset class="flex flex-col gap-3">
-			<legend class="font-medium">🏷️ {de.search.tags}</legend>
+			<legend class="inline-flex items-center gap-1.5 font-medium">
+				<icons.tag aria-hidden="true" class="size-4 shrink-0" />{de.search.tags}
+			</legend>
 			<p class="text-sm text-muted-foreground">{de.search.tagsHint}</p>
 			{#each groups as group (group.key)}
 				<div class="flex flex-col gap-2">
@@ -149,7 +153,9 @@
 	{/if}
 
 	<div class="flex flex-col gap-2">
-		<label for="search-minutes" class="font-medium">⏱️ {de.search.maxMinutes}</label>
+		<label for="search-minutes" class="inline-flex items-center gap-1.5 font-medium">
+			<icons.time aria-hidden="true" class="size-4 shrink-0" />{de.search.maxMinutes}
+		</label>
 		<Input
 			id="search-minutes"
 			type="number"
@@ -163,7 +169,9 @@
 	</div>
 
 	<fieldset class="flex flex-col gap-2">
-		<legend class="mb-1 font-medium">🔥 {de.search.effort}</legend>
+		<legend class="mb-1 inline-flex items-center gap-1.5 font-medium">
+			<icons.effort aria-hidden="true" class="size-4 shrink-0" />{de.search.effort}
+		</legend>
 		<div class="flex flex-wrap gap-2">
 			<button
 				type="button"
@@ -186,7 +194,7 @@
 					aria-pressed={data.filters.effort === level}
 					onclick={() => apply({ ...data.filters, effort: level })}
 				>
-					{'🔥'.repeat(level)}
+					<EffortIndicator {level} decorative />
 					{de.meals.effort[level as 1 | 2 | 3]}
 				</button>
 			{/each}
@@ -200,7 +208,8 @@
 			aria-pressed={data.filters.liked}
 			onclick={() => apply({ ...data.filters, liked: !data.filters.liked })}
 		>
-			❤️ {de.search.liked}
+			<icons.like aria-hidden="true" class="size-4 shrink-0" />
+			{de.search.liked}
 		</button>
 		{#if active}
 			<Button
@@ -222,7 +231,7 @@
 </p>
 
 {#if data.meals.length === 0}
-	<EmptyState emoji="🔍" title={de.search.emptyTitle} text={de.search.emptyText} />
+	<EmptyState icon={icons.search} title={de.search.emptyTitle} text={de.search.emptyText} />
 {:else}
 	<ul class="flex flex-col gap-3">
 		{#each data.meals as meal (meal.id)}
@@ -244,7 +253,7 @@
 						assignOpen = true;
 					}}
 				>
-					<span aria-hidden="true">📅</span>
+					<icons.schedule aria-hidden="true" class="size-6" />
 				</button>
 			</li>
 		{/each}

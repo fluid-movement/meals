@@ -1,5 +1,6 @@
 <!-- Tri-state tag chip: neutral -> include -> exclude -> neutral. -->
 <script lang="ts">
+	import { icons } from '#lib/components/app/icons.ts';
 	import { t } from '#lib/i18n/de.ts';
 	import { nextTagState, type TagState } from '#lib/search-filters.ts';
 	import { cn } from '#lib/utils.js';
@@ -26,7 +27,7 @@
 	)}
 	onclick={() => onchange?.(nextTagState(state))}
 >
-	{#if state === 'include'}<span aria-hidden="true">➕</span>{/if}
-	{#if state === 'exclude'}<span aria-hidden="true">🚫</span>{/if}
+	{#if state === 'include'}<icons.add aria-hidden="true" class="size-4 shrink-0" />{/if}
+	{#if state === 'exclude'}<icons.exclude aria-hidden="true" class="size-4 shrink-0" />{/if}
 	{name}
 </button>

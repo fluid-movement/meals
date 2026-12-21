@@ -22,7 +22,7 @@
 	<title>{de.meals.editTitle} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={de.meals.editTitle} subtitle={data.name} emoji="✏️" />
+<PageHeader title={de.meals.editTitle} subtitle={data.name} />
 
 <form
 	method="POST"

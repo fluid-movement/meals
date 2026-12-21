@@ -7,6 +7,7 @@
 	import MealFields from '#lib/components/meals/meal-fields.svelte';
 	import TagPicker from '#lib/components/meals/tag-picker.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import type { TagSuggestion } from '#lib/server/metadata-tags.ts';
 	import type { PageProps } from './$types';
@@ -25,7 +26,7 @@
 	<title>{de.meals.new} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={de.meals.new} emoji="🥕" />
+<PageHeader title={de.meals.new} />
 
 <form
 	method="POST"
@@ -69,7 +70,7 @@
 			role="alert"
 			class="flex flex-col gap-3 rounded-3xl border-2 border-accent bg-accent/30 p-4"
 		>
-			<p class="font-display text-lg font-semibold">🙈 {de.meals.duplicateTitle}</p>
+			<p class="font-display text-lg font-semibold">{de.meals.duplicateTitle}</p>
 			<p>{de.meals.duplicateText}</p>
 			<ul class="flex flex-col gap-2">
 				{#each duplicates as dup (dup.id)}
@@ -89,7 +90,8 @@
 								formnovalidate
 								class="press h-11 rounded-full px-4 text-base"
 							>
-								♻️ {de.meals.duplicateRestore}
+								<icons.restore data-icon="inline-start" aria-hidden="true" />
+								{de.meals.duplicateRestore}
 							</Button>
 						{/if}
 					</li>

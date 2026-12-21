@@ -6,6 +6,8 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
+	import { icons } from '#lib/components/app/icons.ts';
+	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { firstHttpUrl } from '#lib/share.ts';
 	import type { MealFormErrors, MealFormValues } from '#lib/server/meal-form.ts';
@@ -140,10 +142,10 @@
 	});
 
 	const efforts = [
-		{ value: '', label: f.effortNone, emoji: '🤷' },
-		{ value: '1', label: de.meals.effort[1], emoji: '🔥' },
-		{ value: '2', label: de.meals.effort[2], emoji: '🔥🔥' },
-		{ value: '3', label: de.meals.effort[3], emoji: '🔥🔥🔥' }
+		{ value: '', label: f.effortNone, level: 0 },
+		{ value: '1', label: de.meals.effort[1], level: 1 },
+		{ value: '2', label: de.meals.effort[2], level: 2 },
+		{ value: '3', label: de.meals.effort[3], level: 3 }
 	];
 
 	const inputClass = 'h-12 text-base';
@@ -176,7 +178,8 @@
 		class="press h-11 self-start rounded-full px-4 text-base"
 		onclick={pasteFromClipboard}
 	>
-		📋 {f.pasteUrl}
+		<icons.paste data-icon="inline-start" aria-hidden="true" />
+		{f.pasteUrl}
 	</Button>
 {/if}
 
@@ -184,8 +187,11 @@
 	<summary
 		class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-3xl px-4 py-3 font-medium select-none"
 	>
-		<span>✨ {f.moreDetails}</span>
-		<span aria-hidden="true" class="transition-transform group-open:rotate-180">▾</span>
+		<span>{f.moreDetails}</span>
+		<icons.expand
+			aria-hidden="true"
+			class="size-5 shrink-0 transition-transform group-open:rotate-180"
+		/>
 	</summary>
 
 	<div class="flex flex-col gap-5 px-4 pt-1 pb-4">
@@ -211,14 +217,14 @@
 						<Button
 							type="button"
 							variant="ghost"
-							class="press size-12 shrink-0 rounded-full text-lg"
+							class="press size-12 shrink-0 rounded-full"
 							aria-label={f.removeUrl}
 							onclick={() => {
 								urls.splice(i, 1);
 								if (urls.length === 0) urls.push('');
 							}}
 						>
-							✕
+							<icons.remove aria-hidden="true" class="size-5" />
 						</Button>
 					{/if}
 				</div>
@@ -230,7 +236,8 @@
 				class="press h-11 self-start rounded-full px-4 text-base"
 				onclick={() => urls.push('')}
 			>
-				＋ {f.addUrl}
+				<icons.add data-icon="inline-start" aria-hidden="true" />
+				{f.addUrl}
 			</Button>
 		</fieldset>
 
@@ -271,7 +278,7 @@
 							checked={values.effort === option.value}
 							class="sr-only"
 						/>
-						<span aria-hidden="true" class="whitespace-nowrap">{option.emoji}</span>
+						{#if option.level > 0}<EffortIndicator level={option.level} decorative />{/if}
 						<span>{option.label}</span>
 					</label>
 				{/each}

@@ -1,0 +1,130 @@
+// One lucide icon per concept, so the same thing looks the same everywhere.
+import type { Component } from 'svelte';
+import type { LucideProps } from '@lucide/svelte';
+import ArchiveIcon from '@lucide/svelte/icons/archive';
+import ArchiveRestoreIcon from '@lucide/svelte/icons/archive-arrow-up';
+import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
+import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+import ArrowUpDownIcon from '@lucide/svelte/icons/arrow-up-down';
+import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
+import BanIcon from '@lucide/svelte/icons/ban';
+import BookOpenIcon from '@lucide/svelte/icons/book-open';
+import CalendarCheckIcon from '@lucide/svelte/icons/calendar-check';
+import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
+import CalendarPlusIcon from '@lucide/svelte/icons/calendar-plus';
+import ChartColumnIcon from '@lucide/svelte/icons/chart-column';
+import CheckIcon from '@lucide/svelte/icons/check';
+import ChefHatIcon from '@lucide/svelte/icons/chef-hat';
+import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+import ClipboardPasteIcon from '@lucide/svelte/icons/clipboard-paste';
+import ClockIcon from '@lucide/svelte/icons/clock';
+import CookieIcon from '@lucide/svelte/icons/cookie';
+import CookingPotIcon from '@lucide/svelte/icons/cooking-pot';
+import CopyIcon from '@lucide/svelte/icons/copy';
+import CroissantIcon from '@lucide/svelte/icons/croissant';
+import DatabaseBackupIcon from '@lucide/svelte/icons/database-backup';
+import DatabaseIcon from '@lucide/svelte/icons/database';
+import DicesIcon from '@lucide/svelte/icons/dices';
+import DownloadIcon from '@lucide/svelte/icons/download';
+import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
+import EyeIcon from '@lucide/svelte/icons/eye';
+import FlameIcon from '@lucide/svelte/icons/flame';
+import FolderIcon from '@lucide/svelte/icons/folder';
+import ForwardIcon from '@lucide/svelte/icons/forward';
+import HandHeartIcon from '@lucide/svelte/icons/hand-heart';
+import HeartCrackIcon from '@lucide/svelte/icons/heart-crack';
+import HeartIcon from '@lucide/svelte/icons/heart';
+import HistoryIcon from '@lucide/svelte/icons/rotate-ccw-clock';
+import LinkIcon from '@lucide/svelte/icons/link';
+import LogOutIcon from '@lucide/svelte/icons/log-out';
+import MergeIcon from '@lucide/svelte/icons/merge';
+import MinusIcon from '@lucide/svelte/icons/minus';
+import PencilIcon from '@lucide/svelte/icons/pencil';
+import PlusIcon from '@lucide/svelte/icons/plus';
+import SaladIcon from '@lucide/svelte/icons/salad';
+import SearchIcon from '@lucide/svelte/icons/search';
+import ShuffleIcon from '@lucide/svelte/icons/shuffle';
+import SoupIcon from '@lucide/svelte/icons/soup';
+import SparklesIcon from '@lucide/svelte/icons/sparkles';
+import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
+import SunIcon from '@lucide/svelte/icons/sun';
+import TagIcon from '@lucide/svelte/icons/tag';
+import TrashIcon from '@lucide/svelte/icons/trash';
+import TrophyIcon from '@lucide/svelte/icons/trophy';
+import UploadIcon from '@lucide/svelte/icons/upload';
+import UsersIcon from '@lucide/svelte/icons/users';
+import UtensilsCrossedIcon from '@lucide/svelte/icons/utensils-crossed';
+import XIcon from '@lucide/svelte/icons/x';
+import type { PlanSlot } from '#lib/plan-view.ts';
+
+export type IconComponent = Component<LucideProps>;
+
+export const icons = {
+	// Areas (nav, headings, placeholders)
+	plan: CalendarDaysIcon,
+	meal: UtensilsCrossedIcon,
+	search: SearchIcon,
+	wish: HandHeartIcon,
+	like: HeartIcon,
+	more: EllipsisIcon,
+	stats: ChartColumnIcon,
+	surprise: DicesIcon,
+	tag: TagIcon,
+	category: FolderIcon,
+	data: DatabaseIcon,
+	backup: DatabaseBackupIcon,
+	logout: LogOutIcon,
+	brand: ChefHatIcon,
+	suggestion: SparklesIcon,
+	// Meal facts
+	effort: FlameIcon,
+	time: ClockIcon,
+	cook: CookingPotIcon,
+	cookPerson: ChefHatIcon,
+	servings: UsersIcon,
+	book: BookOpenIcon,
+	link: LinkIcon,
+	note: StickyNoteIcon,
+	history: HistoryIcon,
+	// Stats tiles
+	mostEaten: TrophyIcon,
+	variety: ShuffleIcon,
+	forgotten: HeartCrackIcon,
+	// Plan
+	today: SunIcon,
+	schedule: CalendarPlusIcon,
+	scheduled: CalendarCheckIcon,
+	move: ForwardIcon,
+	duplicate: CopyIcon,
+	moveUp: ArrowUpIcon,
+	moveDown: ArrowDownIcon,
+	prev: ChevronLeftIcon,
+	next: ChevronRightIcon,
+	back: ArrowLeftIcon,
+	expand: ChevronDownIcon,
+	empty: MinusIcon,
+	// Actions
+	add: PlusIcon,
+	remove: XIcon,
+	edit: PencilIcon,
+	delete: TrashIcon,
+	merge: MergeIcon,
+	swap: ArrowUpDownIcon,
+	archive: ArchiveIcon,
+	restore: ArchiveRestoreIcon,
+	paste: ClipboardPasteIcon,
+	exclude: BanIcon,
+	confirm: CheckIcon,
+	preview: EyeIcon,
+	download: DownloadIcon,
+	upload: UploadIcon
+} satisfies Record<string, IconComponent>;
+
+export const slotIcons: Record<PlanSlot, IconComponent> = {
+	breakfast: CroissantIcon,
+	lunch: SaladIcon,
+	dinner: SoupIcon,
+	snack: CookieIcon
+};

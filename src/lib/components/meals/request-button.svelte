@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
 	import { toast } from 'svelte-sonner';
+	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { cn } from '#lib/utils.js';
@@ -54,7 +55,7 @@
 		aria-label={withNote ? undefined : de.requests.request}
 		class="press flex h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full px-3 text-base text-muted-foreground transition-colors hover:text-primary disabled:opacity-50"
 	>
-		<span aria-hidden="true">🙏</span>
+		<icons.wish aria-hidden="true" class="size-6" />
 		{#if withNote}{de.requests.request}{/if}
 	</button>
 </form>

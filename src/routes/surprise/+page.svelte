@@ -9,6 +9,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { clientToday } from '#lib/client-today.svelte.ts';
+	import { icons } from '#lib/components/app/icons.ts';
+	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de } from '#lib/i18n/de.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import {
@@ -104,10 +106,10 @@
 	<title>{de.suggest.surpriseTitle} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={de.suggest.surpriseTitle} subtitle={de.suggest.surpriseSubtitle} emoji="🎲" />
+<PageHeader title={de.suggest.surpriseTitle} subtitle={de.suggest.surpriseSubtitle} />
 
 {#if libraryEmpty}
-	<EmptyState emoji="🥣" title={de.suggest.emptyTitle} text={de.suggest.emptyText}>
+	<EmptyState icon={icons.meal} title={de.suggest.emptyTitle} text={de.suggest.emptyText}>
 		<div class="flex flex-wrap justify-center gap-2">
 			<Button href={resolve('/meals/new')} class="press h-11 rounded-full px-6 text-base">
 				{de.suggest.create}
@@ -126,7 +128,9 @@
 		{#if pool.length === 0}
 			<p class="text-muted-foreground">{de.suggest.surpriseNone}</p>
 		{:else if !picked}
-			<div class="bob text-6xl" aria-hidden="true">🎲</div>
+			<div class="bob text-primary" aria-hidden="true">
+				<icons.surprise aria-hidden="true" class="size-16 shrink-0" />
+			</div>
 			<Button class="press h-12 rounded-full px-8 text-base" onclick={roll}>
 				{de.suggest.pick}
 			</Button>
@@ -139,17 +143,24 @@
 					class="size-32 rounded-3xl object-cover"
 				/>
 			{:else}
-				<div class="text-6xl" aria-hidden="true">🍽️</div>
+				<div
+					class="flex size-32 items-center justify-center rounded-3xl bg-muted text-muted-foreground"
+					aria-hidden="true"
+				>
+					<icons.meal aria-hidden="true" class="size-12 shrink-0" />
+				</div>
 			{/if}
 			<h2 class="font-display text-2xl font-semibold break-words" aria-live="polite">
 				{picked.name}
 			</h2>
 			<div class="flex flex-wrap justify-center gap-2">
 				<Button class="press h-12 rounded-full px-6 text-base" onclick={() => (assignOpen = true)}>
-					📅 {de.suggest.accept}
+					<icons.schedule data-icon="inline-start" aria-hidden="true" />
+					{de.suggest.accept}
 				</Button>
 				<Button variant="secondary" class="press h-12 rounded-full px-6 text-base" onclick={roll}>
-					🎲 {de.suggest.reroll}
+					<icons.surprise data-icon="inline-start" aria-hidden="true" />
+					{de.suggest.reroll}
 				</Button>
 			</div>
 		{/if}
@@ -158,7 +169,9 @@
 	<div class="flex flex-col gap-5">
 		{#if groups.length > 0}
 			<fieldset class="flex flex-col gap-3">
-				<legend class="font-medium">🏷️ {de.suggest.tags}</legend>
+				<legend class="inline-flex items-center gap-1.5 font-medium">
+					<icons.tag aria-hidden="true" class="size-4 shrink-0" />{de.suggest.tags}
+				</legend>
 				{#each groups as group (group.key)}
 					<div class="flex flex-wrap gap-2">
 						{#each group.tags as tag (tag.id)}
@@ -174,7 +187,9 @@
 		{/if}
 
 		<div class="flex flex-col gap-2">
-			<label for="surprise-minutes" class="font-medium">⏱️ {de.suggest.maxMinutes}</label>
+			<label for="surprise-minutes" class="inline-flex items-center gap-1.5 font-medium">
+				<icons.time aria-hidden="true" class="size-4 shrink-0" />{de.suggest.maxMinutes}
+			</label>
 			<Input
 				id="surprise-minutes"
 				type="number"
@@ -187,7 +202,9 @@
 		</div>
 
 		<fieldset class="flex flex-col gap-2">
-			<legend class="mb-1 font-medium">🔥 {de.suggest.effort}</legend>
+			<legend class="mb-1 inline-flex items-center gap-1.5 font-medium">
+				<icons.effort aria-hidden="true" class="size-4 shrink-0" />{de.suggest.effort}
+			</legend>
 			<div class="flex flex-wrap gap-2">
 				<button
 					type="button"
@@ -210,7 +227,7 @@
 						aria-pressed={data.filters.effort === level}
 						onclick={() => apply({ ...data.filters, effort: level })}
 					>
-						{'🔥'.repeat(level)}
+						<EffortIndicator {level} decorative />
 						{de.meals.effort[level as 1 | 2 | 3]}
 					</button>
 				{/each}
@@ -224,7 +241,8 @@
 				aria-pressed={data.filters.liked}
 				onclick={() => apply({ ...data.filters, liked: !data.filters.liked })}
 			>
-				❤️ {de.suggest.liked}
+				<icons.like aria-hidden="true" class="size-4 shrink-0" />
+				{de.suggest.liked}
 			</button>
 			{#if active}
 				<Button

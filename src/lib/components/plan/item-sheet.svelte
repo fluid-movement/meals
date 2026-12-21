@@ -1,6 +1,8 @@
 <!-- Actions on one planned item: note and who cooks, move, duplicate, remove. -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { icons } from '#lib/components/app/icons.ts';
+	import SlotIcon from './slot-icon.svelte';
 	import { de } from '#lib/i18n/de.ts';
 	import { formatLongDate } from '#lib/i18n/format.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -49,7 +51,7 @@
 		{#if item}
 			<Sheet.Header>
 				<Sheet.Title class="pr-8 font-display text-xl break-words">
-					<span aria-hidden="true">{de.plan.slotEmoji[item.slot]}</span>
+					<SlotIcon of={item.slot} class="mr-1 inline-block size-5 align-[-0.15em] text-primary" />
 					{item.meal.name}
 				</Sheet.Title>
 				<Sheet.Description>
@@ -66,7 +68,9 @@
 				>
 					<input type="hidden" name="id" value={item.id} />
 					<div class="flex flex-col gap-2">
-						<Label for="plan-item-note" class="text-base">📝 {de.plan.item.note}</Label>
+						<Label for="plan-item-note" class="text-base">
+							<icons.note aria-hidden="true" class="size-4 shrink-0" />{de.plan.item.note}
+						</Label>
 						<Textarea
 							id="plan-item-note"
 							name="note"
@@ -92,7 +96,8 @@
 							onmove(item);
 						}}
 					>
-						↪️ {de.plan.item.move}
+						<icons.move data-icon="inline-start" aria-hidden="true" />
+						{de.plan.item.move}
 					</Button>
 					<Button
 						type="button"
@@ -103,14 +108,16 @@
 							onduplicate(item);
 						}}
 					>
-						⧉ {de.plan.item.duplicate}
+						<icons.duplicate data-icon="inline-start" aria-hidden="true" />
+						{de.plan.item.duplicate}
 					</Button>
 					<Button
 						href={resolve('/meals/[id]', { id: item.meal.id })}
 						variant="outline"
 						class="press h-12 rounded-full text-base"
 					>
-						🍽️ {de.plan.item.showMeal}
+						<icons.meal data-icon="inline-start" aria-hidden="true" />
+						{de.plan.item.showMeal}
 					</Button>
 					<form
 						method="POST"
@@ -125,7 +132,8 @@
 							disabled={busy}
 							class="press h-12 w-full rounded-full text-base"
 						>
-							🗑️ {de.plan.item.remove}
+							<icons.delete data-icon="inline-start" aria-hidden="true" />
+							{de.plan.item.remove}
 						</Button>
 					</form>
 				</div>
