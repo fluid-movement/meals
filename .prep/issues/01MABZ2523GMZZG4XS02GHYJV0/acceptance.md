@@ -1,6 +1,6 @@
-- [ ] Text, include-tag, exclude-tag, time, effort and liked filters combine correctly and never return archived meals or other households' meals (tested)
-- [ ] Tags are grouped by category in the filter UI with tri-state chips (client component test for the state cycle)
-- [ ] Filters are reflected in the URL so a search can be shared or bookmarked
-- [ ] Result cards show the heart and working request and assign quick actions
-- [ ] A unit test with 2000 seeded meals runs a combined query under 100 ms
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
+- [x] Text, include-tag, exclude-tag, time, effort and liked filters combine correctly and never return archived meals or other households' meals (tested)
+- [x] Tags are grouped by category in the filter UI with tri-state chips (client component test for the state cycle)
+- [x] Filters are reflected in the URL so a search can be shared or bookmarked
+- [x] Result cards show the heart and working request and assign quick actions
+- [x] A unit test with 2000 seeded meals runs a combined query under 100 ms
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass
