@@ -1,0 +1,3 @@
+- [ ] A written report with reproduced findings ranked by severity covering every route and flow at 375px and 1280px, dark and light, with the service worker on and blocked, production build and pnpm dev
+- [ ] The report states what could not be verified (real phone, iOS install, Android share sheet) and lists suggested follow-up issues
+- [ ] pnpm check, lint, test:unit --run and test:e2e results are recorded; no code was changed

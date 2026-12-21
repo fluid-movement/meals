@@ -1,0 +1,1 @@
+Read-only audit; use prep list/show and docs. Key: e2e/golden-path.spec.ts (created by the service worker issue), src/routes, src/service-worker, AGENTS.md, the Definition of Done in prep. Use throwaway DB and user; never touch real data; stop what you start.

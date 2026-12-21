@@ -9,3 +9,7 @@ name: meals
 ## Definition of Done
 
 - prep check passes
+- Cross-cutting: a change made in the app (create/edit/archive/heart/plan/request/tag) is visible without a manual reload, in the production build with the service worker active and under pnpm dev; no new console errors
+- UI changes are checked at 375px and desktop width in dark and light theme; all user-visible text is German (informal du) via de.ts; no emojis; lucide icons only; tap targets at least 44px
+- Any requirement that introduces caching or offline behaviour states its freshness contract (what may be stale, for how long) and has a test for it; risky cross-cutting areas (caching, auth, database, data flow) get a pre-mortem review before implementation
+- Once e2e/golden-path.spec.ts exists (service worker freshness issue), it stays green and every checker runs it

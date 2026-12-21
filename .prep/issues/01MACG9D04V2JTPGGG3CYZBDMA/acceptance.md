@@ -4,3 +4,4 @@
 - [ ] Under pnpm dev, the SW is not registered (getRegistrations() is empty, controller is null after login), and a pre-existing dev registration and its caches are removed on the next page load; verified by the checker with a throwaway Playwright script against pnpm dev (no committed second Playwright config)
 - [ ] Logout still clears the data cache (Clear-Site-Data / data-* cache); the README has a short development section on unregistering a stale service worker
 - [ ] pnpm check, lint and test:unit --run pass, and pnpm test:e2e passes
+- [ ] e2e/golden-path.spec.ts exists, runs with the service worker active on the production build, covers login, create meal, edit, heart, plan, request add/remove, import dry run and logout, asserts each change is visible without a manual reload, passes, and is documented in README/AGENTS.md as the standing gate every later issue must keep green
