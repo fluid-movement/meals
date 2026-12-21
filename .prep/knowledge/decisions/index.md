@@ -162,3 +162,4 @@
 * [backup and restore are dispatched before the BETTER_AUTH_SECRET check](/decisions/01MACD1A4JJ1P7VHA8NWB67GN1.md) - Neither command needs auth.
 * [Restore writes a temp file next to app.db and renames it into place](/decisions/01MACD1A4K0VKGXVSV6TXPJ2E9.md) - The temp file sits in the same directory, so the rename is atomic.
 * [Dockerfile HEALTHCHECK runs on node](/decisions/01MACD1A4KQ7BACVCVRA2C5794.md) - `node:24-bookworm-slim` has neither curl nor wget, and Coolify's generated healthcheck depends on one of them.
+* [Login identifier is a username, not email; migrations regenerated](/decisions/01MACD9GW4TQDXSP71MN5F7JPH.md) - User decision: emails make no sense for this two-person private app, so login uses a username (Better Auth username plugin); nothing is deployed yet so migrations are regenerated from scratch instead of adding a migration. Supersedes the 'email unless username is cheaper' clause of the auth decision.
