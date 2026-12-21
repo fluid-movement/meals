@@ -180,3 +180,6 @@
 * [Pure `editLine(buffer, chunk)` holds all key handling](/decisions/01MACEF3WG0H5ZR3EYBR8SSTRS.md) - - Enter (`\r` or `\n`) ends the line.
 * [Ctrl-C exits with code 130 and no error message](/decisions/01MACEF3WGFR0J0FCJ88Z8GA6Q.md) - In raw mode Ctrl-C arrives as a byte, not as SIGINT.
 * [--password-stdin and non-TTY paths unchanged](/decisions/01MACEF3WHCM0H98KXXEYEQ3QN.md) - `readPassword` still reads all of stdin for `--password-stdin` and still throws "No terminal available…" when stdin is not a TTY.
+* [Feature list only names what the code backs](/decisions/01MACEN2ZPA5AE7DAQM85FD8JV.md) - Each feature maps to a route or module: meals/search/plan/requests/surprise/stats/tags/settings/data/share routes, `src/lib/server/{search,plan,requests,history,suggest,stats,import}.ts`, `static/manifest.webmanifest` (share_target), `src/lib/sw/offline.ts` (read-only offline for /plan, /meals, /requests).
+* [Script table lists a curated subset of package.json scripts](/decisions/01MACEN2ZQ5YPXMAWA2EKEQVE3.md) - The table lists check, lint, format, test:unit, test:e2e, test, db:generate, cli and build:cli.
+* [User management details trimmed](/decisions/01MACEN2ZR65VHPA1RG1Q014Q0.md) - I kept all the container CLI commands and the username, password and household rules.
