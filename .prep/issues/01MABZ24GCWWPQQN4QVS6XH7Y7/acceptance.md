@@ -1,7 +1,7 @@
-- [ ] A meal can be created with only a name; create, edit, archive and restore work with zero, one or several URLs and book + page
-- [ ] URLs other than http/https are rejected by the shared zod schema (unit test with javascript:, data:, ftp:)
-- [ ] Creating a meal whose normalized name already exists shows a warning linking to the existing meal; saving anyway works (normalizeName/normalizeUrl unit-tested incl. umlaut folding and tracking-param stripping)
-- [ ] Archiving removes the meal from the list and deletes its open requests in one transaction; archived meals stay readable via detail and ?archived=1 and can be restored (tested)
-- [ ] All queries are household-scoped and every written id is verified against the caller's household; a test proves another household's meals are invisible and cannot be edited or archived
-- [ ] Usable on a 375px wide viewport (no horizontal scroll on list, detail and form)
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
+- [x] A meal can be created with only a name; create, edit, archive and restore work with zero, one or several URLs and book + page
+- [x] URLs other than http/https are rejected by the shared zod schema (unit test with javascript:, data:, ftp:)
+- [x] Creating a meal whose normalized name already exists shows a warning linking to the existing meal; saving anyway works (normalizeName/normalizeUrl unit-tested incl. umlaut folding and tracking-param stripping)
+- [x] Archiving removes the meal from the list and deletes its open requests in one transaction; archived meals stay readable via detail and ?archived=1 and can be restored (tested)
+- [x] All queries are household-scoped and every written id is verified against the caller's household; a test proves another household's meals are invisible and cannot be edited or archived
+- [x] Usable on a 375px wide viewport (no horizontal scroll on list, detail and form)
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass

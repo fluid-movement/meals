@@ -11,3 +11,5 @@
 - 2026-12-21T11:02:31Z claude-code: Problems: - No new Playwright e2e test was added to the repo. - AGENTS.md lists "create a meal" among the handful of e2e tests, but this brief does not ask for one. - The smoke test I used for checking was deleted. - There is no `+error.svelte`, so a 404 for a foreign or missing meal shows SvelteKit's default error page. The message is in German (`de.meals.notFound`), but the page layout around it is SvelteKit's.
 
 - 2026-12-21T11:02:46Z claude-code: gate 730f6f1eb0ff2df25d2870f2486d365706caacd3 covers 730f6f1eb0ff2df25d2870f2486d365706caacd3: 0 check+lint+unit
+
+- 2026-12-21T11:03:41Z claude-code: Check failed: - Minor: with an unbroken 72-character name, the duplicate-warning box on /meals/new overflowed 375px by 131px. Names with spaces would wrap. The cause is likely the `break-words` link in a flex item, which lacks `min-w-0`, in src/routes/meals/new/+page.svelte. It does not fail the criterion for realistic input. - Commands I ran: git diff/stat, a read of the sources, and `playwright test e2e/zz-check.e2e.ts` (a temporary spec, removed afterwards; it also removed test-results).
