@@ -99,3 +99,12 @@
 * [Request list excludes archived meals and shows the planned hint](/decisions/01MAC5P6H5DXHREKDAT6471JF5.md) - `listRequests` joins only non-archived meals.
 * [Request note is only stored for a new request](/decisions/01MAC5P6H5GME5WPZV3G0RD4YX.md) - `requestMeal` uses INSERT ...
 * [Picker section via the existing `top` snippet](/decisions/01MAC5P6H67ZT3HCATSQ3F44VX.md) - PlanBoard takes an optional `requests` prop and renders the Wünsche section through MealPickerSheet's `top` snippet.
+* [Filter parsing lives in shared `src/lib/search-filters.ts`](/decisions/01MAC5WQY02MZ85V211BRJAB7S.md) - Pure parse/serialize of `q`, repeated `inc` and `exc`, `maxMinutes`, `effort` and `liked=1`, plus `nextTagState`, `tagStateOf` and `withTagState`.
+* [Effort filter means "up to"](/decisions/01MAC5WQY0KV33DRZRJ665AT3G.md) - The brief only says "effort".
+* [Text match covers name, name_normalized and notes](/decisions/01MAC5WQY17BEAMM48H3G7PWBP.md) - The raw input is matched with LIKE on name and notes.
+* [Foreign tag ids are dropped in two places](/decisions/01MAC5WQY1FVMM3BPHH275KDK4.md) - `ownTagIds` filters ids to the household's tags inside `searchMeals`.
+* [Time filter](/decisions/01MAC5WQY1YDAFRRWY53SH2HZS.md) - Total minutes = coalesce(prep,0) + coalesce(cook,0).
+* [Indexes](/decisions/01MAC5WQY21GEJ6AQYMGZX8TE4.md) - Added `meal(household_id, archived_at)` and `meal_tag(household_id, tag_id)`.
+* [Filters apply via `goto(..., { replace: true, reset: false })`](/decisions/01MAC5WQY26JN98AZVW1E2GEP0.md) - Tag, effort and liked changes apply at once.
+* [Results capped at 200](/decisions/01MAC5WQY2PZ6VB3FNE3FN2WP5.md) - `SEARCH_LIMIT` is 200, and the page shows a hint when the cap is hit.
+* [Card actions post to the search page with the current query string preserved](/decisions/01MAC5WQY3FYPRVT0VEJN4AD5B.md) - Actions are `?<current query>&/toggleLike`, `/request` and `/plan`, the same pattern as the meals page, so the filters survive the invalidate.

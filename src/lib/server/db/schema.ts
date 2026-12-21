@@ -64,6 +64,7 @@ export const meal = sqliteTable(
 			.on(t.household_id, t.external_id)
 			.where(sql`${t.external_id} is not null`),
 		index('meal_household_name_normalized_idx').on(t.household_id, t.name_normalized),
+		index('meal_household_archived_idx').on(t.household_id, t.archived_at),
 		check('meal_effort_range', sql`${t.effort} is null or ${t.effort} between 1 and 3`)
 	]
 );
@@ -131,7 +132,10 @@ export const mealTag = sqliteTable(
 			.notNull()
 			.references(() => tag.id, { onDelete: 'cascade' })
 	},
-	(t) => [primaryKey({ columns: [t.meal_id, t.tag_id] })]
+	(t) => [
+		primaryKey({ columns: [t.meal_id, t.tag_id] }),
+		index('meal_tag_household_tag_idx').on(t.household_id, t.tag_id)
+	]
 );
 
 /** Every row is an open request: rows are deleted when fulfilled or removed. */

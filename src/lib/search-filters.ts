@@ -1,0 +1,84 @@
+// Search filters as they live in the URL (?q=&inc=&exc=&maxMinutes=&effort=&liked=1). Shared by the
+// server load and the client so a search can be bookmarked. Values are only syntax-checked here;
+// the server drops tag ids that do not belong to the household.
+
+export type SearchFilters = {
+	q: string;
+	/** Tag ids a meal must have (all of them). */
+	inc: string[];
+	/** Tag ids a meal must not have (any of them). */
+	exc: string[];
+	/** Max prep + cook minutes. */
+	maxMinutes: number | null;
+	/** Max effort (1 to 3). */
+	effort: number | null;
+	liked: boolean;
+};
+
+export const emptyFilters: SearchFilters = {
+	q: '',
+	inc: [],
+	exc: [],
+	maxMinutes: null,
+	effort: null,
+	liked: false
+};
+
+const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
+
+function positiveInt(value: string | null, max: number): number | null {
+	if (!value || !/^\d+$/.test(value)) return null;
+	const n = Number(value);
+	return n >= 1 && n <= max ? n : null;
+}
+
+export function parseSearchFilters(params: URLSearchParams): SearchFilters {
+	const inc = unique(params.getAll('inc'));
+	return {
+		q: (params.get('q') ?? '').trim(),
+		inc,
+		// A tag can't be both: include wins.
+		exc: unique(params.getAll('exc')).filter((id) => !inc.includes(id)),
+		maxMinutes: positiveInt(params.get('maxMinutes'), 100_000),
+		effort: positiveInt(params.get('effort'), 3),
+		liked: params.get('liked') === '1'
+	};
+}
+
+export function serializeSearchFilters(filters: SearchFilters): URLSearchParams {
+	const params = new URLSearchParams();
+	if (filters.q.trim()) params.set('q', filters.q.trim());
+	for (const id of filters.inc) params.append('inc', id);
+	for (const id of filters.exc) params.append('exc', id);
+	if (filters.maxMinutes) params.set('maxMinutes', String(filters.maxMinutes));
+	if (filters.effort) params.set('effort', String(filters.effort));
+	if (filters.liked) params.set('liked', '1');
+	return params;
+}
+
+export type TagState = 'neutral' | 'include' | 'exclude';
+
+/** Tri-state chip cycle: neutral -> include -> exclude -> neutral. */
+export function nextTagState(state: TagState): TagState {
+	return state === 'neutral' ? 'include' : state === 'include' ? 'exclude' : 'neutral';
+}
+
+export function tagStateOf(filters: SearchFilters, tagId: string): TagState {
+	return filters.inc.includes(tagId)
+		? 'include'
+		: filters.exc.includes(tagId)
+			? 'exclude'
+			: 'neutral';
+}
+
+export function withTagState(
+	filters: SearchFilters,
+	tagId: string,
+	state: TagState
+): SearchFilters {
+	const inc = filters.inc.filter((id) => id !== tagId);
+	const exc = filters.exc.filter((id) => id !== tagId);
+	if (state === 'include') inc.push(tagId);
+	if (state === 'exclude') exc.push(tagId);
+	return { ...filters, inc, exc };
+}

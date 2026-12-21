@@ -294,6 +294,33 @@ export const de = {
 		toMeals: 'Zu den Gerichten',
 		pickerHeading: 'Wünsche'
 	},
+	search: {
+		title: 'Suche',
+		subtitle: 'Finde genau das, worauf ihr Lust habt.',
+		label: 'Gericht suchen',
+		placeholder: 'Name oder Notiz …',
+		tags: 'Tags',
+		tagsHint: 'Tippen: dabei. Nochmal: nicht dabei. Nochmal: egal.',
+		tagInclude: '{name}: dabei',
+		tagExclude: '{name}: nicht dabei',
+		tagNeutral: '{name}: egal',
+		noTags: 'Noch keine Tags vorhanden.',
+		maxMinutes: 'Höchstens so lange (Min.)',
+		maxMinutesHint: 'Vorbereitung + Kochen. Gerichte ohne Zeitangabe fallen dann raus.',
+		effort: 'Aufwand',
+		effortUpTo: 'bis {label}',
+		effortAny: 'Egal',
+		liked: 'Nur Lieblinge',
+		reset: 'Zurücksetzen',
+		resultCount: '{n} Treffer',
+		resultCountOne: '1 Treffer',
+		limited: 'Es werden nur die ersten {n} Treffer gezeigt. Grenz die Suche weiter ein.',
+		emptyTitle: 'Nichts gefunden',
+		emptyText: 'Kein Gericht passt zu diesen Filtern. Lockere ein paar davon.',
+		assignTitle: 'Wann soll es das geben?',
+		assign: 'Einplanen',
+		assigned: 'Eingeplant!'
+	},
 	empty: {
 		title: 'Hier ist noch nichts',
 		text: 'Der Teller ist leer. Zeit für ein bisschen Inspiration!'
