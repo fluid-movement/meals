@@ -1,0 +1,1 @@
+README.md (rewrite), docs/deploy.md (link only), AGENTS.md, .env.example, package.json scripts, src/routes/* for the real feature list, src/cli for CLI usage. Doc-only: no code changes. Verify every command and script name by reading package.json.
