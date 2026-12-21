@@ -1,0 +1,1 @@
+src/cli/{backup.ts,backup.spec.ts,restore.ts,index.ts,commands.ts}; package.json deps (@aws-sdk/client-s3); docs/deploy.md; README.md; Dockerfile; docker-compose.yml; .env.example. Keep the pre-migrate snapshot, ALLOW_EMPTY_DB, BODY_SIZE_LIMIT and JSON import/export. Use grep -ri 'backup\|s3\|aws\|ping' to find leftovers.
