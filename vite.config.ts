@@ -14,7 +14,19 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			adapter: adapter()
+			adapter: adapter(),
+
+			// Nonces for SSR pages, hashes for prerendered ones. Meal images are external https URLs.
+			// Inline style attributes stay allowed: bits-ui and svelte-sonner position with them.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'img-src': ['self', 'https:', 'data:'],
+					'connect-src': ['self'],
+					'style-src': ['self', 'unsafe-inline']
+				}
+			}
 		})
 	],
 	test: {

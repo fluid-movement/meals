@@ -30,6 +30,10 @@ export const variables = defineEnvVars({
 			'Absolute path of the drizzle migrations folder. Defaults to `<app root>/drizzle`.',
 		schema: optional
 	},
+	SIGN_IN_RATE_LIMIT_MAX: {
+		description: 'Sign-in attempts allowed per client IP per 60 s. Defaults to 5; e2e raises it.',
+		schema: optional
+	},
 	APP_TIMEZONE: {
 		description: 'IANA timezone used to determine "today", e.g. `Europe/Berlin`.',
 		schema: optional

@@ -6,12 +6,13 @@ import {
 	BETTER_AUTH_SECRET,
 	DATA_DIR,
 	MIGRATIONS_DIR,
-	ORIGIN
+	ORIGIN,
+	SIGN_IN_RATE_LIMIT_MAX
 } from '$app/env/private';
 import { getRequestEvent } from '$app/server';
 import { resolve } from 'node:path';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
-import { createAuth, type Auth } from './auth';
+import { createAuth, DEFAULT_SIGN_IN_RATE_LIMIT, type Auth } from './auth';
 import type { Db } from './db/index';
 import { openAppDb, resolveMigrationsFolder } from './db/migrate';
 
@@ -33,6 +34,10 @@ export function getAuth(): Auth {
 	auth ??= createAuth(getDb(), {
 		baseURL: ORIGIN,
 		secret: BETTER_AUTH_SECRET,
+		signInRateLimit: {
+			window: DEFAULT_SIGN_IN_RATE_LIMIT.window,
+			max: Number(SIGN_IN_RATE_LIMIT_MAX) || DEFAULT_SIGN_IN_RATE_LIMIT.max
+		},
 		plugins: [sveltekitCookies(getRequestEvent)] // must stay the last plugin
 	});
 	return auth;

@@ -9,3 +9,9 @@
 * [APP_TIMEZONE was already declared](/findings/01MAC391AG1AQSG9BZNA003T0Q.md) - It is declared in `src/env.ts`, so `import { APP_TIMEZONE } from '$app/env/private'` works.
 * [`shadcn-svelte add` downgraded tailwind-variants](/findings/01MAC391AGCW72YEV1156Q65KW.md) - The CLI changed `tailwind-variants` from ^4.1.0 to ^3.3.1 in package.json.
 * [Menu contents are not visible in SSR](/findings/01MAC391AGJFW6AG0G6M5SG8N2.md) - The Mehr menu items render only after opening the dropdown.
+* [Without an IP header, production mode uses one shared bucket per path](/findings/01MAC3RK0QJ5QJF8WS97KN269K.md) - `getIP` falls back to `127.0.0.1` only in test and dev mode.
+* [Better Auth's memory rate-limit store is module-global](/findings/01MAC3RK0QRW7TV6ZNM83W0SA1.md) - `node_modules/better-auth/dist/api/rate-limiter/index.mjs` keeps one `Map` for all auth instances in the process.
+* [The built-in sign-in rule is 3 per 10 s](/findings/01MAC3RK0R70HMQM6R4W6Z6PV2.md) - Better Auth's default special rule for `/sign-in*` is 3 attempts per 10 s.
+* [shadcn `input.svelte` fails this repo's eslint as generated](/findings/01MAC3RK0RCD4FVCMYXR1N65GK.md) - It assigns `value = $bindable()` from an `any`-typed prop.
+* [The smoke e2e test changed meaning](/findings/01MAC3RK0RMWRPCR6X9NTX71QV.md) - `home page loads` would now land on `/login`.
+* [The `sveltekitCookies` plugin ignores handler calls](/findings/01MAC3RK0RXJ25YA1XMHQYR8GP.md) - It returns early when `ctx._flag === 'router'` (`better-auth/dist/integrations/svelte-kit.mjs`).

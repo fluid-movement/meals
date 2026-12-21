@@ -12,6 +12,11 @@ Private meal inspiration PWA for two people (SvelteKit, Drizzle on better-sqlite
 
 Fun and functional, colorful and a bit silly. Playful palette, rounded shapes, friendly microcopy and food emoji or illustrations are welcome, but tap targets stay large and layouts stay clear. Mobile-first (installed PWA on phones), desktop must work too. Build UI with shadcn-svelte (see `.agents/skills/shadcn-svelte`) and theme via the CSS variables in `src/routes/layout.css`.
 
+## Security
+
+- Never render user content with `{@html}`; the CSP (`vite.config.ts`, `kit.csp`) is a second layer, not a licence.
+- Every route needs a session except the public list in `src/lib/server/route-guard.ts`; only the allowlisted `/api/auth` endpoints are reachable, and nothing in the app may create or change users.
+
 ## Testing
 
 Keep the suite small and meaningful; test behavior that can break quietly, not markup.

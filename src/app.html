@@ -6,6 +6,18 @@
 		<meta name="text-scale" content="scale" />
 		<meta name="theme-color" content="#fffaf0" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#1c1424" media="(prefers-color-scheme: dark)" />
+		<!-- Applies the saved light/dark mode before paint (mode-watcher's own head script has no CSP nonce). -->
+		<script nonce="%sveltekit.nonce%">
+			(function () {
+				var root = document.documentElement;
+				var mode = localStorage.getItem('mode-watcher-mode') || 'system';
+				var light =
+					mode === 'light' ||
+					(mode === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches);
+				root.classList.toggle('dark', !light);
+				root.style.colorScheme = light ? 'light' : 'dark';
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

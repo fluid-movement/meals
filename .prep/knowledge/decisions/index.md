@@ -38,3 +38,16 @@
 * [Nav routes are plain hrefs with an eslint disable](/decisions/01MAC391AFNPR27YXYJCXHCW8Q.md) - Nav targets (/plan, /meals, /search, /wishes, /stats, /surprise, /tags, /data) mostly do not exist yet, so typed `resolve()` would fail `pnpm check`.
 * [Dark mode via mode-watcher](/decisions/01MAC391AG0MJY070WRZX3A0XA.md) - `ModeWatcher` is mounted in the root layout.
 * [Date cookie format](/decisions/01MAC391AGE0ZWTG9FM7DMCNYS.md) - Cookie `tz` (URI-encoded zone), `path=/; max-age=31536000; SameSite=Lax`, not httpOnly, written in `onMount` only when it differs from the current value.
+* [`/logout` is public](/decisions/01MAC3RK0N173676X9KT2SCV0W.md) - Without a session, a POST to `/logout` would otherwise go to `/login?redirectTo=/logout`, and after login that becomes a GET to a POST-only endpoint.
+* [Public paths and the allowlist sit in one pure module](/decisions/01MAC3RK0N5W9GFJBZZ65VQ93W.md) - `routeAccess(pathname)` returns `public`, `auth-api`, `blocked` or `protected`.
+* [Order inside the hook: allowlist first, then the session lookup](/decisions/01MAC3RK0NCYVA4RB7J0QR15ZX.md) - The brief lists session lookup first.
+* [The auth hook lives in `auth-handle.ts`, separate from `hooks.server.ts`](/decisions/01MAC3RK0NQ5X022MEZS5WHB5K.md) - `createAuthHandle(getAuth)` imports no `$app/*` modules, so vitest runs the real hook against a temp DB and a real auth instance.
+* [`svelteKitHandler` is replaced by a direct `auth.handler` call for allowlisted paths](/decisions/01MAC3RK0NS818RJ5T23SN3C44.md) - `svelteKitHandler` forwards every `/api/auth/*` path.
+* [CSP: `style-src 'self' 'unsafe-inline'` added; mode-watcher's head script moved to `app.html` with a nonce](/decisions/01MAC3RK0P8KCQQTSM5RGFWB5P.md) - - **Directives:** `kit.csp` is `mode: 'auto'` with `default-src 'self'`, `img-src 'self' https: data:` and `connect-src 'self'`.
+* [Rate limit rule and the e2e override](/decisions/01MAC3RK0PBJJDB3DXATF2BZDH.md) - `rateLimit` is `{ enabled: true, storage: 'memory', window: 60, max: 100 }`, with the custom rule `'/sign-in/email'` at 5 per 60 s, and `advanced.ipAddress.ipAddressHeaders: ['x-real-ip']`.
+* [`disabledPaths` covers every user/account/session-mutating endpoint](/decisions/01MAC3RK0PC8Z86DM0ZJV647GZ.md) - `DISABLED_AUTH_PATHS` lists the following.
+* [Login is a form action that forwards to `auth.handler`](/decisions/01MAC3RK0PJDD736N2CTSJYSTP.md) - `signInViaHandler` builds a JSON POST to `/api/auth/sign-in/email` with the same origin.
+* [`handleError` logs only status, route id, message and stack](/decisions/01MAC3RK0PKJFDFNJXM2H2VYDB.md) - This uses SvelteKit 3's `({ kind, error, event })` signature.
+* [`seedUser` helper creates users through Better Auth's internal adapter](/decisions/01MAC3RK0PMA32GSPJ8K2B3W1D.md) - Sign-up is disabled even for `auth.api`, so the helper inserts a household and then calls `ctx.internalAdapter.createUser(…, { method: 'admin' })` and `linkAccount` with `ctx.password.hash`.
+* [Login page renders without the app shell](/decisions/01MAC3RK0Q8C3GXKX6VS73W2JN.md) - The root layout renders only `children` when the path is `/login`.
+* [`App.Locals` types come from Better Auth's inferred session](/decisions/01MAC3RK0QEXQSX7KKP71KPXXA.md) - `AuthSession = Auth['$Infer']['Session']`, so `locals.user.household_id` is typed.

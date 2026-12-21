@@ -29,6 +29,9 @@
 		}
 	});
 
+	// The login page has no app shell (nav needs a session).
+	const bare = $derived(page.url.pathname === '/login');
+
 	const isActive = (href: string) =>
 		page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 
@@ -41,76 +44,80 @@
 	<title>{de.app.name}</title>
 </svelte:head>
 
-<ModeWatcher />
+<ModeWatcher disableHeadScriptInjection />
 <Toaster position="top-center" richColors />
 
-<div class="min-h-dvh md:flex">
-	<!-- Desktop: side nav -->
-	<aside
-		class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-2 border-r bg-sidebar p-4 text-sidebar-foreground md:flex"
-	>
-		<a href="/" class="wobble mb-4 px-3 font-display text-2xl font-semibold">🍳 {de.app.name}</a>
-		<nav aria-label={de.nav.main} class="flex flex-col gap-1">
-			{#each mainNav as item (item.href)}
-				<a
-					href={item.href}
-					aria-current={isActive(item.href) ? 'page' : undefined}
-					class={cn(
-						linkBase,
-						'min-h-12 justify-start rounded-2xl px-3 text-base',
-						isActive(item.href)
-							? 'bg-sidebar-primary text-sidebar-primary-foreground'
-							: 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-					)}
-				>
-					<HugeiconsIcon icon={item.icon} strokeWidth={2} class="size-6" />
-					<span class="ml-2">{item.label}</span>
-				</a>
-			{/each}
-			<MoreMenu
-				side="right"
-				class={cn(
-					linkBase,
-					'min-h-12 w-full justify-start gap-2 rounded-2xl px-3 text-base hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-				)}
-			/>
-		</nav>
-	</aside>
-
-	<main
-		class="mx-auto w-full max-w-3xl flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-28 md:px-8 md:pb-10"
-	>
-		{@render children()}
-	</main>
-
-	<!-- Phone: bottom tab bar -->
-	<nav
-		aria-label={de.nav.main}
-		class="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-	>
-		<div class="mx-auto grid max-w-lg grid-cols-5">
-			{#each mainNav as item (item.href)}
-				<a
-					href={item.href}
-					aria-current={isActive(item.href) ? 'page' : undefined}
-					class={cn(
-						linkBase,
-						'min-h-16 flex-col py-2',
-						isActive(item.href) ? 'text-primary' : 'text-muted-foreground'
-					)}
-				>
-					<span
+{#if bare}
+	{@render children()}
+{:else}
+	<div class="min-h-dvh md:flex">
+		<!-- Desktop: side nav -->
+		<aside
+			class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-2 border-r bg-sidebar p-4 text-sidebar-foreground md:flex"
+		>
+			<a href="/" class="wobble mb-4 px-3 font-display text-2xl font-semibold">🍳 {de.app.name}</a>
+			<nav aria-label={de.nav.main} class="flex flex-col gap-1">
+				{#each mainNav as item (item.href)}
+					<a
+						href={item.href}
+						aria-current={isActive(item.href) ? 'page' : undefined}
 						class={cn(
-							'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
-							isActive(item.href) && 'bg-primary/15'
+							linkBase,
+							'min-h-12 justify-start rounded-2xl px-3 text-base',
+							isActive(item.href)
+								? 'bg-sidebar-primary text-sidebar-primary-foreground'
+								: 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 						)}
 					>
 						<HugeiconsIcon icon={item.icon} strokeWidth={2} class="size-6" />
-					</span>
-					<span>{item.label}</span>
-				</a>
-			{/each}
-			<MoreMenu class={cn(linkBase, 'min-h-16 flex-col py-2 text-muted-foreground')} />
-		</div>
-	</nav>
-</div>
+						<span class="ml-2">{item.label}</span>
+					</a>
+				{/each}
+				<MoreMenu
+					side="right"
+					class={cn(
+						linkBase,
+						'min-h-12 w-full justify-start gap-2 rounded-2xl px-3 text-base hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+					)}
+				/>
+			</nav>
+		</aside>
+
+		<main
+			class="mx-auto w-full max-w-3xl flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-28 md:px-8 md:pb-10"
+		>
+			{@render children()}
+		</main>
+
+		<!-- Phone: bottom tab bar -->
+		<nav
+			aria-label={de.nav.main}
+			class="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+		>
+			<div class="mx-auto grid max-w-lg grid-cols-5">
+				{#each mainNav as item (item.href)}
+					<a
+						href={item.href}
+						aria-current={isActive(item.href) ? 'page' : undefined}
+						class={cn(
+							linkBase,
+							'min-h-16 flex-col py-2',
+							isActive(item.href) ? 'text-primary' : 'text-muted-foreground'
+						)}
+					>
+						<span
+							class={cn(
+								'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
+								isActive(item.href) && 'bg-primary/15'
+							)}
+						>
+							<HugeiconsIcon icon={item.icon} strokeWidth={2} class="size-6" />
+						</span>
+						<span>{item.label}</span>
+					</a>
+				{/each}
+				<MoreMenu class={cn(linkBase, 'min-h-16 flex-col py-2 text-muted-foreground')} />
+			</div>
+		</nav>
+	</div>
+{/if}
