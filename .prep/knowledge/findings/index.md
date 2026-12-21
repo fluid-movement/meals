@@ -21,3 +21,5 @@
 * [deleteSessions(userId) in the brief does not exist](/findings/01MAC4H5K3F6WAT7MMDM3QYCRM.md) - In better-auth 1.7.31, `internalAdapter.deleteSessions` takes an array of session tokens.
 * [Better Auth user type lacks household_id](/findings/01MAC4H5K41KT0347690KG4XAJ.md) - The type returned by `findUserByEmail` does not include the additional field `household_id`.
 * [The runtime image previously had no better-auth](/findings/01MAC4H5K49W5S8JYTHF470P78.md) - Before this change, better-auth and drizzle-orm were devDependencies bundled into the SvelteKit build, so the prod `deps` stage did not contain them.
+* [Category merge cannot produce same-name tag duplicates](/findings/01MAC4TP4F7F2VPV7NYCTNNNW4.md) - The brief says category merge "merges resulting same-name duplicates".
+* [Käse/Kase cannot coexist as two stored tags](/findings/01MAC4TP4FSC25EJBR1A6G7S8F.md) - Both normalize to `kase`, so `createTag` returns the existing tag.

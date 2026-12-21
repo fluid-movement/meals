@@ -1,0 +1,155 @@
+<script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { de, t } from '#lib/i18n/de.ts';
+	import { normalizeName } from '#lib/normalize.ts';
+
+	type Picked = { id: string | null; name: string; category_id: string | null };
+	type Tag = { id: string; name: string; category_id: string | null };
+	type Category = { id: string; name: string };
+
+	let { selected, tags, categories }: { selected: Picked[]; tags: Tag[]; categories: Category[] } =
+		$props();
+
+	const p = de.tags.picker;
+
+	// Local state: seeded from the props, then edited freely. Posted as one hidden `tag` field each.
+	// svelte-ignore state_referenced_locally
+	let picked = $state<Picked[]>([...selected]);
+	let newName = $state('');
+	let newCategory = $state('');
+
+	const isPicked = (tag: Tag) => picked.some((x) => x.id === tag.id);
+
+	const groups = $derived(
+		[
+			...categories.map((c) => ({ key: c.id, label: c.name })),
+			{ key: null, label: p.uncategorized }
+		]
+			.map((g) => ({
+				...g,
+				tags: tags.filter((tag) =>
+					g.key === null
+						? !categories.some((c) => c.id === tag.category_id)
+						: tag.category_id === g.key
+				)
+			}))
+			.filter((g) => g.tags.length > 0)
+	);
+
+	function toggle(tag: Tag) {
+		if (isPicked(tag)) picked = picked.filter((x) => x.id !== tag.id);
+		else picked = [...picked, { id: tag.id, name: tag.name, category_id: tag.category_id }];
+	}
+
+	function addNew() {
+		const name = newName.trim();
+		if (!name) return;
+		const normalized = normalizeName(name);
+		const existing = tags.find((x) => normalizeName(x.name) === normalized);
+		if (existing) {
+			if (!isPicked(existing)) toggle(existing);
+		} else if (!picked.some((x) => !x.id && normalizeName(x.name) === normalized)) {
+			picked = [...picked, { id: null, name, category_id: newCategory || null }];
+		}
+		newName = '';
+	}
+
+	const chip =
+		'press inline-flex min-h-11 items-center gap-1 rounded-full border px-4 text-base transition-colors';
+</script>
+
+<fieldset class="flex min-w-0 flex-col gap-3 rounded-3xl border bg-card p-4">
+	<legend class="px-1 font-medium">🏷️ {p.label}</legend>
+
+	{#each picked as item (item.id ?? `new:${item.name}`)}
+		<input type="hidden" name="tag" value={JSON.stringify(item)} />
+	{/each}
+
+	{#if picked.length === 0}
+		<p class="text-sm text-muted-foreground">{p.empty}</p>
+	{:else}
+		<ul class="flex flex-wrap gap-2">
+			{#each picked as item (item.id ?? `new:${item.name}`)}
+				<li>
+					<button
+						type="button"
+						class="{chip} border-primary bg-primary/15"
+						aria-label={t('tags.picker.remove', { name: item.name })}
+						onclick={() => (picked = picked.filter((x) => x !== item))}
+					>
+						{item.name} <span aria-hidden="true">✕</span>
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+
+	{#if groups.length > 0}
+		<div class="flex flex-col gap-2">
+			<p class="text-sm font-medium text-muted-foreground">{p.available}</p>
+			{#each groups as group (group.key ?? 'none')}
+				<div class="flex flex-col gap-1">
+					<p class="text-xs text-muted-foreground">{group.label}</p>
+					<ul class="flex flex-wrap gap-2">
+						{#each group.tags as tag (tag.id)}
+							<li>
+								<button
+									type="button"
+									aria-pressed={isPicked(tag)}
+									class="{chip} aria-pressed:border-primary aria-pressed:bg-primary/15"
+									onclick={() => toggle(tag)}
+								>
+									{tag.name}
+								</button>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/each}
+		</div>
+	{/if}
+
+	<div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+		<div class="flex min-w-0 flex-1 flex-col gap-2">
+			<Label for="new-tag-name">{p.newLabel}</Label>
+			<Input
+				id="new-tag-name"
+				bind:value={newName}
+				placeholder={p.newPlaceholder}
+				autocomplete="off"
+				class="h-12 text-base"
+				onkeydown={(e: KeyboardEvent) => {
+					if (e.key === 'Enter') {
+						e.preventDefault();
+						addNew();
+					}
+				}}
+			/>
+		</div>
+		{#if categories.length > 0}
+			<div class="flex flex-col gap-2 sm:w-52">
+				<Label for="new-tag-category">{p.category}</Label>
+				<select
+					id="new-tag-category"
+					bind:value={newCategory}
+					class="h-12 rounded-md border border-input bg-transparent px-3 text-base"
+				>
+					<option value="">{p.noCategory}</option>
+					{#each categories as c (c.id)}
+						<option value={c.id}>{c.name}</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
+		<Button
+			type="button"
+			variant="outline"
+			class="press h-12 rounded-full px-5 text-base"
+			onclick={addNew}
+		>
+			＋ {p.add}
+		</Button>
+	</div>
+</fieldset>

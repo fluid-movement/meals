@@ -1,13 +1,23 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { getDb } from '#lib/server/app.ts';
 import { householdIdOf } from '#lib/server/household.ts';
-import { emptyMealForm, readMealForm, validateMealForm } from '#lib/server/meal-form.ts';
+import {
+	emptyMealForm,
+	readMealForm,
+	readPickedTags,
+	validateMealForm
+} from '#lib/server/meal-form.ts';
 import { createMeal, findByNormalizedName } from '#lib/server/meals.ts';
+import { applyPickedTags, listCategories, listTags } from '#lib/server/tags.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // ?url= and ?name= prefill the form (share target, planner quick-create).
-export const load: PageServerLoad = ({ url }) => {
+export const load: PageServerLoad = ({ locals, url }) => {
+	const db = getDb();
+	const householdId = householdIdOf(locals);
 	return {
+		tags: listTags(db, householdId),
+		categories: listCategories(db, householdId),
 		values: emptyMealForm({
 			name: url.searchParams.get('name'),
 			url: url.searchParams.get('url')
@@ -20,8 +30,9 @@ export const actions: Actions = {
 		const householdId = householdIdOf(locals);
 		const form = await request.formData();
 		const values = readMealForm(form);
+		const picked = readPickedTags(form);
 		const result = validateMealForm(values);
-		if (!result.ok) return fail(400, { values, errors: result.errors, duplicates: [] });
+		if (!result.ok) return fail(400, { values, picked, errors: result.errors, duplicates: [] });
 
 		const db = getDb();
 		// Duplicates are allowed, but only after the warning was shown ("trotzdem speichern").
@@ -31,10 +42,11 @@ export const actions: Actions = {
 				name: m.name,
 				archived: m.archived_at !== null
 			}));
-			if (duplicates.length > 0) return fail(409, { values, errors: {}, duplicates });
+			if (duplicates.length > 0) return fail(409, { values, picked, errors: {}, duplicates });
 		}
 
 		const id = createMeal(db, householdId, result.data);
+		applyPickedTags(db, householdId, id, picked);
 		redirect(303, `/meals/${id}`);
 	}
 };

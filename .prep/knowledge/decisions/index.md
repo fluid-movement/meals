@@ -72,3 +72,9 @@
 * [DB opening checks](/decisions/01MAC4H5K2V07C9JNPAEF5Q77X.md) - The file must exist (checked before `createDb`, because better-sqlite3 would create it).
 * [Bundle test builds into project dist/](/decisions/01MAC4H5K3PMMXHQPVXM5TJZQD.md) - The test runs esbuild into `<cwd>/dist/cli.js`, not a temp dir, because the external imports resolve from the project's node_modules.
 * [link nulls references itself](/decisions/01MAC4H5K3RPWMYA2473SN0816.md) - `link` nulls `planned_item.cook_user_id` and `requested_meal.requested_by` for the user in one transaction before moving them.
+* [Data functions return booleans or result codes instead of throwing](/decisions/01MAC4TP4DCETMND4NRTG8Z0WJ.md) - This matches `meals.ts`.
+* [Rename to a name that equals another tag or alias is a conflict](/decisions/01MAC4TP4E7PFGF7GVXVWBSTQ3.md) - The user has to merge instead.
+* [Meal form transport for tags](/decisions/01MAC4TP4E98DH1F4TAGMBJB24.md) - The picker posts one hidden `tag` field per chosen tag, as JSON `{id|null, name, category_id|null}`.
+* [Categories are created on the tags page, not in the picker](/decisions/01MAC4TP4EW8RRXHE802BZHZDP.md) - The picker only chooses an existing category for a new tag.
+* [Duplicate suggestions](/decisions/01MAC4TP4F7C46VQ7B5DC8Q5K0.md) - The plural stem strips one of `en`, `er`, `n`, `e`, `s`, and only when at least 3 characters remain.
+* [Merge dialog](/decisions/01MAC4TP4FR54CBVRJGDMBA35V.md) - Opened from a tag row or from a duplicate suggestion.

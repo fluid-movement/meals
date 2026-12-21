@@ -1,0 +1,380 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { fromAction } from 'svelte/attachments';
+	import { toast } from 'svelte-sonner';
+	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import PageHeader from '#lib/components/app/page-header.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { de, t } from '#lib/i18n/de.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+
+	type Dialogs =
+		| { kind: 'tag'; id: string }
+		| { kind: 'merge'; source: string; target: string }
+		| { kind: 'delete'; id: string }
+		| { kind: 'category'; id: string }
+		| { kind: 'deleteCategory'; id: string }
+		| null;
+
+	let dialog = $state<Dialogs>(null);
+	let busy = $state(false);
+
+	const s = de.tags;
+	const tagById = $derived(new Map(data.tags.map((x) => [x.id, x])));
+	const categoryName = (id: string | null) =>
+		data.categories.find((c) => c.id === id)?.name ?? s.noCategory;
+	const count = (n: number) => (n === 1 ? s.mealCountOne : t('tags.mealCount', { n }));
+
+	const dialogId = $derived(dialog && 'id' in dialog ? dialog.id : undefined);
+	const current = $derived(dialogId ? tagById.get(dialogId) : undefined);
+	const currentCategory = $derived(data.categories.find((c) => c.id === dialogId));
+	const mergeSource = $derived(dialog?.kind === 'merge' ? tagById.get(dialog.source) : undefined);
+	const mergeTarget = $derived(dialog?.kind === 'merge' ? tagById.get(dialog.target) : undefined);
+
+	const open = $derived(dialog !== null);
+
+	const submit = (message: string) =>
+		fromAction(enhance, () => () => {
+			busy = true;
+			return async ({ result, update }) => {
+				if (result.type === 'success') {
+					toast.success(message);
+					dialog = null;
+				} else if (result.type === 'failure') {
+					toast.error((result.data as { error?: string } | undefined)?.error ?? s.errors.generic);
+				}
+				await update({ reset: false });
+				busy = false;
+			};
+		});
+
+	const select = 'h-12 w-full rounded-md border border-input bg-transparent px-3 text-base';
+	const pill = 'press h-11 rounded-full px-4 text-base';
+</script>
+
+<svelte:head>
+	<title>{s.title} · {de.app.name}</title>
+</svelte:head>
+
+<PageHeader title={s.title} subtitle={s.subtitle} emoji="🏷️" />
+
+{#if form?.error}
+	<p role="alert" class="mb-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+		{form.error}
+	</p>
+{/if}
+
+{#if data.suggestions.length > 0}
+	<section class="mb-6 flex flex-col gap-3 rounded-3xl border-2 border-accent bg-accent/30 p-4">
+		<h2 class="font-display text-lg font-semibold">🧐 {s.suggestionsTitle}</h2>
+		<p>{s.suggestionsText}</p>
+		<ul class="flex flex-col gap-2">
+			{#each data.suggestions as pair (pair.a + pair.b)}
+				<li class="flex flex-wrap items-center gap-2">
+					<span class="font-medium">{tagById.get(pair.a)?.name} · {tagById.get(pair.b)?.name}</span>
+					<Button
+						type="button"
+						variant="secondary"
+						class={pill}
+						onclick={() => (dialog = { kind: 'merge', source: pair.a, target: pair.b })}
+					>
+						🔀 {s.merge}
+					</Button>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+{#if data.tags.length === 0}
+	<EmptyState emoji="🏷️" title={s.emptyTitle} text={s.emptyText} />
+{:else}
+	<ul class="flex flex-col gap-2">
+		{#each data.tags as tag (tag.id)}
+			<li class="flex flex-col gap-2 rounded-3xl border bg-card p-3">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<div class="min-w-0">
+						<p class="font-display text-lg font-semibold break-words">{tag.name}</p>
+						<p class="text-sm text-muted-foreground">
+							{categoryName(tag.category_id)} · {count(tag.meal_count)}
+						</p>
+						{#if tag.aliases.length > 0}
+							<p class="text-sm text-muted-foreground">
+								{t('tags.aliases', { names: tag.aliases.join(', ') })}
+							</p>
+						{/if}
+					</div>
+					<div class="flex gap-1">
+						<Button
+							type="button"
+							variant="ghost"
+							class="press size-11 rounded-full text-lg"
+							aria-label={s.rename}
+							onclick={() => (dialog = { kind: 'tag', id: tag.id })}
+						>
+							✏️
+						</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							class="press size-11 rounded-full text-lg"
+							aria-label={s.merge}
+							disabled={data.tags.length < 2}
+							onclick={() =>
+								(dialog = {
+									kind: 'merge',
+									source: tag.id,
+									target: data.tags.find((x) => x.id !== tag.id)!.id
+								})}
+						>
+							🔀
+						</Button>
+						<Button
+							type="button"
+							variant="ghost"
+							class="press size-11 rounded-full text-lg"
+							aria-label={de.common.delete}
+							onclick={() => (dialog = { kind: 'delete', id: tag.id })}
+						>
+							🗑️
+						</Button>
+					</div>
+				</div>
+			</li>
+		{/each}
+	</ul>
+{/if}
+
+<section class="mt-8 flex flex-col gap-3">
+	<h2 class="font-display text-xl font-semibold">📂 {s.categoriesTitle}</h2>
+	<p class="text-muted-foreground">{s.categoriesText}</p>
+	<ul class="flex flex-col gap-2">
+		{#each data.categories as category (category.id)}
+			<li class="flex items-center justify-between gap-2 rounded-3xl border bg-card p-3">
+				<span class="min-w-0 font-medium break-words">{category.name}</span>
+				<span class="flex gap-1">
+					<Button
+						type="button"
+						variant="ghost"
+						class="press size-11 rounded-full text-lg"
+						aria-label={s.rename}
+						onclick={() => (dialog = { kind: 'category', id: category.id })}
+					>
+						✏️
+					</Button>
+					<Button
+						type="button"
+						variant="ghost"
+						class="press size-11 rounded-full text-lg"
+						aria-label={de.common.delete}
+						onclick={() => (dialog = { kind: 'deleteCategory', id: category.id })}
+					>
+						🗑️
+					</Button>
+				</span>
+			</li>
+		{/each}
+	</ul>
+	<form
+		method="POST"
+		action="?/createCategory"
+		class="flex flex-col gap-2 sm:flex-row sm:items-end"
+		{@attach submit(s.saved)}
+	>
+		<div class="flex flex-1 flex-col gap-2">
+			<Label for="category-name">{s.newCategory}</Label>
+			<Input
+				id="category-name"
+				name="name"
+				required
+				autocomplete="off"
+				placeholder={s.newCategoryPlaceholder}
+				class="h-12 text-base"
+			/>
+		</div>
+		<Button type="submit" disabled={busy} class="press h-12 rounded-full px-5 text-base">
+			＋ {s.createCategory}
+		</Button>
+	</form>
+</section>
+
+<Dialog.Root
+	{open}
+	onOpenChange={(value) => {
+		if (!value) dialog = null;
+	}}
+>
+	<Dialog.Content>
+		{#if dialog?.kind === 'tag' && current}
+			<Dialog.Header>
+				<Dialog.Title class="font-display text-xl">{s.rename}</Dialog.Title>
+				<Dialog.Description>{s.renameHint}</Dialog.Description>
+			</Dialog.Header>
+			<form
+				method="POST"
+				action="?/renameTag"
+				class="flex flex-col gap-3"
+				{@attach submit(s.saved)}
+			>
+				<input type="hidden" name="id" value={current.id} />
+				<Label for="rename-name">{s.name}</Label>
+				<Input
+					id="rename-name"
+					name="name"
+					required
+					value={current.name}
+					autocomplete="off"
+					class="h-12 text-base"
+				/>
+				<Label for="rename-category">{s.category}</Label>
+				<select id="rename-category" name="category_id" class={select}>
+					<option value="" selected={!current.category_id}>{s.noCategory}</option>
+					{#each data.categories as c (c.id)}
+						<option value={c.id} selected={c.id === current.category_id}>{c.name}</option>
+					{/each}
+				</select>
+				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
+					{de.common.save}
+				</Button>
+			</form>
+		{:else if dialog?.kind === 'merge' && mergeSource && mergeTarget}
+			<Dialog.Header>
+				<Dialog.Title class="font-display text-xl">{s.mergeTitle}</Dialog.Title>
+				<Dialog.Description>
+					{t('tags.mergeText', { source: mergeSource.name, target: mergeTarget.name })}
+				</Dialog.Description>
+			</Dialog.Header>
+			<form
+				method="POST"
+				action="?/mergeTags"
+				class="flex flex-col gap-3"
+				{@attach submit(s.merged)}
+			>
+				<input type="hidden" name="source_id" value={mergeSource.id} />
+				<input type="hidden" name="target_id" value={mergeTarget.id} />
+				<Label for="merge-target">{s.mergeSurvivor}</Label>
+				<div class="flex gap-2">
+					<select
+						id="merge-target"
+						class={select}
+						value={mergeTarget.id}
+						onchange={(ev) => {
+							if (dialog?.kind === 'merge') dialog.target = ev.currentTarget.value;
+						}}
+					>
+						{#each data.tags.filter((x) => x.id !== mergeSource.id) as x (x.id)}
+							<option value={x.id}>{x.name}</option>
+						{/each}
+					</select>
+					<Button
+						type="button"
+						variant="outline"
+						class={pill}
+						onclick={() => {
+							if (dialog?.kind === 'merge')
+								dialog = { kind: 'merge', source: dialog.target, target: dialog.source };
+						}}
+					>
+						⇅ {s.mergeSwap}
+					</Button>
+				</div>
+				<p class="rounded-2xl bg-muted px-4 py-3 font-medium">
+					{t('tags.mergeAffected', { n: mergeSource.meal_count })}
+				</p>
+				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
+					🔀 {s.merge}
+				</Button>
+			</form>
+		{:else if dialog?.kind === 'delete' && current}
+			<Dialog.Header>
+				<Dialog.Title class="font-display text-xl">{s.deleteTitle}</Dialog.Title>
+				<Dialog.Description>
+					{t('tags.deleteText', { name: current.name, n: current.meal_count })}
+				</Dialog.Description>
+			</Dialog.Header>
+			<form
+				method="POST"
+				action="?/deleteTag"
+				class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+				{@attach submit(s.deleted)}
+			>
+				<input type="hidden" name="id" value={current.id} />
+				<Button type="button" variant="ghost" class={pill} onclick={() => (dialog = null)}>
+					{de.common.cancel}
+				</Button>
+				<Button type="submit" variant="destructive" disabled={busy} class={pill}>
+					{de.common.delete}
+				</Button>
+			</form>
+		{:else if dialog?.kind === 'category' && currentCategory}
+			<Dialog.Header>
+				<Dialog.Title class="font-display text-xl">{s.rename}</Dialog.Title>
+			</Dialog.Header>
+			<form
+				method="POST"
+				action="?/renameCategory"
+				class="flex flex-col gap-3"
+				{@attach submit(s.saved)}
+			>
+				<input type="hidden" name="id" value={currentCategory.id} />
+				<Label for="category-rename">{s.name}</Label>
+				<Input
+					id="category-rename"
+					name="name"
+					required
+					value={currentCategory.name}
+					autocomplete="off"
+					class="h-12 text-base"
+				/>
+				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
+					{de.common.save}
+				</Button>
+			</form>
+			{#if data.categories.length > 1}
+				<form
+					method="POST"
+					action="?/mergeCategories"
+					class="flex flex-col gap-2"
+					{@attach submit(s.merged)}
+				>
+					<input type="hidden" name="source_id" value={currentCategory.id} />
+					<Label for="category-merge">{s.mergeCategoryInto}</Label>
+					<div class="flex gap-2">
+						<select id="category-merge" name="target_id" class={select}>
+							{#each data.categories.filter((c) => c.id !== currentCategory.id) as c (c.id)}
+								<option value={c.id}>{c.name}</option>
+							{/each}
+						</select>
+						<Button type="submit" variant="secondary" disabled={busy} class={pill}>
+							🔀 {s.merge}
+						</Button>
+					</div>
+				</form>
+			{/if}
+		{:else if dialog?.kind === 'deleteCategory' && currentCategory}
+			<Dialog.Header>
+				<Dialog.Title class="font-display text-xl">{s.deleteCategoryTitle}</Dialog.Title>
+				<Dialog.Description>{s.deleteCategoryText}</Dialog.Description>
+			</Dialog.Header>
+			<form
+				method="POST"
+				action="?/deleteCategory"
+				class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+				{@attach submit(s.deleted)}
+			>
+				<input type="hidden" name="id" value={currentCategory.id} />
+				<Button type="button" variant="ghost" class={pill} onclick={() => (dialog = null)}>
+					{de.common.cancel}
+				</Button>
+				<Button type="submit" variant="destructive" disabled={busy} class={pill}>
+					{de.common.delete}
+				</Button>
+			</form>
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>

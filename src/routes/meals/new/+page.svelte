@@ -5,6 +5,7 @@
 	import { toast } from 'svelte-sonner';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import MealFields from '#lib/components/meals/meal-fields.svelte';
+	import TagPicker from '#lib/components/meals/tag-picker.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { de } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
@@ -14,6 +15,7 @@
 	let submitting = $state(false);
 
 	const values = $derived(form?.values ?? data.values);
+	const picked = $derived(form?.picked ?? []);
 	const duplicates = $derived(form?.duplicates ?? []);
 </script>
 
@@ -40,6 +42,7 @@
 >
 	{#key values}
 		<MealFields {values} errors={form?.errors} />
+		<TagPicker selected={picked} tags={data.tags} categories={data.categories} />
 	{/key}
 
 	{#if form?.errors && Object.keys(form.errors).length > 0}

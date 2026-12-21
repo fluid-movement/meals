@@ -92,3 +92,24 @@ export function emptyMealForm(prefill: { name?: string | null; url?: string | nu
 		image: null
 	});
 }
+
+/** A tag chosen in the meal form: an existing tag (id) or a new one (name and optional category). */
+export type PickedTag = { id: string | null; name: string; category_id: string | null };
+
+/** Reads the `tag` fields (JSON, one per chosen tag); malformed entries are dropped. */
+export function readPickedTags(form: FormData): PickedTag[] {
+	const out: PickedTag[] = [];
+	for (const raw of form.getAll('tag')) {
+		if (typeof raw !== 'string') continue;
+		try {
+			const v = JSON.parse(raw) as Partial<PickedTag>;
+			const id = typeof v.id === 'string' && v.id ? v.id : null;
+			const name = typeof v.name === 'string' ? v.name : '';
+			const category_id = typeof v.category_id === 'string' && v.category_id ? v.category_id : null;
+			if (id || name.trim()) out.push({ id, name, category_id });
+		} catch {
+			// ignore malformed entry
+		}
+	}
+	return out;
+}
