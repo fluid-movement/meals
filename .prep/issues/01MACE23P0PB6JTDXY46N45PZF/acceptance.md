@@ -1,4 +1,4 @@
-- [ ] cli backup, cli restore, the S3/aws dependency, BACKUP_PING_URL, S3_* variables and local backup pruning are gone from src, package.json, lockfile, Dockerfile, compose and .env.example; cli usage text lists only user commands
-- [ ] The pre-migration snapshot at startup, ALLOW_EMPTY_DB protection, BODY_SIZE_LIMIT and JSON import/export still work and stay tested
-- [ ] docs/deploy.md and README contain no S3/backup-command/scheduled-task content, keep the Coolify checklist, and say backups are done via Coolify's persistent volume backup with the short restore steps
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass; a fresh grep for aws|S3_|BACKUP_PING finds nothing
+- [x] cli backup, cli restore, the S3/aws dependency, BACKUP_PING_URL, S3_* variables and local backup pruning are gone from src, package.json, lockfile, Dockerfile, compose and .env.example; cli usage text lists only user commands
+- [x] The pre-migration snapshot at startup, ALLOW_EMPTY_DB protection, BODY_SIZE_LIMIT and JSON import/export still work and stay tested
+- [x] docs/deploy.md and README contain no S3/backup-command/scheduled-task content, keep the Coolify checklist, and say backups are done via Coolify's persistent volume backup with the short restore steps
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass; a fresh grep for aws|S3_|BACKUP_PING finds nothing
