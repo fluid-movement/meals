@@ -7,3 +7,5 @@
 - 2026-12-21T11:23:53Z claude-code: Implemented, ready for check: Added derived eaten-history helpers, history list and "zuletzt" badge on meal detail, and a shared heart (like-button component + toggleLike action) on meal list cards and detail. Changes are in the working tree of the main checkout, uncommitted.
 
 - 2026-12-21T11:23:53Z claude-code: Problems: No e2e test added for the heart (the brief asks for none). I did not manually exercise the optimistic UI in a browser.
+
+- 2026-12-21T11:24:11Z claude-code: gate 85efad03da84fc066ee71b1019ea61c18a923f89 covers 85efad03da84fc066ee71b1019ea61c18a923f89: 0 check+lint+unit
