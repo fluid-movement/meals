@@ -18,3 +18,6 @@
 * [`shadcn-svelte add` is interactive when a dependency already exists](/findings/01MAC48VKZ4FTNGZK5X0455DY6.md) - - `add dialog` wants to overwrite `button`.
 * [SvelteKit `?/action` replaces the page query](/findings/01MAC48VM01ZYM59SFNX3VD7HT.md) - - An action URL of `?/restore` on `/meals?archived=1` posts to `/meals?/restore`, and the page that renders afterwards has lost `archived=1`.
 * [eslint `svelte/no-navigation-without-resolve` ignores `<!-- eslint-disable-next-line -->` on multi-line `<a>`](/findings/01MAC48VM045AM89078X481JJY.md) - - An `eslint-disable` / `eslint-enable` block comment pair around the external recipe link works.
+* [deleteSessions(userId) in the brief does not exist](/findings/01MAC4H5K3F6WAT7MMDM3QYCRM.md) - In better-auth 1.7.31, `internalAdapter.deleteSessions` takes an array of session tokens.
+* [Better Auth user type lacks household_id](/findings/01MAC4H5K41KT0347690KG4XAJ.md) - The type returned by `findUserByEmail` does not include the additional field `household_id`.
+* [The runtime image previously had no better-auth](/findings/01MAC4H5K49W5S8JYTHF470P78.md) - Before this change, better-auth and drizzle-orm were devDependencies bundled into the SvelteKit build, so the prod `deps` stage did not contain them.

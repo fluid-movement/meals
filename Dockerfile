@@ -22,9 +22,9 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --prod
 
-# ---- cli: reserved for the CLI bundle (built by the CLI issue) ----
-# FROM build AS cli
-# RUN pnpm run build:cli
+# ---- cli: esbuild bundle of the user-management CLI (runtime deps stay external) ----
+FROM build AS cli
+RUN pnpm run build:cli
 
 # ---- runtime ----
 FROM ${NODE_IMAGE} AS runtime
@@ -37,7 +37,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY --from=build /app/build ./build
 COPY --from=build /app/package.json ./package.json
 COPY drizzle ./drizzle
-# COPY --from=cli /app/dist/cli ./cli
+COPY --from=cli /app/dist/cli.js ./dist/cli.js
+# `docker exec <container> cli ...`
+RUN printf '#!/bin/sh\nexec node /app/dist/cli.js "$@"\n' > /usr/local/bin/cli && chmod +x /usr/local/bin/cli
 # A named volume mounted at /data inherits this ownership on first use (no VOLUME directive).
 RUN mkdir -p /data && chown node:node /data
 EXPOSE 3000

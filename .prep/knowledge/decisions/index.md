@@ -62,3 +62,13 @@
 * [Generated shadcn dialog strings were translated](/decisions/01MAC48VKZ89P2BC77SAG0Q2HE.md) - - The generated "Close" labels now use `de.common.close`, because no English text may be visible.
 * [Quick create: only the name is shown; the other fields sit in a collapsed "Mehr Details" `<details>`](/decisions/01MAC48VKZJMF36FJ0V15VBN15.md) - - The section opens automatically when any optional field has a value (for example a `?url=` prefill) or has an error.
 * [The name filter matches a substring of `name_normalized`](/decisions/01MAC48VKZPGMRSRGN6MVRQH3A.md) - - Typing "spatz" finds "Käsespätzle".
+* [Command logic lives in src/cli/commands.ts, DB opening in src/cli/open-db.ts](/decisions/01MAC4H5K09PCP2K5B5K7D13DB.md) - The brief only names index.ts and households.ts.
+* [better-auth and drizzle-orm moved from devDependencies to dependencies](/decisions/01MAC4H5K1F3WKMDA3JJCSXTX0.md) - The bundle marks them external (`--packages=external`), and the runtime image installs production dependencies only.
+* [Bundle path and wrapper](/decisions/01MAC4H5K1KPM0KDJA7G4FA8AG.md) - The bundle is at `/app/dist/cli.js`, so externals resolve from `/app/node_modules`.
+* [minPasswordLength added to Better Auth options](/decisions/01MAC4H5K1XCPH5GMZ195M2CSV.md) - `createAuth` had no `minPasswordLength` (Better Auth default is 8).
+* [Password input](/decisions/01MAC4H5K29R7FQT618PJ1ADYG.md) - - The interactive prompt is muted and asked twice (create and reset), and it requires a TTY.
+* [Household assignment rules](/decisions/01MAC4H5K2EMT7VQFEVFP8K237.md) - - `--household` matches an id first, then an exact name.
+* [Session deletion uses `internalAdapter.deleteUserSessions(userId)`](/decisions/01MAC4H5K2TS4K52K9FC5CDQN2.md) - See Findings: `deleteSessions` takes tokens, not a user id.
+* [DB opening checks](/decisions/01MAC4H5K2V07C9JNPAEF5Q77X.md) - The file must exist (checked before `createDb`, because better-sqlite3 would create it).
+* [Bundle test builds into project dist/](/decisions/01MAC4H5K3PMMXHQPVXM5TJZQD.md) - The test runs esbuild into `<cwd>/dist/cli.js`, not a temp dir, because the external imports resolve from the project's node_modules.
+* [link nulls references itself](/decisions/01MAC4H5K3RPWMYA2473SN0816.md) - `link` nulls `planned_item.cook_user_id` and `requested_meal.requested_by` for the user in one transaction before moving them.

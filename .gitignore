@@ -27,3 +27,6 @@ test-results
 # SQLite
 *.db
 /data
+
+# CLI bundle
+/dist

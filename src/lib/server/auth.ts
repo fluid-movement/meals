@@ -14,6 +14,9 @@ export type CreateAuthOptions = {
 	plugins?: BetterAuthPlugin[];
 };
 
+/** Minimum password length, enforced by Better Auth and by the CLI. */
+export const MIN_PASSWORD_LENGTH = 12;
+
 export const DEFAULT_SIGN_IN_RATE_LIMIT: RateLimitRule = { window: 60, max: 5 };
 
 /**
@@ -59,7 +62,11 @@ export function createAuth(db: Db, opts: CreateAuthOptions = {}) {
 		baseURL: opts.baseURL,
 		secret: opts.secret,
 		database: drizzleAdapter(db, { provider: 'sqlite' }),
-		emailAndPassword: { enabled: true, disableSignUp: true },
+		emailAndPassword: {
+			enabled: true,
+			disableSignUp: true,
+			minPasswordLength: MIN_PASSWORD_LENGTH
+		},
 		session: {
 			expiresIn: 60 * 60 * 24 * 30, // 30 days ...
 			updateAge: 60 * 60 * 24 // ... sliding: refreshed at most once a day
