@@ -5,13 +5,15 @@ import { householdIdOf } from '#lib/server/household.ts';
 import type { RequestHandler } from './$types';
 
 /** Downloads ?kind=meals (agent format, the default) or ?kind=backup (full backup). */
-export const GET: RequestHandler = ({ locals, url }) => {
+export const GET: RequestHandler = async ({ locals, url }) => {
 	const kind = url.searchParams.get('kind') ?? 'meals';
 	if (kind !== 'meals' && kind !== 'backup') error(400);
 	const db = getDb();
 	const householdId = householdIdOf(locals);
 	const file =
-		kind === 'backup' ? exportBackup(db, householdId, new Date()) : exportMeals(db, householdId);
+		kind === 'backup'
+			? await exportBackup(db, householdId, new Date())
+			: await exportMeals(db, householdId);
 	const name = `meal-inspo-${kind === 'backup' ? 'backup' : 'gerichte'}-${locals.today}.json`;
 	return new Response(JSON.stringify(file, null, '\t'), {
 		headers: {

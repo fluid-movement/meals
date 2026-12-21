@@ -31,12 +31,13 @@ export function normalizeUsername(input: string | undefined): string {
 	return value;
 }
 
-function findByUsername(db: Db, username: string) {
-	return db.select({ id: user.id }).from(user).where(eq(user.username, username)).get();
+async function findByUsername(db: Db, username: string) {
+	const [row] = await db.select({ id: user.id }).from(user).where(eq(user.username, username));
+	return row;
 }
 
-function requireUser(db: Db, username: string) {
-	const found = findByUsername(db, username);
+async function requireUser(db: Db, username: string) {
+	const found = await findByUsername(db, username);
 	if (!found) throw new CliError(`No user named ${username}.`);
 	return found;
 }
@@ -48,10 +49,10 @@ export async function createUser(
 	const username = normalizeUsername(input.username);
 	assertPassword(input.password);
 	const ctx = await auth.$context;
-	if (findByUsername(db, username)) {
+	if (await findByUsername(db, username)) {
 		throw new CliError(`A user named ${username} already exists.`);
 	}
-	const home = assignHousehold(db, input.household);
+	const home = await assignHousehold(db, input.household);
 	const created = await ctx.internalAdapter.createUser(
 		{
 			username,
@@ -82,8 +83,7 @@ export function listUsers(db: Db) {
 		})
 		.from(user)
 		.innerJoin(household, eq(household.id, user.household_id))
-		.orderBy(user.username)
-		.all();
+		.orderBy(user.username);
 }
 
 export async function resetPassword(
@@ -94,7 +94,7 @@ export async function resetPassword(
 	const username = normalizeUsername(usernameInput);
 	assertPassword(password);
 	const ctx = await auth.$context;
-	const found = requireUser(db, username);
+	const found = await requireUser(db, username);
 	await ctx.internalAdapter.updatePassword(found.id, await ctx.password.hash(password));
 	await ctx.internalAdapter.deleteUserSessions(found.id);
 }
@@ -107,7 +107,7 @@ export async function deleteUser(
 ) {
 	const username = normalizeUsername(usernameInput);
 	if (!confirm) throw new CliError('Refusing to delete a user without --confirm.');
-	const found = requireUser(db, username);
+	const found = await requireUser(db, username);
 	await (await auth.$context).internalAdapter.deleteUser(found.id);
 }
 
@@ -122,24 +122,27 @@ export async function linkUser(
 ) {
 	const username = normalizeUsername(usernameInput);
 	if (!householdId) throw new CliError('--household <id> is required.');
-	if (!findHouseholdById(db, householdId))
+	if (!(await findHouseholdById(db, householdId)))
 		throw new CliError(`No household with id ${householdId}.`);
-	const found = requireUser(db, username);
-	const current = db.select({ h: user.household_id }).from(user).where(eq(user.id, found.id)).get();
+	const found = await requireUser(db, username);
+	const [current] = await db
+		.select({ h: user.household_id })
+		.from(user)
+		.where(eq(user.id, found.id));
 	if (current?.h === householdId) {
 		throw new CliError(`${username} is already in household ${householdId}.`);
 	}
 	const ctx = await auth.$context;
-	db.transaction((tx) => {
-		tx.update(plannedItem)
+	await db.transaction(async (tx) => {
+		await tx
+			.update(plannedItem)
 			.set({ cook_user_id: null })
-			.where(eq(plannedItem.cook_user_id, found.id))
-			.run();
-		tx.update(requestedMeal)
+			.where(eq(plannedItem.cook_user_id, found.id));
+		await tx
+			.update(requestedMeal)
 			.set({ requested_by: null })
-			.where(eq(requestedMeal.requested_by, found.id))
-			.run();
-		tx.update(user).set({ household_id: householdId }).where(eq(user.id, found.id)).run();
+			.where(eq(requestedMeal.requested_by, found.id));
+		await tx.update(user).set({ household_id: householdId }).where(eq(user.id, found.id));
 	});
 	await ctx.internalAdapter.deleteUserSessions(found.id);
 }

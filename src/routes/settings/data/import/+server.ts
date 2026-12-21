@@ -49,5 +49,5 @@ export const POST: RequestHandler = async ({ locals, request, url }) => {
 	// adapter-node's BODY_SIZE_LIMIT (Dockerfile) sits above this cap, so this check decides.
 	const body = await readLimited(request, MAX_IMPORT_BYTES);
 	if (!body) return json(refusedImport(de.data.errors.tooLarge, mode, dryRun), { status: 413 });
-	return json(runImport(getDb(), householdId, body, { mode, dryRun }));
+	return json(await runImport(getDb(), householdId, body, { mode, dryRun }));
 };

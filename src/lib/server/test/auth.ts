@@ -10,11 +10,10 @@ export type SeedUser = { username: string; password: string; name: string; house
  * internal adapter, since sign-up is disabled over HTTP. Used by tests and the e2e global setup.
  */
 export async function seedUser(auth: Auth, db: Db, input: SeedUser) {
-	const [home] = db
+	const [home] = await db
 		.insert(household)
 		.values({ name: input.householdName ?? 'Test household' })
-		.returning()
-		.all();
+		.returning();
 	const ctx = await auth.$context;
 	const username = normalizeUsername(input.username);
 	const user = await ctx.internalAdapter.createUser(

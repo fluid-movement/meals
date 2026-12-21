@@ -1,36 +1,32 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { household, meal, plannedItem } from './db/schema';
 import { archiveMeal, createMeal, toggleLike } from './meals';
 import { loadStats } from './stats';
 import { createCategory, createTag, setCategory, setMealTags } from './tags';
-import { createTestDb, type TestDb } from './test/db';
+import { useTestDb } from './test/db';
 
-let t: TestDb;
+const t = useTestDb();
 let home: string;
 let other: string;
 
 const TODAY = '2026-12-21';
 
-function plan(householdId: string, mealId: string, date: string) {
-	t.db
+async function plan(householdId: string, mealId: string, date: string) {
+	await t.db
 		.insert(plannedItem)
-		.values({ household_id: householdId, meal_id: mealId, date, slot: 'dinner' })
-		.run();
+		.values({ household_id: householdId, meal_id: mealId, date, slot: 'dinner' });
 }
 
-beforeEach(() => {
-	t = createTestDb();
-	[{ id: home }, { id: other }] = t.db
+beforeEach(async () => {
+	[{ id: home }, { id: other }] = await t.db
 		.insert(household)
 		.values([{ name: 'Home' }, { name: 'Other' }])
-		.returning({ id: household.id })
-		.all();
+		.returning({ id: household.id });
 });
-afterEach(() => t.cleanup());
 
 describe('loadStats', () => {
-	it('returns empty results for an empty household', () => {
-		const stats = loadStats(t.db, home, TODAY);
+	it('returns empty results for an empty household', async () => {
+		const stats = await loadStats(t.db, home, TODAY);
 		expect(stats).toMatchObject({
 			eatenTotal: 0,
 			mostEatenAllTime: [],
@@ -44,26 +40,26 @@ describe('loadStats', () => {
 		});
 	});
 
-	it('derives stats from meals and the plan, counting archived meals in past stats only', () => {
-		const pasta = createMeal(t.db, home, { name: 'Pasta', urls: [] });
-		const curry = createMeal(t.db, home, { name: 'Curry', urls: [] });
-		const stew = createMeal(t.db, home, { name: 'Eintopf', urls: [] });
-		createMeal(t.db, home, { name: 'Salat', urls: [] });
-		toggleLike(t.db, home, curry);
-		toggleLike(t.db, home, stew);
-		archiveMeal(t.db, home, stew, new Date('2026-12-01T00:00:00Z'));
-		plan(home, pasta, '2026-12-20');
-		plan(home, pasta, '2026-12-10');
-		plan(home, curry, '2026-01-05');
-		plan(home, stew, '2026-12-15');
-		plan(home, pasta, '2026-12-30'); // future: not eaten
+	it('derives stats from meals and the plan, counting archived meals in past stats only', async () => {
+		const pasta = await createMeal(t.db, home, { name: 'Pasta', urls: [] });
+		const curry = await createMeal(t.db, home, { name: 'Curry', urls: [] });
+		const stew = await createMeal(t.db, home, { name: 'Eintopf', urls: [] });
+		await createMeal(t.db, home, { name: 'Salat', urls: [] });
+		await toggleLike(t.db, home, curry);
+		await toggleLike(t.db, home, stew);
+		await archiveMeal(t.db, home, stew, new Date('2026-12-01T00:00:00Z'));
+		await plan(home, pasta, '2026-12-20');
+		await plan(home, pasta, '2026-12-10');
+		await plan(home, curry, '2026-01-05');
+		await plan(home, stew, '2026-12-15');
+		await plan(home, pasta, '2026-12-30'); // future: not eaten
 
-		const kitchen = createCategory(t.db, home, 'Küche')!;
-		const italian = createTag(t.db, home, 'Italienisch')!;
-		setCategory(t.db, home, italian.id, kitchen.id);
-		setMealTags(t.db, home, pasta, [italian.id]);
+		const kitchen = (await createCategory(t.db, home, 'Küche'))!;
+		const italian = (await createTag(t.db, home, 'Italienisch'))!;
+		await setCategory(t.db, home, italian.id, kitchen.id);
+		await setMealTags(t.db, home, pasta, [italian.id]);
 
-		const stats = loadStats(t.db, home, TODAY);
+		const stats = await loadStats(t.db, home, TODAY);
 		expect(stats.eatenTotal).toBe(4);
 		expect(stats.mostEatenAllTime.map((m) => [m.name, m.count])[0]).toEqual(['Pasta', 2]);
 		expect(stats.mostEatenAllTime.map((m) => m.name)).toContain('Eintopf');
@@ -81,22 +77,22 @@ describe('loadStats', () => {
 		expect(stats.library).toEqual({ active: 3, neverEaten: 1, liked: 1 });
 	});
 
-	it('never leaks another household', () => {
-		const mine = createMeal(t.db, home, { name: 'Mine', urls: [] });
-		const theirs = createMeal(t.db, other, { name: 'Theirs', urls: [] });
-		toggleLike(t.db, other, theirs);
-		plan(home, mine, '2026-12-20');
-		plan(other, theirs, '2026-12-20');
-		plan(other, theirs, '2026-12-19');
-		const tag = createTag(t.db, other, 'Fremd')!;
-		setMealTags(t.db, other, theirs, [tag.id]);
+	it('never leaks another household', async () => {
+		const mine = await createMeal(t.db, home, { name: 'Mine', urls: [] });
+		const theirs = await createMeal(t.db, other, { name: 'Theirs', urls: [] });
+		await toggleLike(t.db, other, theirs);
+		await plan(home, mine, '2026-12-20');
+		await plan(other, theirs, '2026-12-20');
+		await plan(other, theirs, '2026-12-19');
+		const tag = (await createTag(t.db, other, 'Fremd'))!;
+		await setMealTags(t.db, other, theirs, [tag.id]);
 
-		const stats = loadStats(t.db, home, TODAY);
+		const stats = await loadStats(t.db, home, TODAY);
 		expect(stats.eatenTotal).toBe(1);
 		expect(stats.mostEatenAllTime.map((m) => m.name)).toEqual(['Mine']);
 		expect(stats.tagBreakdown90).toEqual([]);
 		expect(stats.forgotten).toEqual([]);
 		expect(stats.library).toEqual({ active: 1, neverEaten: 0, liked: 0 });
-		expect(t.db.select().from(meal).all()).toHaveLength(2);
+		expect(await t.db.select().from(meal)).toHaveLength(2);
 	});
 });

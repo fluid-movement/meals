@@ -1,17 +1,45 @@
-# Local trial of the production image. Not used by Coolify (it builds the Dockerfile).
-#   BETTER_AUTH_SECRET=$(openssl rand -base64 32) ALLOW_EMPTY_DB=1 docker compose up --build
-# then drop ALLOW_EMPTY_DB once app.db exists. Users: docker compose exec app cli user create ...
+# Local development stack. Not used by Coolify (it builds the Dockerfile and runs Postgres as its
+# own database resource).
+#
+#   pnpm db:up      start Postgres on 127.0.0.1:54329 (dev database `meal_inspo`)
+#   pnpm dev        the app on the host against it (DATABASE_URL in .env)
+#   pnpm db:down    stop it (data stays in the `pgdata` volume)
+#   pnpm db:reset   stop it and delete the volume
+#
+# Optional: the production image against the same database:
+#   BETTER_AUTH_SECRET=$(openssl rand -base64 32) docker compose --profile app up --build
+#   docker compose exec app cli user create <username>
 services:
-  app:
-    build: .
-    ports:
-      - '3000:3000'
+  db:
+    image: postgres:18.7
     environment:
-      ORIGIN: http://localhost:3000
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET (32+ characters)}
-      ALLOW_EMPTY_DB: ${ALLOW_EMPTY_DB:-}
+      POSTGRES_USER: meal_inspo
+      POSTGRES_PASSWORD: meal_inspo
+      POSTGRES_DB: meal_inspo
+    ports:
+      # localhost only; 54329 avoids clashing with another Postgres on 5432
+      - '127.0.0.1:54329:5432'
     volumes:
-      - data:/data
+      # Postgres 18 images keep PGDATA under /var/lib/postgresql/18/docker
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U meal_inspo -d meal_inspo']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  app:
+    profiles: ['app']
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - '127.0.0.1:3300:3000'
+    environment:
+      DATABASE_URL: postgres://meal_inspo:meal_inspo@db:5432/meal_inspo
+      ORIGIN: http://localhost:3300
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET (32+ characters)}
 
 volumes:
-  data:
+  pgdata:

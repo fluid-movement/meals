@@ -12,22 +12,22 @@ import { applyPickedTags, getMealTags, listCategories, listTags } from '#lib/ser
 import { de } from '#lib/i18n/de.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params }) => {
 	const db = getDb();
 	const householdId = householdIdOf(locals);
-	const meal = getMeal(db, householdId, params.id);
+	const meal = await getMeal(db, householdId, params.id);
 	if (!meal) error(404, de.meals.notFound);
 	return {
 		id: meal.id,
 		name: meal.name,
 		values: mealToFormValues(meal),
-		picked: getMealTags(db, householdId, meal.id).map((t) => ({
+		picked: (await getMealTags(db, householdId, meal.id)).map((t) => ({
 			id: t.id,
 			name: t.name,
 			category_id: t.category_id
 		})),
-		tags: listTags(db, householdId),
-		categories: listCategories(db, householdId)
+		tags: await listTags(db, householdId),
+		categories: await listCategories(db, householdId)
 	};
 };
 
@@ -40,8 +40,10 @@ export const actions: Actions = {
 		if (!result.ok) return fail(400, { values, picked, errors: result.errors });
 		const db = getDb();
 		const householdId = householdIdOf(locals);
-		if (!updateMeal(db, householdId, params.id, result.data)) error(404, de.meals.notFound);
-		applyPickedTags(db, householdId, params.id, picked);
+		if (!(await updateMeal(db, householdId, params.id, result.data))) {
+			error(404, de.meals.notFound);
+		}
+		await applyPickedTags(db, householdId, params.id, picked);
 		redirect(303, `/meals/${params.id}`);
 	}
 };

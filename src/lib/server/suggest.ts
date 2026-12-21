@@ -28,33 +28,33 @@ const isFiltered = (f: SearchFilters) =>
 	f.effort !== null ||
 	f.liked;
 
-export function loadSuggestions(
+export async function loadSuggestions(
 	db: Db,
 	householdId: string,
 	today: string,
 	filters: SearchFilters = emptyFilters
-): Suggestions {
-	const candidates = searchMeals(db, householdId, filters);
+): Promise<Suggestions> {
+	const candidates = await searchMeals(db, householdId, filters);
 	const byId = new Map(candidates.map((m) => [m.id, m]));
 
 	const planned = new Set(
-		db
-			.select({ meal_id: plannedItem.meal_id })
-			.from(plannedItem)
-			.where(
-				and(
-					eq(plannedItem.household_id, householdId),
-					gte(plannedItem.date, today),
-					lte(plannedItem.date, addDays(today, PLANNED_AHEAD_DAYS))
+		(
+			await db
+				.select({ meal_id: plannedItem.meal_id })
+				.from(plannedItem)
+				.where(
+					and(
+						eq(plannedItem.household_id, householdId),
+						gte(plannedItem.date, today),
+						lte(plannedItem.date, addDays(today, PLANNED_AHEAD_DAYS))
+					)
 				)
-			)
-			.all()
-			.map((r) => r.meal_id)
+		).map((r) => r.meal_id)
 	);
 
 	const filtered = isFiltered(filters);
 	const requested: SuggestedMeal[] = [];
-	for (const r of listRequests(db, householdId, today)) {
+	for (const r of await listRequests(db, householdId, today)) {
 		if (planned.has(r.meal.id)) continue;
 		const found = byId.get(r.meal.id);
 		if (filtered && !found) continue;
@@ -72,7 +72,7 @@ export function loadSuggestions(
 		.map((m) => ({ id: m.id, name: m.name, image: m.image, liked: m.liked }));
 	const scored = scoreMeals({
 		meals: pool,
-		lastEatenByMeal: lastEaten(
+		lastEatenByMeal: await lastEaten(
 			db,
 			householdId,
 			pool.map((m) => m.id),

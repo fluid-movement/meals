@@ -1,84 +1,84 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { createDb, type Db } from './index';
+import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
 
-export const DB_FILE_NAME = 'app.db';
-export const BACKUP_DIR_NAME = 'backups';
-export const KEEP_SNAPSHOTS = 5;
+/** Session-level advisory lock key held while migrating, so concurrent starts run them once. */
+export const MIGRATION_LOCK_KEY = 4_820_115_337;
 
 /** Absolute migrations folder: MIGRATIONS_DIR if given, else `<app root>/drizzle` (the cwd). */
 export function resolveMigrationsFolder(migrationsDir?: string): string {
 	return resolve(migrationsDir || join(process.cwd(), 'drizzle'));
 }
 
-/** Number of journal entries that have no row in __drizzle_migrations yet. */
-export function countPendingMigrations(db: Db, migrationsFolder: string): number {
-	const journal = JSON.parse(
-		readFileSync(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')
-	) as { entries: unknown[] };
-	const client = db.$client;
-	const table = client
-		.prepare("select 1 from sqlite_master where type = 'table' and name = '__drizzle_migrations'")
-		.get();
-	const applied = table
-		? (client.prepare('select count(*) as n from __drizzle_migrations').get() as { n: number }).n
-		: 0;
-	return Math.max(0, journal.entries.length - applied);
-}
-
-function snapshotStamp(now: Date): string {
-	// 2026-12-21T10:15:00.123Z -> 20261221T101500123Z (sortable, filename-safe)
-	return now.toISOString().replace(/[-:.]/g, '');
-}
-
-/** VACUUM INTO a snapshot under `<dataDir>/backups` and keep only the newest KEEP_SNAPSHOTS. */
-export function snapshotBeforeMigrate(db: Db, dataDir: string, now: Date): string {
-	const dir = join(dataDir, BACKUP_DIR_NAME);
-	mkdirSync(dir, { recursive: true });
-	const target = join(dir, `pre-migrate-${snapshotStamp(now)}.db`);
-	db.$client.prepare('VACUUM INTO ?').run(target);
-
-	const snapshots = readdirSync(dir)
-		.filter((name) => /^pre-migrate-.+\.db$/.test(name))
-		.sort();
-	for (const old of snapshots.slice(0, -KEEP_SNAPSHOTS)) {
-		rmSync(join(dir, old), { force: true });
+/** host:port/database of a postgres:// URL, without credentials, for error messages. */
+export function describeDatabaseUrl(url: string): string {
+	try {
+		const u = new URL(url);
+		return `${u.hostname}:${u.port || '5432'}${u.pathname}`;
+	} catch {
+		return '(unparseable DATABASE_URL)';
 	}
-	return target;
 }
 
-export type OpenAppDbOptions = {
-	dataDir: string;
-	allowEmptyDb: boolean;
-	migrationsFolder: string;
-	now: Date;
-};
+/** A clear, credential-free message for a failed connection attempt. */
+export function connectionErrorMessage(url: string, error: unknown): string {
+	const e = error as { code?: string; message?: string };
+	const reason =
+		e?.code === 'ECONNREFUSED'
+			? 'connection refused'
+			: e?.code === 'ENOTFOUND' || e?.code === 'EAI_AGAIN'
+				? 'host not found'
+				: e?.code === '28P01'
+					? 'password authentication failed'
+					: e?.code === '3D000'
+						? 'database does not exist'
+						: (e?.message ?? String(error));
+	return (
+		`Cannot connect to the database at ${describeDatabaseUrl(url)} (${reason}). ` +
+		`Check DATABASE_URL; locally, start Postgres with \`pnpm db:up\`.`
+	);
+}
+
+/** Opens one connection, or throws an Error with a clear message. */
+export async function connectClient(url: string, timeoutMs = 10_000): Promise<pg.Client> {
+	const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: timeoutMs });
+	try {
+		await client.connect();
+	} catch (error) {
+		await client.end().catch(() => {});
+		throw new Error(connectionErrorMessage(url, error), { cause: error });
+	}
+	return client;
+}
 
 /**
- * Startup: opens DATA_DIR/app.db, refusing to create a fresh DB unless allowEmptyDb is set
- * (protects against a missing volume mount), snapshots an existing DB before pending
- * migrations, then applies them.
+ * Startup: applies pending drizzle migrations under a session-level advisory lock, so several
+ * instances starting at once (rolling updates) migrate exactly once. Fails fast with a clear
+ * message when the database is unreachable.
  */
-export function openAppDb({ dataDir, allowEmptyDb, migrationsFolder, now }: OpenAppDbOptions): Db {
-	const dbPath = join(dataDir, DB_FILE_NAME);
-	const exists = existsSync(dbPath);
-	if (!exists && !allowEmptyDb) {
-		throw new Error(
-			`Database ${dbPath} does not exist. Refusing to create an empty database: check that the ` +
-				`DATA_DIR volume is mounted, or set ALLOW_EMPTY_DB=1 to create a fresh one.`
-		);
-	}
-	mkdirSync(dataDir, { recursive: true });
-	const db = createDb(dbPath);
+export async function migrateDatabase(url: string, migrationsFolder: string): Promise<void> {
+	const client = await connectClient(url);
 	try {
-		if (exists && countPendingMigrations(db, migrationsFolder) > 0) {
-			snapshotBeforeMigrate(db, dataDir, now);
+		await client.query('select pg_advisory_lock($1)', [MIGRATION_LOCK_KEY]);
+		try {
+			await migrate(drizzle(client), { migrationsFolder });
+		} finally {
+			await client.query('select pg_advisory_unlock($1)', [MIGRATION_LOCK_KEY]);
 		}
-		migrate(db, { migrationsFolder });
-	} catch (error) {
-		db.$client.close();
-		throw error;
+	} finally {
+		await client.end();
 	}
-	return db;
+}
+
+/** True when the app tables and the drizzle migrations table exist (the app has started once). */
+export async function isMigrated(client: Pick<pg.ClientBase, 'query'>): Promise<boolean> {
+	const { rows } = await client.query<{ n: number }>(
+		`select count(*)::int as n from (
+			select to_regclass('public.user') as t
+			union all select to_regclass('public.household')
+			union all select to_regclass('drizzle.__drizzle_migrations')
+		) r where t is not null`
+	);
+	return rows[0].n === 3;
 }

@@ -7,11 +7,15 @@ import { resolveTag } from './tags';
 export type TagSuggestion = { id: string | null; name: string; category_id: string | null };
 
 /** Existing tags (by name or alias) keep their id and display name; the rest stay new names. */
-export function suggestedTags(db: Db, householdId: string, names: string[]): TagSuggestion[] {
+export async function suggestedTags(
+	db: Db,
+	householdId: string,
+	names: string[]
+): Promise<TagSuggestion[]> {
 	const seen = new Set<string>();
 	const out: TagSuggestion[] = [];
 	for (const name of names) {
-		const existing = resolveTag(db, householdId, name);
+		const existing = await resolveTag(db, householdId, name);
 		const key = existing ? `id:${existing.id}` : `new:${normalizeName(name)}`;
 		if (seen.has(key)) continue;
 		seen.add(key);

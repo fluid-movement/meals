@@ -70,7 +70,7 @@ export function createAuth(db: Db, opts: CreateAuthOptions = {}) {
 	return betterAuth({
 		baseURL: opts.baseURL,
 		secret: opts.secret,
-		database: drizzleAdapter(db, { provider: 'sqlite' }),
+		database: drizzleAdapter(db, { provider: 'pg' }),
 		// Kept for the password rules and disableSignUp. Its /sign-in/email endpoint is disabled;
 		// users log in through the username plugin's /sign-in/username.
 		emailAndPassword: {

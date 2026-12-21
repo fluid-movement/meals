@@ -1,6 +1,6 @@
 # meal-inspo
 
-Private meal inspiration PWA for two people (SvelteKit, Drizzle on better-sqlite3, Better Auth, Docker on Coolify). Users and the household are managed only through the CLI; there is no voting. Work is tracked with prep (`.prep/`); read `prep knowledge find <area>` before changing code and follow the recorded decisions.
+Private meal inspiration PWA for two people (SvelteKit, Drizzle on PostgreSQL, Better Auth, Docker on Coolify; local Postgres via docker compose). Users and the household are managed only through the CLI; there is no voting. Work is tracked with prep (`.prep/`); read `prep knowledge find <area>` before changing code and follow the recorded decisions.
 
 ## Language
 
@@ -21,7 +21,10 @@ Fun and functional, colorful and a bit silly. Playful palette, rounded shapes, f
 
 Keep the suite small and meaningful; test behavior that can break quietly, not markup.
 
-- **Vitest, `server` project (the bulk):** pure logic and data modules (date maths, tag merge/normalize, import dedupe, suggestion scoring, history derivation, request/plan rules, metadata parsing and SSRF checks). Data modules take a `db` argument and run against a throwaway SQLite file created with `createDb(path)` and real migrations via a shared helper (`src/lib/server/test/db.ts`); never mock the database. Always include a household-scoping test for new queries. Inject `today` and the random source; never read the clock or `Math.random` inside tested logic.
-- **Vitest, `client` project:** only components with real interaction logic (e.g. swipe cards, tag filter chips). Skip purely presentational components.
-- **Playwright e2e (a handful, not per feature):** login and redirect guard, create a meal, plan it into a slot, heart a meal, import dry run. They run against the built app on a temp `DATA_DIR` (`playwright.config.ts`); `e2e/global-setup.ts` prepares the DB (schema only, plus whatever a flow must seed, e.g. the login user).
+**Prerequisite:** `pnpm db:up` (the compose Postgres on 127.0.0.1:54329) must be running for `pnpm test:unit` and `pnpm test:e2e`; implementers and checkers start it first. `TEST_DATABASE_URL` overrides the server.
+
+- **Vitest, `server` project (the bulk):** pure logic and data modules (date maths, tag merge/normalize, import dedupe, suggestion scoring, history derivation, request/plan rules, metadata parsing and SSRF checks). Data modules take a `db` argument (the db or a transaction), are async, and run against real Postgres: call `useTestDb()` (`src/lib/server/test/db.ts`) at the top of the spec; it clones the run's migrated template database per test file and empties the tables before each test. Never mock the database. Always include a household-scoping test for new queries. Inject `today` and the random source; never read the clock or `Math.random` inside tested logic. Name-sorted queries order by the folded `*_normalized` column, then `id`; every query whose order matters has an `id` tie-breaker.
+- **Vitest, `client` project:** only components with real interaction logic (e.g. swipe cards, tag filter chips). Skip purely presentational components. It needs no database.
+- **Playwright e2e (a handful, not per feature):** login and redirect guard, create a meal, plan it into a slot, heart a meal, import dry run, plus reactivity regressions. They run against the built app (`playwright.config.ts`, a project web server started after global setup). `e2e/global-setup.ts` recreates its own database, migrates it and seeds the shared fixture from `e2e/fixture.ts`; specs use the fixture's names and ids instead of hard-coding data.
+- **e2e budget:** committed Playwright tests stay a handful of flows and reactivity regressions. Layout measurements (sizes, overflow, tap targets) are checked by checkers with throwaway scripts, not committed as tests.
 - Every issue that adds logic ships its tests in the same change. `pnpm check`, `pnpm lint` and `pnpm test:unit --run` must pass before an issue is marked ready for check.

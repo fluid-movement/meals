@@ -1,16 +1,13 @@
 // Plan data access: planned items in day slots. Every function takes (db, householdId, ...):
 // householdId always comes from locals, and every query and write is scoped to it.
 // Within one (date, slot) the items' sort_order is kept contiguous (0..n-1) after every write.
-// Concurrent edits are last-write-wins; there is no locking.
+// Concurrent edits are last-write-wins; writes that renumber a slot run in one transaction.
 import { and, asc, eq, gte, isNull, lte, max } from 'drizzle-orm';
 import { isIsoDate } from '#lib/date.ts';
 import { mealSchema } from '#lib/meal-schema.ts';
 import type { Db } from './db/index';
 import { meal, plannedItem, slots, user, type Slot } from './db/schema';
 import { createMeal, listMeals } from './meals';
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
-type Conn = Db | Tx;
 
 export type PlanTarget = { date: string; slot: Slot };
 
@@ -51,8 +48,8 @@ const groupOf = (householdId: string, { date, slot }: PlanTarget) =>
 		eq(plannedItem.slot, slot)
 	);
 
-function mealBelongs(db: Conn, householdId: string, mealId: string, activeOnly: boolean) {
-	return !!db
+async function mealBelongs(db: Db, householdId: string, mealId: string, activeOnly: boolean) {
+	const [row] = await db
 		.select({ id: meal.id })
 		.from(meal)
 		.where(
@@ -61,67 +58,78 @@ function mealBelongs(db: Conn, householdId: string, mealId: string, activeOnly: 
 				eq(meal.household_id, householdId),
 				activeOnly ? isNull(meal.archived_at) : undefined
 			)
-		)
-		.get();
+		);
+	return !!row;
 }
 
 /** null (unspecified cook) is always fine; otherwise the user must be in the household. */
-function cookBelongs(db: Conn, householdId: string, userId: string | null): boolean {
+async function cookBelongs(db: Db, householdId: string, userId: string | null): Promise<boolean> {
 	if (userId === null) return true;
-	return !!db
+	const [row] = await db
 		.select({ id: user.id })
 		.from(user)
-		.where(and(eq(user.id, userId), eq(user.household_id, householdId)))
-		.get();
+		.where(and(eq(user.id, userId), eq(user.household_id, householdId)));
+	return !!row;
 }
 
-function nextSortOrder(db: Conn, householdId: string, target: PlanTarget): number {
-	const row = db
+async function nextSortOrder(db: Db, householdId: string, target: PlanTarget): Promise<number> {
+	const [row] = await db
 		.select({ max: max(plannedItem.sort_order) })
 		.from(plannedItem)
-		.where(groupOf(householdId, target))
-		.get();
+		.where(groupOf(householdId, target));
 	return row?.max === null || row?.max === undefined ? 0 : row.max + 1;
 }
 
-/** Rewrites sort_order as 0..n-1 in the current order (ties broken by creation). */
-function renumber(db: Conn, householdId: string, target: PlanTarget, orderedIds?: string[]) {
-	const ids =
-		orderedIds ??
-		db
-			.select({ id: plannedItem.id })
-			.from(plannedItem)
-			.where(groupOf(householdId, target))
-			.orderBy(asc(plannedItem.sort_order), asc(plannedItem.created_at), asc(plannedItem.id))
-			.all()
-			.map((r) => r.id);
-	ids.forEach((id, i) => {
-		db.update(plannedItem).set({ sort_order: i }).where(itemIn(householdId, id)).run();
-	});
+/** Ids of a slot's items in their current order (ties broken by creation, then id). */
+async function orderedIds(db: Db, householdId: string, target: PlanTarget): Promise<string[]> {
+	const rows = await db
+		.select({ id: plannedItem.id })
+		.from(plannedItem)
+		.where(groupOf(householdId, target))
+		.orderBy(asc(plannedItem.sort_order), asc(plannedItem.created_at), asc(plannedItem.id));
+	return rows.map((r) => r.id);
 }
 
-function getItemRow(db: Conn, householdId: string, id: string) {
-	return db.select().from(plannedItem).where(itemIn(householdId, id)).get();
+/** Rewrites sort_order as 0..n-1 in the current order, or in the given order. */
+async function renumber(db: Db, householdId: string, target: PlanTarget, ids?: string[]) {
+	const ordered = ids ?? (await orderedIds(db, householdId, target));
+	for (const [i, id] of ordered.entries()) {
+		await db.update(plannedItem).set({ sort_order: i }).where(itemIn(householdId, id));
+	}
+}
+
+async function getItemRow(db: Db, householdId: string, id: string) {
+	const [row] = await db.select().from(plannedItem).where(itemIn(householdId, id)).for('update');
+	return row;
 }
 
 /** Users of the household, the options for "who cooks". */
-export function listCooks(db: Db, householdId: string): Cook[] {
+export function listCooks(db: Db, householdId: string): Promise<Cook[]> {
 	return db
 		.select({ id: user.id, name: user.name })
 		.from(user)
 		.where(eq(user.household_id, householdId))
-		.orderBy(asc(user.name))
-		.all();
+		.orderBy(asc(user.name), asc(user.id));
 }
 
 /** Non-archived meals offered by the slot picker, optionally filtered by name. */
-export function listPickerMeals(db: Db, householdId: string, query?: string): PickerMeal[] {
-	return listMeals(db, householdId, { query }).map(({ id, name, image }) => ({ id, name, image }));
+export async function listPickerMeals(
+	db: Db,
+	householdId: string,
+	query?: string
+): Promise<PickerMeal[]> {
+	const meals = await listMeals(db, householdId, { query });
+	return meals.map(({ id, name, image }) => ({ id, name, image }));
 }
 
 /** Planned items from `from` to `to` (inclusive), by date, slot and sort_order. */
-export function listPlan(db: Db, householdId: string, from: string, to: string): PlannedItemView[] {
-	const rows = db
+export async function listPlan(
+	db: Db,
+	householdId: string,
+	from: string,
+	to: string
+): Promise<PlannedItemView[]> {
+	const rows = await db
 		.select({
 			id: plannedItem.id,
 			date: plannedItem.date,
@@ -145,8 +153,12 @@ export function listPlan(db: Db, householdId: string, from: string, to: string):
 				lte(plannedItem.date, to)
 			)
 		)
-		.orderBy(asc(plannedItem.date), asc(plannedItem.sort_order), asc(plannedItem.created_at))
-		.all();
+		.orderBy(
+			asc(plannedItem.date),
+			asc(plannedItem.sort_order),
+			asc(plannedItem.created_at),
+			asc(plannedItem.id)
+		);
 	return rows
 		.map((r) => ({
 			id: r.id,
@@ -177,8 +189,8 @@ export type CreateItemInput = PlanTarget & {
 	cook_user_id?: string | null;
 };
 
-function insertItem(db: Conn, householdId: string, input: CreateItemInput): string {
-	const [row] = db
+async function insertItem(db: Db, householdId: string, input: CreateItemInput): Promise<string> {
+	const [row] = await db
 		.insert(plannedItem)
 		.values({
 			household_id: householdId,
@@ -187,10 +199,9 @@ function insertItem(db: Conn, householdId: string, input: CreateItemInput): stri
 			meal_id: input.meal_id,
 			note: cleanNote(input.note),
 			cook_user_id: input.cook_user_id ?? null,
-			sort_order: nextSortOrder(db, householdId, input)
+			sort_order: await nextSortOrder(db, householdId, input)
 		})
-		.returning({ id: plannedItem.id })
-		.all();
+		.returning({ id: plannedItem.id });
 	return row.id;
 }
 
@@ -200,69 +211,78 @@ function cleanNote(note: string | null | undefined): string | null {
 }
 
 /** Plans a non-archived meal of the household at the end of the slot. */
-export function createPlannedItem(db: Db, householdId: string, input: CreateItemInput): PlanResult {
+export async function createPlannedItem(
+	db: Db,
+	householdId: string,
+	input: CreateItemInput
+): Promise<PlanResult> {
 	if (!isTarget(input)) return fail('invalid_target');
-	return db.transaction((tx) => {
-		if (!mealBelongs(tx, householdId, input.meal_id, true)) return fail('invalid_meal');
-		if (!cookBelongs(tx, householdId, input.cook_user_id ?? null)) return fail('invalid_cook');
-		return { ok: true, id: insertItem(tx, householdId, input) } as const;
+	return db.transaction(async (tx) => {
+		if (!(await mealBelongs(tx, householdId, input.meal_id, true))) return fail('invalid_meal');
+		if (!(await cookBelongs(tx, householdId, input.cook_user_id ?? null))) {
+			return fail('invalid_cook');
+		}
+		return { ok: true, id: await insertItem(tx, householdId, input) } as const;
 	});
 }
 
-/** Creates a meal with only the given name and plans it in one step. */
-export function quickCreateAndPlan(
+/** Creates a meal with only the given name and plans it, in one transaction. */
+export async function quickCreateAndPlan(
 	db: Db,
 	householdId: string,
 	name: string,
 	target: PlanTarget & { cook_user_id?: string | null }
-): PlanResult & { mealId?: string } {
+): Promise<PlanResult & { mealId?: string }> {
 	if (!isTarget(target)) return fail('invalid_target');
 	const parsed = mealSchema.safeParse({ name });
 	if (!parsed.success) return fail('invalid_meal');
-	if (!cookBelongs(db, householdId, target.cook_user_id ?? null)) return fail('invalid_cook');
-	// createMeal opens its own transaction; better-sqlite3 is synchronous, so nothing interleaves.
-	const mealId = createMeal(db, householdId, parsed.data);
-	const id = insertItem(db, householdId, { ...target, meal_id: mealId });
-	return { ok: true, id, mealId };
+	return db.transaction(async (tx) => {
+		if (!(await cookBelongs(tx, householdId, target.cook_user_id ?? null))) {
+			return fail('invalid_cook');
+		}
+		const mealId = await createMeal(tx, householdId, parsed.data);
+		const id = await insertItem(tx, householdId, { ...target, meal_id: mealId });
+		return { ok: true, id, mealId } as const;
+	});
 }
 
 /** Moves an item to the end of another day/slot. Moving into its own slot changes nothing. */
-export function movePlannedItem(
+export async function movePlannedItem(
 	db: Db,
 	householdId: string,
 	id: string,
 	target: PlanTarget
-): PlanResult {
+): Promise<PlanResult> {
 	if (!isTarget(target)) return fail('invalid_target');
-	return db.transaction((tx) => {
-		const item = getItemRow(tx, householdId, id);
+	return db.transaction(async (tx) => {
+		const item = await getItemRow(tx, householdId, id);
 		if (!item) return fail('not_found');
 		if (item.date === target.date && item.slot === target.slot) return { ok: true, id } as const;
-		tx.update(plannedItem)
+		await tx
+			.update(plannedItem)
 			.set({
 				date: target.date,
 				slot: target.slot,
-				sort_order: nextSortOrder(tx, householdId, target)
+				sort_order: await nextSortOrder(tx, householdId, target)
 			})
-			.where(itemIn(householdId, id))
-			.run();
-		renumber(tx, householdId, item);
+			.where(itemIn(householdId, id));
+		await renumber(tx, householdId, item);
 		return { ok: true, id } as const;
 	});
 }
 
 /** Copies an item (meal, note, cook) to the end of a day/slot; returns the new item's id. */
-export function duplicatePlannedItem(
+export async function duplicatePlannedItem(
 	db: Db,
 	householdId: string,
 	id: string,
 	target: PlanTarget
-): PlanResult {
+): Promise<PlanResult> {
 	if (!isTarget(target)) return fail('invalid_target');
-	return db.transaction((tx) => {
-		const item = getItemRow(tx, householdId, id);
+	return db.transaction(async (tx) => {
+		const item = await getItemRow(tx, householdId, id);
 		if (!item) return fail('not_found');
-		const newId = insertItem(tx, householdId, {
+		const newId = await insertItem(tx, householdId, {
 			...target,
 			meal_id: item.meal_id,
 			note: item.note,
@@ -273,55 +293,53 @@ export function duplicatePlannedItem(
 }
 
 /** Swaps an item with its neighbour above or below; at the edge nothing changes. */
-export function reorderPlannedItem(
+export async function reorderPlannedItem(
 	db: Db,
 	householdId: string,
 	id: string,
 	direction: 'up' | 'down'
-): PlanResult {
-	return db.transaction((tx) => {
-		const item = getItemRow(tx, householdId, id);
+): Promise<PlanResult> {
+	return db.transaction(async (tx) => {
+		const item = await getItemRow(tx, householdId, id);
 		if (!item) return fail('not_found');
-		const ids = tx
-			.select({ id: plannedItem.id })
-			.from(plannedItem)
-			.where(groupOf(householdId, item))
-			.orderBy(asc(plannedItem.sort_order), asc(plannedItem.created_at), asc(plannedItem.id))
-			.all()
-			.map((r) => r.id);
+		const ids = await orderedIds(tx, householdId, item);
 		const from = ids.indexOf(id);
 		const to = direction === 'up' ? from - 1 : from + 1;
 		if (to >= 0 && to < ids.length) [ids[from], ids[to]] = [ids[to], ids[from]];
-		renumber(tx, householdId, item, ids);
+		await renumber(tx, householdId, item, ids);
 		return { ok: true, id } as const;
 	});
 }
 
 /** Sets the note and who cooks (null = unspecified). */
-export function updatePlannedItem(
+export async function updatePlannedItem(
 	db: Db,
 	householdId: string,
 	id: string,
 	input: { note: string | null; cook_user_id: string | null }
-): PlanResult {
-	return db.transaction((tx) => {
-		if (!getItemRow(tx, householdId, id)) return fail('not_found');
-		if (!cookBelongs(tx, householdId, input.cook_user_id)) return fail('invalid_cook');
-		tx.update(plannedItem)
+): Promise<PlanResult> {
+	return db.transaction(async (tx) => {
+		if (!(await getItemRow(tx, householdId, id))) return fail('not_found');
+		if (!(await cookBelongs(tx, householdId, input.cook_user_id))) return fail('invalid_cook');
+		await tx
+			.update(plannedItem)
 			.set({ note: cleanNote(input.note), cook_user_id: input.cook_user_id })
-			.where(itemIn(householdId, id))
-			.run();
+			.where(itemIn(householdId, id));
 		return { ok: true, id } as const;
 	});
 }
 
 /** Removes an item; this is also how eaten history is corrected. */
-export function deletePlannedItem(db: Db, householdId: string, id: string): PlanResult {
-	return db.transaction((tx) => {
-		const item = getItemRow(tx, householdId, id);
+export async function deletePlannedItem(
+	db: Db,
+	householdId: string,
+	id: string
+): Promise<PlanResult> {
+	return db.transaction(async (tx) => {
+		const item = await getItemRow(tx, householdId, id);
 		if (!item) return fail('not_found');
-		tx.delete(plannedItem).where(itemIn(householdId, id)).run();
-		renumber(tx, householdId, item);
+		await tx.delete(plannedItem).where(itemIn(householdId, id));
+		await renumber(tx, householdId, item);
 		return { ok: true, id } as const;
 	});
 }

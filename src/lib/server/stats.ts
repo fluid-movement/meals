@@ -31,8 +31,8 @@ export type Stats = {
 	rediscover: SuggestedMeal[];
 };
 
-export function loadStats(db: Db, householdId: string, today: string): Stats {
-	const items: EatenItem[] = db
+export async function loadStats(db: Db, householdId: string, today: string): Promise<Stats> {
+	const items: EatenItem[] = await db
 		.select({ mealId: plannedItem.meal_id, name: meal.name, date: plannedItem.date })
 		.from(plannedItem)
 		.innerJoin(meal, eq(meal.id, plannedItem.meal_id))
@@ -43,28 +43,29 @@ export function loadStats(db: Db, householdId: string, today: string): Stats {
 				lte(plannedItem.date, today)
 			)
 		)
-		.all();
+		.orderBy(plannedItem.date, plannedItem.id);
 
-	const meals = db
-		.select({
-			id: meal.id,
-			name: meal.name,
-			liked: meal.liked,
-			archived_at: meal.archived_at,
-			image: meal.image
-		})
-		.from(meal)
-		.where(eq(meal.household_id, householdId))
-		.all()
-		.map((m) => ({
-			id: m.id,
-			name: m.name,
-			liked: m.liked,
-			archived: m.archived_at !== null,
-			image: m.image
-		}));
+	const meals = (
+		await db
+			.select({
+				id: meal.id,
+				name: meal.name,
+				liked: meal.liked,
+				archived_at: meal.archived_at,
+				image: meal.image
+			})
+			.from(meal)
+			.where(eq(meal.household_id, householdId))
+			.orderBy(meal.name_normalized, meal.id)
+	).map((m) => ({
+		id: m.id,
+		name: m.name,
+		liked: m.liked,
+		archived: m.archived_at !== null,
+		image: m.image
+	}));
 
-	const mealTags = db
+	const mealTags = await db
 		.select({
 			mealId: mealTag.meal_id,
 			tagId: tag.id,
@@ -76,7 +77,7 @@ export function loadStats(db: Db, householdId: string, today: string): Stats {
 		.innerJoin(tag, eq(tag.id, mealTag.tag_id))
 		.leftJoin(tagCategory, eq(tagCategory.id, tag.category_id))
 		.where(and(eq(mealTag.household_id, householdId), eq(tag.household_id, householdId)))
-		.all();
+		.orderBy(mealTag.meal_id, tag.normalized, tag.id);
 
 	const lastEaten = new Map<string, string>();
 	for (const item of items) {
@@ -94,6 +95,6 @@ export function loadStats(db: Db, householdId: string, today: string): Stats {
 		variety90: varietyScore(items, today, 90),
 		forgotten: forgottenFavourites(meals, lastEaten, today),
 		library: libraryCounts(meals, lastEaten),
-		rediscover: loadSuggestions(db, householdId, today).scored.slice(0, 4)
+		rediscover: (await loadSuggestions(db, householdId, today)).scored.slice(0, 4)
 	};
 }

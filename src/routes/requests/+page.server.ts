@@ -5,13 +5,13 @@ import { listRequests } from '#lib/server/requests.ts';
 import { assignRequestAction, removeRequestAction } from '#lib/server/requests-actions.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals }) => {
+export const load: PageServerLoad = async ({ locals }) => {
 	const db = getDb();
 	const householdId = householdIdOf(locals);
 	return {
 		today: locals.today,
-		requests: listRequests(db, householdId, locals.today),
-		cooks: listCooks(db, householdId)
+		requests: await listRequests(db, householdId, locals.today),
+		cooks: await listCooks(db, householdId)
 	};
 };
 

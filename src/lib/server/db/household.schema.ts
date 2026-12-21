@@ -1,12 +1,13 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 // Separate module so the generated auth schema can reference it without a circular import.
-export const household = sqliteTable('household', {
+export const household = pgTable('household', {
 	id: text('id')
 		.primaryKey()
 		.$defaultFn(() => crypto.randomUUID()),
 	name: text('name').notNull(),
-	created_at: integer('created_at', { mode: 'timestamp_ms' })
+	created_at: timestamp('created_at', { withTimezone: true, mode: 'date' })
 		.notNull()
+		.defaultNow()
 		.$defaultFn(() => new Date())
 });

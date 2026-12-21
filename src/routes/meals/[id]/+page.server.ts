@@ -8,32 +8,34 @@ import { lastEaten, mealHistory, timesEaten } from '#lib/server/history.ts';
 import { de } from '#lib/i18n/de.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params }) => {
 	const db = getDb();
 	const householdId = householdIdOf(locals);
-	const meal = getMeal(db, householdId, params.id);
+	const meal = await getMeal(db, householdId, params.id);
 	if (!meal) error(404, de.meals.notFound);
-	const history = mealHistory(db, householdId, meal.id, locals.today);
+	const history = await mealHistory(db, householdId, meal.id, locals.today);
 	return {
 		meal,
 		history,
 		today: locals.today,
-		lastEaten: lastEaten(db, householdId, [meal.id], locals.today).get(meal.id) ?? null,
-		timesEaten: timesEaten(db, householdId, [meal.id], locals.today).get(meal.id) ?? 0
+		lastEaten: (await lastEaten(db, householdId, [meal.id], locals.today)).get(meal.id) ?? null,
+		timesEaten: (await timesEaten(db, householdId, [meal.id], locals.today)).get(meal.id) ?? 0
 	};
 };
 
 export const actions: Actions = {
 	toggleLike: toggleLikeAction,
 	request: requestAction,
-	archive: ({ locals, params }) => {
-		if (!archiveMeal(getDb(), householdIdOf(locals), params.id, new Date())) {
+	archive: async ({ locals, params }) => {
+		if (!(await archiveMeal(getDb(), householdIdOf(locals), params.id, new Date()))) {
 			error(404, de.meals.notFound);
 		}
 		redirect(303, `/meals/${params.id}`);
 	},
-	restore: ({ locals, params }) => {
-		if (!restoreMeal(getDb(), householdIdOf(locals), params.id)) error(404, de.meals.notFound);
+	restore: async ({ locals, params }) => {
+		if (!(await restoreMeal(getDb(), householdIdOf(locals), params.id))) {
+			error(404, de.meals.notFound);
+		}
 		redirect(303, `/meals/${params.id}`);
 	}
 };

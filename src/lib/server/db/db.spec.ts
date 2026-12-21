@@ -1,23 +1,32 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { createTestDb, type TestDb } from '../test/db';
+import { describe, expect, it } from 'vitest';
+import { useTestDb } from '../test/db';
 
-let t: TestDb | undefined;
-afterEach(() => t?.cleanup());
+const t = useTestDb();
 
-describe('createDb', () => {
-	it('sets WAL, foreign keys and busy timeout', () => {
-		t = createTestDb();
-		const client = t.db.$client;
-		expect(client.pragma('journal_mode', { simple: true })).toBe('wal');
-		expect(client.pragma('foreign_keys', { simple: true })).toBe(1);
-		expect(client.pragma('busy_timeout', { simple: true })).toBe(5000);
+const insertMeal = (householdId: string, extra = '') =>
+	t.db.$client.query(
+		`insert into meal (id, household_id, name, name_normalized${extra ? ', effort' : ''})
+		 values ('m1', $1, 'Pasta', 'pasta'${extra ? `, ${extra}` : ''})`,
+		[householdId]
+	);
+
+describe('migrated schema', () => {
+	it('enforces foreign keys', async () => {
+		await expect(insertMeal('missing')).rejects.toThrow(/foreign key/);
 	});
 
-	it('enforces foreign keys from the migrated schema', () => {
-		t = createTestDb();
-		const insert = t.db.$client.prepare(
-			"insert into meal (id, household_id, name, name_normalized, created_at, updated_at) values ('m1', 'missing', 'Pasta', 'pasta', 0, 0)"
+	it('keeps effort within 1-3', async () => {
+		await t.db.$client.query("insert into household (id, name) values ('h1', 'Home')");
+		await expect(insertMeal('h1', '4')).rejects.toThrow(/meal_effort_range/);
+		await insertMeal('h1', '3');
+	});
+
+	it('has pg_trgm and a trigram index on meal.name_normalized', async () => {
+		const ext = await t.db.$client.query("select 1 from pg_extension where extname = 'pg_trgm'");
+		expect(ext.rowCount).toBe(1);
+		const { rows } = await t.db.$client.query<{ indexdef: string }>(
+			"select indexdef from pg_indexes where indexname = 'meal_name_normalized_trgm_idx'"
 		);
-		expect(() => insert.run()).toThrow(/FOREIGN KEY/);
+		expect(rows[0].indexdef).toMatch(/USING gin \(name_normalized gin_trgm_ops\)/);
 	});
 });

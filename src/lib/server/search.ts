@@ -1,34 +1,39 @@
 // Meal search: text, tag include/exclude, max total time, effort and liked. Every query is scoped
 // to the household and never returns archived meals.
-import { and, asc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { normalizeName } from '#lib/normalize.ts';
 import type { SearchFilters } from '#lib/search-filters.ts';
 import type { Db } from './db/index';
 import { meal, tag } from './db/schema';
-import type { MealListItem } from './meals';
+import { mealListColumns, type MealListItem } from './meals';
+import { contains, fuzzyName, substringFirst } from './name-match';
 
 export const SEARCH_LIMIT = 200;
 
-/** Escapes LIKE wildcards so user input matches literally (used with ESCAPE '\'). */
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-
 /** Tag ids that belong to the household; others (stale or foreign) are ignored. */
-export function ownTagIds(db: Db, householdId: string, ids: string[]): string[] {
+export async function ownTagIds(db: Db, householdId: string, ids: string[]): Promise<string[]> {
 	if (ids.length === 0) return [];
-	return db
+	const rows = await db
 		.select({ id: tag.id })
 		.from(tag)
-		.where(and(eq(tag.household_id, householdId), inArray(tag.id, ids)))
-		.all()
-		.map((row) => row.id);
+		.where(and(eq(tag.household_id, householdId), inArray(tag.id, ids)));
+	return rows.map((row) => row.id);
 }
 
 const hasTag = (householdId: string, tagId: string) =>
 	sql`exists (select 1 from meal_tag mt where mt.meal_id = ${meal.id} and mt.tag_id = ${tagId} and mt.household_id = ${householdId})`;
 
-export function searchMeals(db: Db, householdId: string, filters: SearchFilters): MealListItem[] {
-	const inc = ownTagIds(db, householdId, filters.inc);
-	const exc = ownTagIds(db, householdId, filters.exc);
+/**
+ * Text search matches the name (folded substring, or fuzzy via pg_trgm) and the notes; substring
+ * hits come before fuzzy-only hits, each ordered by folded name.
+ */
+export async function searchMeals(
+	db: Db,
+	householdId: string,
+	filters: SearchFilters
+): Promise<MealListItem[]> {
+	const inc = await ownTagIds(db, householdId, filters.inc);
+	const exc = await ownTagIds(db, householdId, filters.exc);
 
 	const conditions: (SQL | undefined)[] = [
 		eq(meal.household_id, householdId),
@@ -36,12 +41,15 @@ export function searchMeals(db: Db, householdId: string, filters: SearchFilters)
 	];
 
 	const q = filters.q.trim();
+	let substring: SQL | undefined;
 	if (q) {
-		const raw = `%${escapeLike(q)}%`;
-		const folded = `%${escapeLike(normalizeName(q))}%`;
-		conditions.push(
-			sql`(${meal.name} like ${raw} escape '\\' or ${meal.name_normalized} like ${folded} escape '\\' or ${meal.notes} like ${raw} escape '\\')`
-		);
+		const folded = normalizeName(q);
+		substring = or(
+			contains(meal.name, q, 'ilike'),
+			contains(meal.name_normalized, folded, 'like'),
+			contains(meal.notes, q, 'ilike')
+		)!;
+		conditions.push(or(substring, fuzzyName(folded)));
 	}
 	for (const id of inc) conditions.push(hasTag(householdId, id));
 	for (const id of exc) conditions.push(sql`not ${hasTag(householdId, id)}`);
@@ -55,20 +63,13 @@ export function searchMeals(db: Db, householdId: string, filters: SearchFilters)
 	if (filters.liked) conditions.push(eq(meal.liked, true));
 
 	return db
-		.select({
-			id: meal.id,
-			name: meal.name,
-			image: meal.image,
-			effort: meal.effort,
-			prep_minutes: meal.prep_minutes,
-			cook_minutes: meal.cook_minutes,
-			book_title: meal.book_title,
-			archived_at: meal.archived_at,
-			liked: meal.liked
-		})
+		.select(mealListColumns)
 		.from(meal)
 		.where(and(...conditions))
-		.orderBy(asc(meal.name_normalized))
-		.limit(SEARCH_LIMIT)
-		.all();
+		.orderBy(
+			...(substring ? [substringFirst(substring)] : []),
+			asc(meal.name_normalized),
+			asc(meal.id)
+		)
+		.limit(SEARCH_LIMIT);
 }

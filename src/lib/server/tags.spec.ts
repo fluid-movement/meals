@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { household, meal, mealTag, tag, tagAlias, tagCategory } from './db/schema';
 import {
@@ -16,237 +16,225 @@ import {
 	setMealTags,
 	suggestDuplicates
 } from './tags';
-import { createTestDb, type TestDb } from './test/db';
+import { useTestDb } from './test/db';
 
-let t: TestDb;
+const t = useTestDb();
 let home: string;
 let other: string;
 
-function addHousehold(name: string): string {
-	return t.db.insert(household).values({ name }).returning().all()[0].id;
+async function addHousehold(name: string): Promise<string> {
+	const [row] = await t.db.insert(household).values({ name }).returning();
+	return row.id;
 }
-function addMeal(householdId: string, name: string): string {
-	return t.db
+async function addMeal(householdId: string, name: string): Promise<string> {
+	const [row] = await t.db
 		.insert(meal)
 		.values({ household_id: householdId, name, name_normalized: name.toLowerCase() })
-		.returning()
-		.all()[0].id;
+		.returning();
+	return row.id;
 }
-const tagId = (householdId: string, name: string) => createTag(t.db, householdId, name)!.id;
-const aliasNames = (id: string) =>
-	t.db
-		.select()
-		.from(tagAlias)
-		.where(eq(tagAlias.tag_id, id))
-		.all()
-		.map((a) => a.name)
-		.sort();
-const mealTagRows = () => t.db.select().from(mealTag).all();
-const tagRow = (id: string) => t.db.select().from(tag).where(eq(tag.id, id)).get();
+const tagId = async (householdId: string, name: string) =>
+	(await createTag(t.db, householdId, name))!.id;
+const aliasNames = async (id: string) =>
+	(await t.db.select().from(tagAlias).where(eq(tagAlias.tag_id, id))).map((a) => a.name).sort();
+const mealTagRows = () => t.db.select().from(mealTag);
+const tagRow = async (id: string) => (await t.db.select().from(tag).where(eq(tag.id, id)))[0];
 
-beforeEach(() => {
-	t = createTestDb();
-	home = addHousehold('Home');
-	other = addHousehold('Other');
+beforeEach(async () => {
+	home = await addHousehold('Home');
+	other = await addHousehold('Other');
 });
-afterEach(() => t.cleanup());
 
 describe('createTag / resolveTag', () => {
-	it('returns the existing tag for the same normalized name', () => {
-		const a = createTag(t.db, home, 'Käse')!;
-		const b = createTag(t.db, home, '  kase ')!;
+	it('returns the existing tag for the same normalized name', async () => {
+		const a = (await createTag(t.db, home, 'Käse'))!;
+		const b = (await createTag(t.db, home, '  kaese '))!;
 		expect(b.id).toBe(a.id);
-		expect(t.db.select().from(tag).all()).toHaveLength(1);
+		expect(await t.db.select().from(tag)).toHaveLength(1);
 	});
 
-	it('returns the existing tag when the name equals an alias', () => {
-		const a = createTag(t.db, home, 'Tomate')!;
-		expect(renameTag(t.db, home, a.id, 'Tomaten')).toBe('ok');
-		expect(createTag(t.db, home, 'tomate')!.id).toBe(a.id);
-		expect(resolveTag(t.db, home, 'Tomate')?.name).toBe('Tomaten');
-		expect(t.db.select().from(tag).all()).toHaveLength(1);
+	it('returns the existing tag when the name equals an alias', async () => {
+		const a = (await createTag(t.db, home, 'Tomate'))!;
+		expect(await renameTag(t.db, home, a.id, 'Tomaten')).toBe('ok');
+		expect((await createTag(t.db, home, 'tomate'))!.id).toBe(a.id);
+		expect((await resolveTag(t.db, home, 'Tomate'))?.name).toBe('Tomaten');
+		expect(await t.db.select().from(tag)).toHaveLength(1);
 	});
 
-	it('does not resolve across households', () => {
-		createTag(t.db, home, 'Pasta');
-		expect(resolveTag(t.db, other, 'Pasta')).toBeUndefined();
-		expect(createTag(t.db, other, 'Pasta')).toBeDefined();
-		expect(t.db.select().from(tag).all()).toHaveLength(2);
+	it('does not resolve across households', async () => {
+		await createTag(t.db, home, 'Pasta');
+		expect(await resolveTag(t.db, other, 'Pasta')).toBeUndefined();
+		expect(await createTag(t.db, other, 'Pasta')).toBeDefined();
+		expect(await t.db.select().from(tag)).toHaveLength(2);
 	});
 
-	it('rejects blank names and a category of another household', () => {
-		const foreign = createCategory(t.db, other, 'Küche')!;
-		expect(createTag(t.db, home, '   ')).toBeUndefined();
-		expect(createTag(t.db, home, 'Pasta', foreign.id)).toBeUndefined();
-		expect(t.db.select().from(tag).all()).toHaveLength(0);
+	it('rejects blank names and a category of another household', async () => {
+		const foreign = (await createCategory(t.db, other, 'Küche'))!;
+		expect(await createTag(t.db, home, '   ')).toBeUndefined();
+		expect(await createTag(t.db, home, 'Pasta', foreign.id)).toBeUndefined();
+		expect(await t.db.select().from(tag)).toHaveLength(0);
 	});
 });
 
 describe('renameTag', () => {
-	it('keeps the old name as an alias', () => {
-		const id = tagId(home, 'Nudel');
-		expect(renameTag(t.db, home, id, 'Pasta')).toBe('ok');
-		expect(tagRow(id)).toMatchObject({ name: 'Pasta', normalized: 'pasta' });
-		expect(aliasNames(id)).toEqual(['Nudel']);
-		expect(resolveTag(t.db, home, 'nudel')!.id).toBe(id);
+	it('keeps the old name as an alias', async () => {
+		const id = await tagId(home, 'Nudel');
+		expect(await renameTag(t.db, home, id, 'Pasta')).toBe('ok');
+		expect(await tagRow(id)).toMatchObject({ name: 'Pasta', normalized: 'pasta' });
+		expect(await aliasNames(id)).toEqual(['Nudel']);
+		expect((await resolveTag(t.db, home, 'nudel'))!.id).toBe(id);
 	});
 
-	it('refuses a name that belongs to another tag or alias', () => {
-		const a = tagId(home, 'Pasta');
-		const b = tagId(home, 'Reis');
-		renameTag(t.db, home, b, 'Basmati');
-		expect(renameTag(t.db, home, a, 'basmati')).toBe('conflict');
-		expect(renameTag(t.db, home, a, 'Reis')).toBe('conflict');
-		expect(renameTag(t.db, home, a, ' ')).toBe('blank');
+	it('refuses a name that belongs to another tag or alias', async () => {
+		const a = await tagId(home, 'Pasta');
+		const b = await tagId(home, 'Reis');
+		await renameTag(t.db, home, b, 'Basmati');
+		expect(await renameTag(t.db, home, a, 'basmati')).toBe('conflict');
+		expect(await renameTag(t.db, home, a, 'Reis')).toBe('conflict');
+		expect(await renameTag(t.db, home, a, ' ')).toBe('blank');
 	});
 
-	it('only changes the display name for a case change and drops an alias reused as name', () => {
-		const id = tagId(home, 'pasta');
-		renameTag(t.db, home, id, 'Pasta');
-		expect(aliasNames(id)).toEqual([]);
-		renameTag(t.db, home, id, 'Nudeln');
-		renameTag(t.db, home, id, 'Pasta');
-		expect(aliasNames(id)).toEqual(['Nudeln']);
+	it('only changes the display name for a case change and drops an alias reused as name', async () => {
+		const id = await tagId(home, 'pasta');
+		await renameTag(t.db, home, id, 'Pasta');
+		expect(await aliasNames(id)).toEqual([]);
+		await renameTag(t.db, home, id, 'Nudeln');
+		await renameTag(t.db, home, id, 'Pasta');
+		expect(await aliasNames(id)).toEqual(['Nudeln']);
 	});
 
-	it('does not touch tags of another household', () => {
-		const id = tagId(other, 'Pasta');
-		expect(renameTag(t.db, home, id, 'Reis')).toBe('not_found');
-		expect(tagRow(id)!.name).toBe('Pasta');
+	it('does not touch tags of another household', async () => {
+		const id = await tagId(other, 'Pasta');
+		expect(await renameTag(t.db, home, id, 'Reis')).toBe('not_found');
+		expect((await tagRow(id)).name).toBe('Pasta');
 	});
 });
 
 describe('mergeTags', () => {
-	it('repoints meals without duplicates, moves aliases and aliases the old name', () => {
-		const source = tagId(home, 'Nudel');
-		const target = tagId(home, 'Pasta');
-		renameTag(t.db, home, source, 'Nudeln'); // alias "Nudel" on source
-		const both = addMeal(home, 'Beide');
-		const onlySource = addMeal(home, 'Nur Quelle');
-		setMealTags(t.db, home, both, [source, target]);
-		setMealTags(t.db, home, onlySource, [source]);
+	it('repoints meals without duplicates, moves aliases and aliases the old name', async () => {
+		const source = await tagId(home, 'Nudel');
+		const target = await tagId(home, 'Pasta');
+		await renameTag(t.db, home, source, 'Nudeln'); // alias "Nudel" on source
+		const both = await addMeal(home, 'Beide');
+		const onlySource = await addMeal(home, 'Nur Quelle');
+		await setMealTags(t.db, home, both, [source, target]);
+		await setMealTags(t.db, home, onlySource, [source]);
 
-		expect(mergeTags(t.db, home, source, target)).toBe(true);
+		expect(await mergeTags(t.db, home, source, target)).toBe(true);
 
-		expect(tagRow(source)).toBeUndefined();
-		const rows = mealTagRows();
+		expect(await tagRow(source)).toBeUndefined();
+		const rows = await mealTagRows();
 		expect(rows).toHaveLength(2);
 		expect(rows.every((r) => r.tag_id === target)).toBe(true);
 		expect(new Set(rows.map((r) => r.meal_id))).toEqual(new Set([both, onlySource]));
-		expect(aliasNames(target)).toEqual(['Nudel', 'Nudeln']);
-		expect(resolveTag(t.db, home, 'nudel')!.id).toBe(target);
+		expect(await aliasNames(target)).toEqual(['Nudel', 'Nudeln']);
+		expect((await resolveTag(t.db, home, 'nudel'))!.id).toBe(target);
 	});
 
-	it('gives the survivor the category only if it has none', () => {
-		const cat = createCategory(t.db, home, 'Hauptzutat')!;
-		const other2 = createCategory(t.db, home, 'Küche')!;
-		const a = tagId(home, 'A-Tag');
-		const b = tagId(home, 'B-Tag');
-		const c = tagId(home, 'C-Tag');
-		setCategory(t.db, home, a, cat.id);
-		mergeTags(t.db, home, a, b);
-		expect(tagRow(b)!.category_id).toBe(cat.id);
-		setCategory(t.db, home, c, other2.id);
-		mergeTags(t.db, home, c, b);
-		expect(tagRow(b)!.category_id).toBe(cat.id);
+	it('gives the survivor the category only if it has none', async () => {
+		const cat = (await createCategory(t.db, home, 'Hauptzutat'))!;
+		const other2 = (await createCategory(t.db, home, 'Küche'))!;
+		const a = await tagId(home, 'A-Tag');
+		const b = await tagId(home, 'B-Tag');
+		const c = await tagId(home, 'C-Tag');
+		await setCategory(t.db, home, a, cat.id);
+		await mergeTags(t.db, home, a, b);
+		expect((await tagRow(b)).category_id).toBe(cat.id);
+		await setCategory(t.db, home, c, other2.id);
+		await mergeTags(t.db, home, c, b);
+		expect((await tagRow(b)).category_id).toBe(cat.id);
 	});
 
-	it("rejects another household's tag on either side and changes nothing", () => {
-		const mine = tagId(home, 'Pasta');
-		const foreign = tagId(other, 'Reis');
-		const m = addMeal(home, 'Gericht');
-		setMealTags(t.db, home, m, [mine]);
-		expect(mergeTags(t.db, home, mine, foreign)).toBe(false);
-		expect(mergeTags(t.db, home, foreign, mine)).toBe(false);
-		expect(mergeTags(t.db, home, mine, mine)).toBe(false);
-		expect(t.db.select().from(tag).all()).toHaveLength(2);
-		expect(mealTagRows()).toHaveLength(1);
-		expect(t.db.select().from(tagAlias).all()).toHaveLength(0);
+	it("rejects another household's tag on either side and changes nothing", async () => {
+		const mine = await tagId(home, 'Pasta');
+		const foreign = await tagId(other, 'Reis');
+		const m = await addMeal(home, 'Gericht');
+		await setMealTags(t.db, home, m, [mine]);
+		expect(await mergeTags(t.db, home, mine, foreign)).toBe(false);
+		expect(await mergeTags(t.db, home, foreign, mine)).toBe(false);
+		expect(await mergeTags(t.db, home, mine, mine)).toBe(false);
+		expect(await t.db.select().from(tag)).toHaveLength(2);
+		expect(await mealTagRows()).toHaveLength(1);
+		expect(await t.db.select().from(tagAlias)).toHaveLength(0);
 	});
 });
 
 describe('setMealTags / listTags / deleteTag', () => {
-	it('replaces the tags of a meal and counts them', () => {
-		const a = tagId(home, 'A-Tag');
-		const b = tagId(home, 'B-Tag');
-		const m = addMeal(home, 'Gericht');
-		expect(setMealTags(t.db, home, m, [a, b, a])).toBe(true);
-		expect(setMealTags(t.db, home, m, [b])).toBe(true);
-		expect(getMealTags(t.db, home, m).map((x) => x.id)).toEqual([b]);
-		expect(listTags(t.db, home).find((x) => x.id === b)!.meal_count).toBe(1);
+	it('replaces the tags of a meal and counts them', async () => {
+		const a = await tagId(home, 'A-Tag');
+		const b = await tagId(home, 'B-Tag');
+		const m = await addMeal(home, 'Gericht');
+		expect(await setMealTags(t.db, home, m, [a, b, a])).toBe(true);
+		expect(await setMealTags(t.db, home, m, [b])).toBe(true);
+		expect((await getMealTags(t.db, home, m)).map((x) => x.id)).toEqual([b]);
+		expect((await listTags(t.db, home)).find((x) => x.id === b)!.meal_count).toBe(1);
 	});
 
-	it('rejects foreign tag or meal ids without changing anything', () => {
-		const mine = tagId(home, 'Pasta');
-		const foreign = tagId(other, 'Reis');
-		const m = addMeal(home, 'Gericht');
-		const foreignMeal = addMeal(other, 'Fremd');
-		setMealTags(t.db, home, m, [mine]);
-		expect(setMealTags(t.db, home, m, [mine, foreign])).toBe(false);
-		expect(setMealTags(t.db, home, foreignMeal, [mine])).toBe(false);
-		expect(getMealTags(t.db, home, m).map((x) => x.id)).toEqual([mine]);
-		expect(getMealTags(t.db, other, m)).toEqual([]);
+	it('rejects foreign tag or meal ids without changing anything', async () => {
+		const mine = await tagId(home, 'Pasta');
+		const foreign = await tagId(other, 'Reis');
+		const m = await addMeal(home, 'Gericht');
+		const foreignMeal = await addMeal(other, 'Fremd');
+		await setMealTags(t.db, home, m, [mine]);
+		expect(await setMealTags(t.db, home, m, [mine, foreign])).toBe(false);
+		expect(await setMealTags(t.db, home, foreignMeal, [mine])).toBe(false);
+		expect((await getMealTags(t.db, home, m)).map((x) => x.id)).toEqual([mine]);
+		expect(await getMealTags(t.db, other, m)).toEqual([]);
 	});
 
-	it('deletes a tag with its links, only inside the household', () => {
-		const id = tagId(home, 'Pasta');
-		renameTag(t.db, home, id, 'Nudeln');
-		setMealTags(t.db, home, addMeal(home, 'G'), [id]);
-		expect(deleteTag(t.db, other, id)).toBe(false);
-		expect(deleteTag(t.db, home, id)).toBe(true);
-		expect(t.db.select().from(tag).all()).toHaveLength(0);
-		expect(mealTagRows()).toHaveLength(0);
-		expect(t.db.select().from(tagAlias).all()).toHaveLength(0);
+	it('deletes a tag with its links, only inside the household', async () => {
+		const id = await tagId(home, 'Pasta');
+		await renameTag(t.db, home, id, 'Nudeln');
+		await setMealTags(t.db, home, await addMeal(home, 'G'), [id]);
+		expect(await deleteTag(t.db, other, id)).toBe(false);
+		expect(await deleteTag(t.db, home, id)).toBe(true);
+		expect(await t.db.select().from(tag)).toHaveLength(0);
+		expect(await mealTagRows()).toHaveLength(0);
+		expect(await t.db.select().from(tagAlias)).toHaveLength(0);
 	});
 
-	it('lists only the household tags', () => {
-		tagId(home, 'Pasta');
-		tagId(other, 'Reis');
-		expect(listTags(t.db, home).map((x) => x.name)).toEqual(['Pasta']);
+	it('lists only the household tags', async () => {
+		await tagId(home, 'Pasta');
+		await tagId(other, 'Reis');
+		expect((await listTags(t.db, home)).map((x) => x.name)).toEqual(['Pasta']);
 	});
 });
 
 describe('categories', () => {
-	it('createCategory returns the existing one for the same normalized name', () => {
-		const a = createCategory(t.db, home, 'Küche')!;
-		expect(createCategory(t.db, home, ' kuche ')!.id).toBe(a.id);
-		expect(createCategory(t.db, other, 'Küche')!.id).not.toBe(a.id);
+	it('createCategory returns the existing one for the same normalized name', async () => {
+		const a = (await createCategory(t.db, home, 'Küche'))!;
+		expect((await createCategory(t.db, home, ' kueche '))!.id).toBe(a.id);
+		expect((await createCategory(t.db, other, 'Küche'))!.id).not.toBe(a.id);
 	});
 
-	it('merge moves the tags and removes the source category', () => {
-		const src = createCategory(t.db, home, 'Zutat')!;
-		const dst = createCategory(t.db, home, 'Hauptzutat')!;
-		const a = createTag(t.db, home, 'Reis', src.id)!;
-		const b = createTag(t.db, home, 'Huhn', dst.id)!;
-		expect(mergeCategories(t.db, home, src.id, dst.id)).toBe(true);
-		expect(tagRow(a.id)!.category_id).toBe(dst.id);
-		expect(tagRow(b.id)!.category_id).toBe(dst.id);
-		expect(
-			t.db
-				.select()
-				.from(tagCategory)
-				.all()
-				.map((c) => c.id)
-		).toEqual([dst.id]);
+	it('merge moves the tags and removes the source category', async () => {
+		const src = (await createCategory(t.db, home, 'Zutat'))!;
+		const dst = (await createCategory(t.db, home, 'Hauptzutat'))!;
+		const a = (await createTag(t.db, home, 'Reis', src.id))!;
+		const b = (await createTag(t.db, home, 'Huhn', dst.id))!;
+		expect(await mergeCategories(t.db, home, src.id, dst.id)).toBe(true);
+		expect((await tagRow(a.id)).category_id).toBe(dst.id);
+		expect((await tagRow(b.id)).category_id).toBe(dst.id);
+		expect((await t.db.select().from(tagCategory)).map((c) => c.id)).toEqual([dst.id]);
 	});
 
-	it('delete nulls the category of its tags but keeps them', () => {
-		const cat = createCategory(t.db, home, 'Küche')!;
-		const a = createTag(t.db, home, 'Italienisch', cat.id)!;
-		expect(deleteCategory(t.db, home, cat.id)).toBe(true);
-		expect(tagRow(a.id)!.category_id).toBeNull();
-		expect(t.db.select().from(tagCategory).all()).toHaveLength(0);
+	it('delete nulls the category of its tags but keeps them', async () => {
+		const cat = (await createCategory(t.db, home, 'Küche'))!;
+		const a = (await createTag(t.db, home, 'Italienisch', cat.id))!;
+		expect(await deleteCategory(t.db, home, cat.id)).toBe(true);
+		expect((await tagRow(a.id)).category_id).toBeNull();
+		expect(await t.db.select().from(tagCategory)).toHaveLength(0);
 	});
 
-	it("rejects another household's categories", () => {
-		const mine = createCategory(t.db, home, 'Küche')!;
-		const foreign = createCategory(t.db, other, 'Zutat')!;
-		const a = tagId(home, 'Reis');
-		expect(mergeCategories(t.db, home, mine.id, foreign.id)).toBe(false);
-		expect(mergeCategories(t.db, home, foreign.id, mine.id)).toBe(false);
-		expect(deleteCategory(t.db, home, foreign.id)).toBe(false);
-		expect(setCategory(t.db, home, a, foreign.id)).toBe(false);
-		expect(t.db.select().from(tagCategory).all()).toHaveLength(2);
+	it("rejects another household's categories", async () => {
+		const mine = (await createCategory(t.db, home, 'Küche'))!;
+		const foreign = (await createCategory(t.db, other, 'Zutat'))!;
+		const a = await tagId(home, 'Reis');
+		expect(await mergeCategories(t.db, home, mine.id, foreign.id)).toBe(false);
+		expect(await mergeCategories(t.db, home, foreign.id, mine.id)).toBe(false);
+		expect(await deleteCategory(t.db, home, foreign.id)).toBe(false);
+		expect(await setCategory(t.db, home, a, foreign.id)).toBe(false);
+		expect(await t.db.select().from(tagCategory)).toHaveLength(2);
 	});
 });
 
@@ -264,7 +252,7 @@ describe('suggestDuplicates', () => {
 	});
 
 	it('catches umlaut variants', () => {
-		expect(pairs(['Käse', 'Kase'])).toEqual([['Käse', 'Kase']]);
+		expect(pairs(['Käse', 'Kaese'])).toEqual([['Käse', 'Kaese']]);
 		expect(pairs(['Gemüse', 'Gemuse'])).toHaveLength(1);
 	});
 

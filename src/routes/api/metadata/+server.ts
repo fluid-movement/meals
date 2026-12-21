@@ -25,6 +25,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	const { tags, ...metadata } = result.metadata;
 	return json({
 		ok: true,
-		metadata: { ...metadata, suggestions: suggestedTags(getDb(), householdId, tags) }
+		metadata: { ...metadata, suggestions: await suggestedTags(getDb(), householdId, tags) }
 	});
 };

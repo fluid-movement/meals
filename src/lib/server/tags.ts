@@ -16,62 +16,63 @@ export type TagListItem = {
 };
 export type MealTag = Pick<Tag, 'id' | 'name' | 'category_id'>;
 
-/** Anything that can select: the db or a transaction. */
-type Reader = Pick<Db, 'select'>;
-
 const tagIn = (householdId: string, id: string) =>
 	and(eq(tag.id, id), eq(tag.household_id, householdId));
 const categoryIn = (householdId: string, id: string) =>
 	and(eq(tagCategory.id, id), eq(tagCategory.household_id, householdId));
 
-function getTag(db: Reader, householdId: string, id: string): Tag | undefined {
-	return db.select().from(tag).where(tagIn(householdId, id)).get();
+async function getTag(db: Db, householdId: string, id: string): Promise<Tag | undefined> {
+	const [row] = await db.select().from(tag).where(tagIn(householdId, id));
+	return row;
 }
 
-function categoryExists(db: Db, householdId: string, id: string): boolean {
-	return !!db
+async function categoryExists(db: Db, householdId: string, id: string): Promise<boolean> {
+	const [row] = await db
 		.select({ id: tagCategory.id })
 		.from(tagCategory)
-		.where(categoryIn(householdId, id))
-		.get();
+		.where(categoryIn(householdId, id));
+	return !!row;
 }
 
 /** The tag whose normalized name or alias equals the given name's, or undefined. */
-export function resolveTag(db: Reader, householdId: string, name: string): Tag | undefined {
+export async function resolveTag(
+	db: Db,
+	householdId: string,
+	name: string
+): Promise<Tag | undefined> {
 	const normalized = normalizeName(name);
 	if (!normalized) return undefined;
-	const direct = db
+	const [direct] = await db
 		.select()
 		.from(tag)
-		.where(and(eq(tag.household_id, householdId), eq(tag.normalized, normalized)))
-		.get();
+		.where(and(eq(tag.household_id, householdId), eq(tag.normalized, normalized)));
 	if (direct) return direct;
-	const alias = db
+	const [alias] = await db
 		.select({ tag_id: tagAlias.tag_id })
 		.from(tagAlias)
-		.where(and(eq(tagAlias.household_id, householdId), eq(tagAlias.normalized, normalized)))
-		.get();
+		.where(and(eq(tagAlias.household_id, householdId), eq(tagAlias.normalized, normalized)));
 	return alias ? getTag(db, householdId, alias.tag_id) : undefined;
 }
 
 /**
  * Creates a tag, or returns the existing tag when the name equals a tag or alias. Returns
- * undefined for a blank name or a category outside the household.
+ * undefined for a blank name or a category outside the household. A concurrent create of the
+ * same name resolves to the tag that won (unique index, insert ... on conflict do nothing).
  */
-export function createTag(
+export async function createTag(
 	db: Db,
 	householdId: string,
 	name: string,
 	categoryId: string | null = null
-): Tag | undefined {
+): Promise<Tag | undefined> {
 	const trimmed = name.trim().replace(/\s+/g, ' ');
 	const normalized = normalizeName(trimmed);
 	if (!normalized) return undefined;
-	if (categoryId && !categoryExists(db, householdId, categoryId)) return undefined;
-	return db.transaction((tx) => {
-		const existing = resolveTag(tx, householdId, trimmed);
+	if (categoryId && !(await categoryExists(db, householdId, categoryId))) return undefined;
+	return db.transaction(async (tx) => {
+		const existing = await resolveTag(tx, householdId, trimmed);
 		if (existing) return existing;
-		const [row] = tx
+		const [row] = await tx
 			.insert(tag)
 			.values({
 				household_id: householdId,
@@ -79,9 +80,9 @@ export function createTag(
 				normalized,
 				category_id: categoryId || null
 			})
-			.returning()
-			.all();
-		return row;
+			.onConflictDoNothing()
+			.returning();
+		return row ?? (await resolveTag(tx, householdId, trimmed));
 	});
 }
 
@@ -92,72 +93,75 @@ export type RenameResult = 'ok' | 'not_found' | 'conflict' | 'blank';
  * that equals another tag or alias is a conflict (merge instead). A change of case or accents only
  * just updates the display name.
  */
-export function renameTag(db: Db, householdId: string, id: string, name: string): RenameResult {
+export async function renameTag(
+	db: Db,
+	householdId: string,
+	id: string,
+	name: string
+): Promise<RenameResult> {
 	const trimmed = name.trim().replace(/\s+/g, ' ');
 	const normalized = normalizeName(trimmed);
 	if (!normalized) return 'blank';
-	return db.transaction((tx) => {
-		const current = tx.select().from(tag).where(tagIn(householdId, id)).get();
+	return db.transaction(async (tx) => {
+		const [current] = await tx.select().from(tag).where(tagIn(householdId, id)).for('update');
 		if (!current) return 'not_found';
-		const clash = resolveTag(tx, householdId, trimmed);
+		const clash = await resolveTag(tx, householdId, trimmed);
 		if (clash && clash.id !== id) return 'conflict';
 		if (normalized === current.normalized) {
-			tx.update(tag).set({ name: trimmed }).where(tagIn(householdId, id)).run();
+			await tx.update(tag).set({ name: trimmed }).where(tagIn(householdId, id));
 			return 'ok';
 		}
 		// The new name may be one of this tag's own aliases: it stops being an alias.
-		tx.delete(tagAlias)
+		await tx
+			.delete(tagAlias)
 			.where(
 				and(
 					eq(tagAlias.household_id, householdId),
 					eq(tagAlias.tag_id, id),
 					eq(tagAlias.normalized, normalized)
 				)
-			)
-			.run();
-		tx.update(tag).set({ name: trimmed, normalized }).where(tagIn(householdId, id)).run();
-		tx.insert(tagAlias)
+			);
+		await tx.update(tag).set({ name: trimmed, normalized }).where(tagIn(householdId, id));
+		await tx
+			.insert(tagAlias)
 			.values({
 				household_id: householdId,
 				tag_id: id,
 				name: current.name,
 				normalized: current.normalized
 			})
-			.onConflictDoNothing()
-			.run();
+			.onConflictDoNothing();
 		return 'ok';
 	});
 }
 
 /** Sets or clears (null) a tag's category. False if the tag or category is not in the household. */
-export function setCategory(
+export async function setCategory(
 	db: Db,
 	householdId: string,
 	tagId: string,
 	categoryId: string | null
-): boolean {
-	if (categoryId && !categoryExists(db, householdId, categoryId)) return false;
-	return (
-		db
-			.update(tag)
-			.set({ category_id: categoryId })
-			.where(tagIn(householdId, tagId))
-			.returning({ id: tag.id })
-			.all().length > 0
-	);
+): Promise<boolean> {
+	if (categoryId && !(await categoryExists(db, householdId, categoryId))) return false;
+	const updated = await db
+		.update(tag)
+		.set({ category_id: categoryId })
+		.where(tagIn(householdId, tagId))
+		.returning({ id: tag.id });
+	return updated.length > 0;
 }
 
 /** Deletes a tag with its aliases and meal links. False if it is not in the household. */
-export function deleteTag(db: Db, householdId: string, id: string): boolean {
-	return db.transaction((tx) => {
-		if (!tx.select({ id: tag.id }).from(tag).where(tagIn(householdId, id)).get()) return false;
-		tx.delete(mealTag)
-			.where(and(eq(mealTag.tag_id, id), eq(mealTag.household_id, householdId)))
-			.run();
-		tx.delete(tagAlias)
-			.where(and(eq(tagAlias.tag_id, id), eq(tagAlias.household_id, householdId)))
-			.run();
-		tx.delete(tag).where(tagIn(householdId, id)).run();
+export function deleteTag(db: Db, householdId: string, id: string): Promise<boolean> {
+	return db.transaction(async (tx) => {
+		if (!(await getTag(tx, householdId, id))) return false;
+		await tx
+			.delete(mealTag)
+			.where(and(eq(mealTag.tag_id, id), eq(mealTag.household_id, householdId)));
+		await tx
+			.delete(tagAlias)
+			.where(and(eq(tagAlias.tag_id, id), eq(tagAlias.household_id, householdId)));
+		await tx.delete(tag).where(tagIn(householdId, id));
 		return true;
 	});
 }
@@ -168,74 +172,73 @@ export function deleteTag(db: Db, householdId: string, id: string): boolean {
  * target inherits the source's category if it has none. Returns false (and changes nothing) if
  * either tag is outside the household or both are the same.
  */
-export function mergeTags(
+export async function mergeTags(
 	db: Db,
 	householdId: string,
 	sourceId: string,
 	targetId: string
-): boolean {
+): Promise<boolean> {
 	if (sourceId === targetId) return false;
-	return db.transaction((tx) => {
-		const source = tx.select().from(tag).where(tagIn(householdId, sourceId)).get();
-		const target = tx.select().from(tag).where(tagIn(householdId, targetId)).get();
+	return db.transaction(async (tx) => {
+		const [source] = await tx.select().from(tag).where(tagIn(householdId, sourceId)).for('update');
+		const [target] = await tx.select().from(tag).where(tagIn(householdId, targetId)).for('update');
 		if (!source || !target) return false;
 
-		tx.run(sql`
-			insert or ignore into meal_tag (household_id, meal_id, tag_id)
-			select household_id, meal_id, ${targetId} from meal_tag
+		await tx.execute(sql`
+			insert into meal_tag (household_id, meal_id, tag_id)
+			select household_id, meal_id, ${targetId}::text from meal_tag
 			where tag_id = ${sourceId} and household_id = ${householdId}
+			on conflict do nothing
 		`);
-		tx.delete(mealTag)
-			.where(and(eq(mealTag.tag_id, sourceId), eq(mealTag.household_id, householdId)))
-			.run();
-		tx.update(tagAlias)
+		await tx
+			.delete(mealTag)
+			.where(and(eq(mealTag.tag_id, sourceId), eq(mealTag.household_id, householdId)));
+		await tx
+			.update(tagAlias)
 			.set({ tag_id: targetId })
-			.where(and(eq(tagAlias.tag_id, sourceId), eq(tagAlias.household_id, householdId)))
-			.run();
-		tx.insert(tagAlias)
+			.where(and(eq(tagAlias.tag_id, sourceId), eq(tagAlias.household_id, householdId)));
+		await tx
+			.insert(tagAlias)
 			.values({
 				household_id: householdId,
 				tag_id: targetId,
 				name: source.name,
 				normalized: source.normalized
 			})
-			.onConflictDoNothing()
-			.run();
+			.onConflictDoNothing();
 		if (!target.category_id && source.category_id) {
-			tx.update(tag)
+			await tx
+				.update(tag)
 				.set({ category_id: source.category_id })
-				.where(tagIn(householdId, targetId))
-				.run();
+				.where(tagIn(householdId, targetId));
 		}
-		tx.delete(tag).where(tagIn(householdId, sourceId)).run();
+		await tx.delete(tag).where(tagIn(householdId, sourceId));
 		return true;
 	});
 }
 
 /** All tags of the household with aliases and the number of meals using them. */
-export function listTags(db: Db, householdId: string): TagListItem[] {
-	const tags = db
+export async function listTags(db: Db, householdId: string): Promise<TagListItem[]> {
+	const tags = await db
 		.select({ id: tag.id, name: tag.name, category_id: tag.category_id })
 		.from(tag)
 		.where(eq(tag.household_id, householdId))
-		.orderBy(asc(tag.normalized))
-		.all();
+		.orderBy(asc(tag.normalized), asc(tag.id));
 	const counts = new Map(
-		db
-			.select({ tag_id: mealTag.tag_id, n: count() })
-			.from(mealTag)
-			.where(eq(mealTag.household_id, householdId))
-			.groupBy(mealTag.tag_id)
-			.all()
-			.map((r) => [r.tag_id, r.n])
+		(
+			await db
+				.select({ tag_id: mealTag.tag_id, n: count() })
+				.from(mealTag)
+				.where(eq(mealTag.household_id, householdId))
+				.groupBy(mealTag.tag_id)
+		).map((r) => [r.tag_id, r.n])
 	);
 	const aliases = new Map<string, string[]>();
-	for (const a of db
+	for (const a of await db
 		.select({ tag_id: tagAlias.tag_id, name: tagAlias.name })
 		.from(tagAlias)
 		.where(eq(tagAlias.household_id, householdId))
-		.orderBy(asc(tagAlias.normalized))
-		.all()) {
+		.orderBy(asc(tagAlias.normalized), asc(tagAlias.id))) {
 		aliases.set(a.tag_id, [...(aliases.get(a.tag_id) ?? []), a.name]);
 	}
 	return tags.map((t) => ({
@@ -246,14 +249,13 @@ export function listTags(db: Db, householdId: string): TagListItem[] {
 }
 
 /** The tags of one meal (empty if the meal is not in the household), by name. */
-export function getMealTags(db: Db, householdId: string, mealId: string): MealTag[] {
+export function getMealTags(db: Db, householdId: string, mealId: string): Promise<MealTag[]> {
 	return db
 		.select({ id: tag.id, name: tag.name, category_id: tag.category_id })
 		.from(mealTag)
 		.innerJoin(tag, eq(tag.id, mealTag.tag_id))
 		.where(and(eq(mealTag.meal_id, mealId), eq(mealTag.household_id, householdId)))
-		.orderBy(asc(tag.normalized))
-		.all();
+		.orderBy(asc(tag.normalized), asc(tag.id));
 }
 
 /**
@@ -265,30 +267,28 @@ export function setMealTags(
 	householdId: string,
 	mealId: string,
 	tagIds: string[]
-): boolean {
+): Promise<boolean> {
 	const ids = [...new Set(tagIds)];
-	return db.transaction((tx) => {
-		const found = tx
+	return db.transaction(async (tx) => {
+		const [found] = await tx
 			.select({ id: meal.id })
 			.from(meal)
-			.where(and(eq(meal.id, mealId), eq(meal.household_id, householdId)))
-			.get();
+			.where(and(eq(meal.id, mealId), eq(meal.household_id, householdId)));
 		if (!found) return false;
 		if (ids.length > 0) {
-			const owned = tx
+			const owned = await tx
 				.select({ id: tag.id })
 				.from(tag)
-				.where(and(eq(tag.household_id, householdId), inArray(tag.id, ids)))
-				.all();
+				.where(and(eq(tag.household_id, householdId), inArray(tag.id, ids)));
 			if (owned.length !== ids.length) return false;
 		}
-		tx.delete(mealTag)
-			.where(and(eq(mealTag.meal_id, mealId), eq(mealTag.household_id, householdId)))
-			.run();
+		await tx
+			.delete(mealTag)
+			.where(and(eq(mealTag.meal_id, mealId), eq(mealTag.household_id, householdId)));
 		if (ids.length > 0) {
-			tx.insert(mealTag)
-				.values(ids.map((tag_id) => ({ household_id: householdId, meal_id: mealId, tag_id })))
-				.run();
+			await tx
+				.insert(mealTag)
+				.values(ids.map((tag_id) => ({ household_id: householdId, meal_id: mealId, tag_id })));
 		}
 		return true;
 	});
@@ -299,18 +299,18 @@ export function setMealTags(
  * resolved to the tag or alias they equal) with their optional category. Entries that cannot be
  * created (foreign category) are skipped. False if the meal or an id is outside the household.
  */
-export function applyPickedTags(
+export async function applyPickedTags(
 	db: Db,
 	householdId: string,
 	mealId: string,
 	picked: { id: string | null; name: string; category_id: string | null }[]
-): boolean {
+): Promise<boolean> {
 	const ids: string[] = [];
 	for (const p of picked) {
 		if (p.id) {
 			ids.push(p.id);
 		} else {
-			const created = createTag(db, householdId, p.name, p.category_id);
+			const created = await createTag(db, householdId, p.name, p.category_id);
 			if (created) ids.push(created.id);
 		}
 	}
@@ -319,53 +319,52 @@ export function applyPickedTags(
 
 // ---- categories ----
 
-export function listCategories(db: Db, householdId: string): TagCategory[] {
+export function listCategories(db: Db, householdId: string): Promise<TagCategory[]> {
 	return db
 		.select()
 		.from(tagCategory)
 		.where(eq(tagCategory.household_id, householdId))
-		.orderBy(asc(tagCategory.normalized))
-		.all();
+		.orderBy(asc(tagCategory.normalized), asc(tagCategory.id));
 }
 
 /** Creates a category, or returns the existing one with the same normalized name. */
-export function createCategory(db: Db, householdId: string, name: string): TagCategory | undefined {
+export async function createCategory(
+	db: Db,
+	householdId: string,
+	name: string
+): Promise<TagCategory | undefined> {
 	const trimmed = name.trim().replace(/\s+/g, ' ');
 	const normalized = normalizeName(trimmed);
 	if (!normalized) return undefined;
-	return db.transaction((tx) => {
-		const existing = tx
-			.select()
-			.from(tagCategory)
-			.where(and(eq(tagCategory.household_id, householdId), eq(tagCategory.normalized, normalized)))
-			.get();
+	const byName = and(
+		eq(tagCategory.household_id, householdId),
+		eq(tagCategory.normalized, normalized)
+	);
+	return db.transaction(async (tx) => {
+		const [existing] = await tx.select().from(tagCategory).where(byName);
 		if (existing) return existing;
-		const [row] = tx
+		const [row] = await tx
 			.insert(tagCategory)
 			.values({ household_id: householdId, name: trimmed, normalized })
-			.returning()
-			.all();
-		return row;
+			.onConflictDoNothing()
+			.returning();
+		return row ?? (await tx.select().from(tagCategory).where(byName))[0];
 	});
 }
 
 /** Renames a category. 'conflict' if another category already has that normalized name. */
-export function renameCategory(
+export async function renameCategory(
 	db: Db,
 	householdId: string,
 	id: string,
 	name: string
-): RenameResult {
+): Promise<RenameResult> {
 	const trimmed = name.trim().replace(/\s+/g, ' ');
 	const normalized = normalizeName(trimmed);
 	if (!normalized) return 'blank';
-	return db.transaction((tx) => {
-		if (
-			!tx.select({ id: tagCategory.id }).from(tagCategory).where(categoryIn(householdId, id)).get()
-		) {
-			return 'not_found';
-		}
-		const clash = tx
+	return db.transaction(async (tx) => {
+		if (!(await categoryExists(tx, householdId, id))) return 'not_found';
+		const [clash] = await tx
 			.select({ id: tagCategory.id })
 			.from(tagCategory)
 			.where(
@@ -374,13 +373,12 @@ export function renameCategory(
 					eq(tagCategory.normalized, normalized),
 					ne(tagCategory.id, id)
 				)
-			)
-			.get();
+			);
 		if (clash) return 'conflict';
-		tx.update(tagCategory)
+		await tx
+			.update(tagCategory)
 			.set({ name: trimmed, normalized })
-			.where(categoryIn(householdId, id))
-			.run();
+			.where(categoryIn(householdId, id));
 		return 'ok';
 	});
 }
@@ -390,50 +388,38 @@ export function renameCategory(
  * unique per household, so the move cannot produce same-name duplicates. False if either
  * category is outside the household or both are the same.
  */
-export function mergeCategories(
+export async function mergeCategories(
 	db: Db,
 	householdId: string,
 	sourceId: string,
 	targetId: string
-): boolean {
+): Promise<boolean> {
 	if (sourceId === targetId) return false;
-	return db.transaction((tx) => {
+	return db.transaction(async (tx) => {
 		if (
-			!tx
-				.select({ id: tagCategory.id })
-				.from(tagCategory)
-				.where(categoryIn(householdId, sourceId))
-				.get() ||
-			!tx
-				.select({ id: tagCategory.id })
-				.from(tagCategory)
-				.where(categoryIn(householdId, targetId))
-				.get()
+			!(await categoryExists(tx, householdId, sourceId)) ||
+			!(await categoryExists(tx, householdId, targetId))
 		) {
 			return false;
 		}
-		tx.update(tag)
+		await tx
+			.update(tag)
 			.set({ category_id: targetId })
-			.where(and(eq(tag.household_id, householdId), eq(tag.category_id, sourceId)))
-			.run();
-		tx.delete(tagCategory).where(categoryIn(householdId, sourceId)).run();
+			.where(and(eq(tag.household_id, householdId), eq(tag.category_id, sourceId)));
+		await tx.delete(tagCategory).where(categoryIn(householdId, sourceId));
 		return true;
 	});
 }
 
 /** Deletes a category; its tags stay and lose their category. */
-export function deleteCategory(db: Db, householdId: string, id: string): boolean {
-	return db.transaction((tx) => {
-		if (
-			!tx.select({ id: tagCategory.id }).from(tagCategory).where(categoryIn(householdId, id)).get()
-		) {
-			return false;
-		}
-		tx.update(tag)
+export function deleteCategory(db: Db, householdId: string, id: string): Promise<boolean> {
+	return db.transaction(async (tx) => {
+		if (!(await categoryExists(tx, householdId, id))) return false;
+		await tx
+			.update(tag)
 			.set({ category_id: null })
-			.where(and(eq(tag.household_id, householdId), eq(tag.category_id, id)))
-			.run();
-		tx.delete(tagCategory).where(categoryIn(householdId, id)).run();
+			.where(and(eq(tag.household_id, householdId), eq(tag.category_id, id)));
+		await tx.delete(tagCategory).where(categoryIn(householdId, id));
 		return true;
 	});
 }

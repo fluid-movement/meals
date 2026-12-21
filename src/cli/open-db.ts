@@ -1,27 +1,28 @@
-import { existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
-import { createDb, type Db } from '../lib/server/db/index';
+import { createDb, type AppDb } from '../lib/server/db/index';
+import { connectClient, describeDatabaseUrl, isMigrated } from '../lib/server/db/migrate';
 import { CliError } from './commands';
 
-/** Opens an existing, migrated DATA_DIR/app.db; never creates or migrates it. */
-export function openExistingDb(dataDir: string): Db {
-	const dbPath = join(resolve(dataDir), 'app.db');
-	if (!existsSync(dbPath)) {
+/** Opens the migrated database at DATABASE_URL; never creates or migrates it. */
+export async function openExistingDb(url: string | undefined): Promise<AppDb> {
+	if (!url) {
 		throw new CliError(
-			`Database ${dbPath} does not exist. Check DATA_DIR and the volume mount; the CLI never creates the database.`
+			'DATABASE_URL is not set. Set it in the environment: locally in .env (loaded by `pnpm cli`), when deployed in the container environment variables.'
 		);
 	}
-	const db = createDb(dbPath);
-	const tables = db.$client
-		.prepare(
-			"select name from sqlite_master where type = 'table' and name in ('user', 'household', '__drizzle_migrations')"
-		)
-		.all();
-	if (tables.length < 3) {
-		db.$client.close();
-		throw new CliError(
-			`Database ${dbPath} is not migrated. Start the app once so it applies migrations; the CLI never runs them.`
-		);
+	let client;
+	try {
+		client = await connectClient(url);
+	} catch (error) {
+		throw new CliError((error as Error).message);
 	}
-	return db;
+	try {
+		if (!(await isMigrated(client))) {
+			throw new CliError(
+				`Database ${describeDatabaseUrl(url)} is not migrated. Start the app once so it applies migrations; the CLI never runs them.`
+			);
+		}
+	} finally {
+		await client.end();
+	}
+	return createDb(url, { max: 2 });
 }

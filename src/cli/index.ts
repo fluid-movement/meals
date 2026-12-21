@@ -23,7 +23,7 @@ const USAGE = `Usage: cli user <command>
 Usernames: 3-32 characters, letters, digits, "_", "." or "-"; stored lowercase, login ignores case.
 The display name defaults to the username.
 
-Environment: DATA_DIR (default ./data); BETTER_AUTH_SECRET.
+Environment: DATABASE_URL; BETTER_AUTH_SECRET.
 The CLI never runs migrations and never creates the database.`;
 
 async function readPassword(fromStdin: boolean, confirm: boolean): Promise<string> {
@@ -57,7 +57,6 @@ async function main(argv: string[]) {
 		}
 	});
 	const [group, command, usernameArg] = positionals;
-	const dataDir = process.env.DATA_DIR || './data';
 	if (values.help || group !== 'user' || !command) {
 		console.log(USAGE);
 		return values.help ? 0 : 1;
@@ -68,7 +67,7 @@ async function main(argv: string[]) {
 		throw new CliError(
 			'BETTER_AUTH_SECRET is not set. Set it in the environment: locally in .env (loaded by `pnpm cli`, or run `node --env-file-if-exists=.env dist/cli.js`), when deployed in the container environment variables.'
 		);
-	const db = openExistingDb(dataDir);
+	const db = await openExistingDb(process.env.DATABASE_URL);
 	try {
 		const auth = createAuth(db, { secret, baseURL: process.env.ORIGIN || 'http://localhost' });
 		const ctx = { db, auth };
@@ -88,7 +87,7 @@ async function main(argv: string[]) {
 				break;
 			}
 			case 'list': {
-				const users = listUsers(db);
+				const users = await listUsers(db);
 				if (users.length === 0) console.log('No users.');
 				for (const u of users)
 					console.log(`${u.username}\t${u.name}\t${u.household} (${u.householdId})`);
@@ -119,7 +118,7 @@ async function main(argv: string[]) {
 		}
 		return 0;
 	} finally {
-		db.$client.close();
+		await db.$client.end();
 	}
 }
 

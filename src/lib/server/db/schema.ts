@@ -1,32 +1,43 @@
 import { sql } from 'drizzle-orm';
 import {
+	boolean,
 	check,
+	date,
 	index,
 	integer,
+	pgTable,
 	primaryKey,
-	sqliteTable,
+	smallint,
 	text,
+	timestamp,
 	uniqueIndex
-} from 'drizzle-orm/sqlite-core';
+} from 'drizzle-orm/pg-core';
 import { user } from './auth.schema';
 import { household } from './household.schema';
 
-// Conventions: ids are text UUIDs, dates are TEXT YYYY-MM-DD, timestamps are integer UTC ms.
-// Every data table carries household_id NOT NULL. Migrations are additive only in v1.
+// Conventions: ids are text UUIDs; dates are `date` columns read and written as YYYY-MM-DD strings
+// (date maths stays in pure code); timestamps are timestamptz mapped to Date. Every data table
+// carries household_id NOT NULL. Name-sorted lists order by the folded `*_normalized` column, then id.
 
 const id = () =>
 	text('id')
 		.primaryKey()
 		.$defaultFn(() => crypto.randomUUID());
 
+const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+// App-side defaults keep millisecond order within one transaction (now() is the transaction start);
+// the column defaults cover raw SQL inserts.
 const createdAt = () =>
-	integer('created_at', { mode: 'timestamp_ms' })
+	timestamptz('created_at')
 		.notNull()
+		.defaultNow()
 		.$defaultFn(() => new Date());
 
 const updatedAt = () =>
-	integer('updated_at', { mode: 'timestamp_ms' })
+	timestamptz('updated_at')
 		.notNull()
+		.defaultNow()
 		.$defaultFn(() => new Date())
 		.$onUpdateFn(() => new Date());
 
@@ -37,15 +48,16 @@ const householdId = () =>
 		.notNull()
 		.references(() => household.id);
 
-export const meal = sqliteTable(
+export const meal = pgTable(
 	'meal',
 	{
 		id: id(),
 		household_id: householdId(),
 		name: text('name').notNull(),
+		/** normalizeName(name): German-folded, lowercase; used for dedupe, search and ordering. */
 		name_normalized: text('name_normalized').notNull(),
 		notes: text('notes'),
-		effort: integer('effort'),
+		effort: smallint('effort'),
 		prep_minutes: integer('prep_minutes'),
 		cook_minutes: integer('cook_minutes'),
 		servings: integer('servings'),
@@ -53,9 +65,9 @@ export const meal = sqliteTable(
 		book_page: text('book_page'),
 		/** External https URL only; v1 never downloads images. */
 		image: text('image'),
-		liked: integer('liked', { mode: 'boolean' }).notNull().default(false),
+		liked: boolean('liked').notNull().default(false),
 		external_id: text('external_id'),
-		archived_at: integer('archived_at', { mode: 'timestamp_ms' }),
+		archived_at: timestamptz('archived_at'),
 		created_at: createdAt(),
 		updated_at: updatedAt()
 	},
@@ -64,12 +76,13 @@ export const meal = sqliteTable(
 			.on(t.household_id, t.external_id)
 			.where(sql`${t.external_id} is not null`),
 		index('meal_household_name_normalized_idx').on(t.household_id, t.name_normalized),
+		index('meal_name_normalized_trgm_idx').using('gin', t.name_normalized.op('gin_trgm_ops')),
 		index('meal_household_archived_idx').on(t.household_id, t.archived_at),
 		check('meal_effort_range', sql`${t.effort} is null or ${t.effort} between 1 and 3`)
 	]
 );
 
-export const mealUrl = sqliteTable(
+export const mealUrl = pgTable(
 	'meal_url',
 	{
 		id: id(),
@@ -84,7 +97,7 @@ export const mealUrl = sqliteTable(
 	(t) => [index('meal_url_household_url_normalized_idx').on(t.household_id, t.url_normalized)]
 );
 
-export const tagCategory = sqliteTable(
+export const tagCategory = pgTable(
 	'tag_category',
 	{
 		id: id(),
@@ -95,7 +108,7 @@ export const tagCategory = sqliteTable(
 	(t) => [uniqueIndex('tag_category_household_normalized_unique').on(t.household_id, t.normalized)]
 );
 
-export const tag = sqliteTable(
+export const tag = pgTable(
 	'tag',
 	{
 		id: id(),
@@ -107,7 +120,7 @@ export const tag = sqliteTable(
 	(t) => [uniqueIndex('tag_household_normalized_unique').on(t.household_id, t.normalized)]
 );
 
-export const tagAlias = sqliteTable(
+export const tagAlias = pgTable(
 	'tag_alias',
 	{
 		id: id(),
@@ -121,7 +134,7 @@ export const tagAlias = sqliteTable(
 	(t) => [uniqueIndex('tag_alias_household_normalized_unique').on(t.household_id, t.normalized)]
 );
 
-export const mealTag = sqliteTable(
+export const mealTag = pgTable(
 	'meal_tag',
 	{
 		household_id: householdId(),
@@ -139,7 +152,7 @@ export const mealTag = sqliteTable(
 );
 
 /** Every row is an open request: rows are deleted when fulfilled or removed. */
-export const requestedMeal = sqliteTable(
+export const requestedMeal = pgTable(
 	'requested_meal',
 	{
 		id: id(),
@@ -149,8 +162,9 @@ export const requestedMeal = sqliteTable(
 			.references(() => meal.id, { onDelete: 'cascade' }),
 		requested_by: text('requested_by').references(() => user.id, { onDelete: 'set null' }),
 		note: text('note'),
-		requested_at: integer('requested_at', { mode: 'timestamp_ms' })
+		requested_at: timestamptz('requested_at')
 			.notNull()
+			.defaultNow()
 			.$defaultFn(() => new Date())
 	},
 	(t) => [uniqueIndex('requested_meal_household_meal_unique').on(t.household_id, t.meal_id)]
@@ -159,13 +173,13 @@ export const requestedMeal = sqliteTable(
 export const slots = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 export type Slot = (typeof slots)[number];
 
-export const plannedItem = sqliteTable(
+export const plannedItem = pgTable(
 	'planned_item',
 	{
 		id: id(),
 		household_id: householdId(),
-		/** Local date, YYYY-MM-DD. */
-		date: text('date').notNull(),
+		/** Local date, read and written as YYYY-MM-DD. */
+		date: date('date', { mode: 'string' }).notNull(),
 		slot: text('slot', { enum: slots }).notNull(),
 		// Meals are archived, never hard-deleted, so the plan (and derived history) never breaks.
 		meal_id: text('meal_id')

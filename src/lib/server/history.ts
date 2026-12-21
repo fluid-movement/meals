@@ -8,14 +8,14 @@ import { plannedItem, type Slot } from './db/schema';
 export type HistoryEntry = { id: string; date: string; slot: Slot; note: string | null };
 
 /** Latest eaten date per meal id. Meals never eaten are absent from the map. */
-export function lastEaten(
+export async function lastEaten(
 	db: Db,
 	householdId: string,
 	mealIds: string[],
 	today: string
-): Map<string, string> {
+): Promise<Map<string, string>> {
 	if (mealIds.length === 0) return new Map();
-	const rows = db
+	const rows = await db
 		.select({ meal_id: plannedItem.meal_id, last: max(plannedItem.date) })
 		.from(plannedItem)
 		.where(
@@ -25,23 +25,22 @@ export function lastEaten(
 				lte(plannedItem.date, today)
 			)
 		)
-		.groupBy(plannedItem.meal_id)
-		.all();
+		.groupBy(plannedItem.meal_id);
 	const result = new Map<string, string>();
 	for (const row of rows) if (row.last) result.set(row.meal_id, row.last);
 	return result;
 }
 
 /** Times eaten per meal id (optionally only on or after `sinceDate`). Never-eaten meals are absent. */
-export function timesEaten(
+export async function timesEaten(
 	db: Db,
 	householdId: string,
 	mealIds: string[],
 	today: string,
 	sinceDate?: string
-): Map<string, number> {
+): Promise<Map<string, number>> {
 	if (mealIds.length === 0) return new Map();
-	const rows = db
+	const rows = await db
 		.select({ meal_id: plannedItem.meal_id, n: count() })
 		.from(plannedItem)
 		.where(
@@ -52,8 +51,7 @@ export function timesEaten(
 				sinceDate ? gte(plannedItem.date, sinceDate) : undefined
 			)
 		)
-		.groupBy(plannedItem.meal_id)
-		.all();
+		.groupBy(plannedItem.meal_id);
 	return new Map(rows.map((row) => [row.meal_id, row.n]));
 }
 
@@ -66,7 +64,7 @@ export function mealHistory(
 	householdId: string,
 	mealId: string,
 	today: string
-): HistoryEntry[] {
+): Promise<HistoryEntry[]> {
 	return db
 		.select({
 			id: plannedItem.id,
@@ -82,6 +80,10 @@ export function mealHistory(
 				lte(plannedItem.date, today)
 			)
 		)
-		.orderBy(desc(plannedItem.date), desc(SLOT_ORDER), desc(plannedItem.sort_order))
-		.all();
+		.orderBy(
+			desc(plannedItem.date),
+			desc(SLOT_ORDER),
+			desc(plannedItem.sort_order),
+			desc(plannedItem.id)
+		);
 }

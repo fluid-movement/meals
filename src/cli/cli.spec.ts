@@ -1,10 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import Database from 'better-sqlite3';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createAuth, type Auth } from '../lib/server/auth';
 import {
 	household,
@@ -14,21 +11,27 @@ import {
 	session,
 	user
 } from '../lib/server/db/schema';
-import { createTestDb, type TestDb } from '../lib/server/test/db';
+import { useTestDb } from '../lib/server/test/db';
+import {
+	connectAdmin,
+	databaseUrl,
+	dropDatabase,
+	quoteIdent,
+	randomSuffix,
+	testServerUrl
+} from '../lib/server/test/pg';
 import { signInViaHandler } from '../lib/server/sign-in';
 import { CliError, createUser, deleteUser, linkUser, listUsers, resetPassword } from './commands';
 import { assignHousehold } from './households';
 import { openExistingDb } from './open-db';
 
 const PASSWORD = 'correct horse battery';
-let t: TestDb;
+const t = useTestDb();
 let auth: Auth;
 
 beforeEach(() => {
-	t = createTestDb();
 	auth = createAuth(t.db, { secret: 'x'.repeat(32) });
 });
-afterEach(() => t.cleanup());
 
 const ctx = () => ({ db: t.db, auth });
 
@@ -36,50 +39,42 @@ async function addUser(username: string, householdName?: string) {
 	return createUser(ctx(), { username, password: PASSWORD, household: householdName });
 }
 
-function addSession(userId: string, token: string) {
-	t.db
-		.insert(session)
-		.values({
-			id: token,
-			token,
-			userId,
-			expiresAt: new Date(Date.now() + 1e6),
-			updatedAt: new Date()
-		})
-		.run();
+async function addSession(userId: string, token: string) {
+	await t.db.insert(session).values({
+		id: token,
+		token,
+		userId,
+		expiresAt: new Date(Date.now() + 1e6),
+		updatedAt: new Date()
+	});
 }
 
 function sessionsOf(userId: string) {
-	return t.db.select().from(session).where(eq(session.userId, userId)).all();
+	return t.db.select().from(session).where(eq(session.userId, userId));
 }
 
-function referenceRows(householdId: string, userId: string) {
-	const [m] = t.db
+async function referenceRows(householdId: string, userId: string) {
+	const [m] = await t.db
 		.insert(meal)
 		.values({ household_id: householdId, name: 'Soup', name_normalized: 'soup' })
-		.returning()
-		.all();
-	t.db
-		.insert(plannedItem)
-		.values({
-			household_id: householdId,
-			date: '2026-12-21',
-			slot: 'dinner',
-			meal_id: m.id,
-			cook_user_id: userId
-		})
-		.run();
-	t.db
+		.returning();
+	await t.db.insert(plannedItem).values({
+		household_id: householdId,
+		date: '2026-12-21',
+		slot: 'dinner',
+		meal_id: m.id,
+		cook_user_id: userId
+	});
+	await t.db
 		.insert(requestedMeal)
-		.values({ household_id: householdId, meal_id: m.id, requested_by: userId })
-		.run();
+		.values({ household_id: householdId, meal_id: m.id, requested_by: userId });
 }
 
 describe('create and usernames', () => {
 	it('stores the username lowercased and defaults the display name to it', async () => {
 		await createUser(ctx(), { username: '  Anna.B ', password: PASSWORD });
 		await createUser(ctx(), { username: 'ben', name: ' Ben ', password: PASSWORD });
-		expect(listUsers(t.db).map(({ username, name }) => ({ username, name }))).toEqual([
+		expect((await listUsers(t.db)).map(({ username, name }) => ({ username, name }))).toEqual([
 			{ username: 'anna.b', name: 'anna.b' },
 			{ username: 'ben', name: 'Ben' }
 		]);
@@ -88,21 +83,21 @@ describe('create and usernames', () => {
 	it('rejects a duplicate username in any case', async () => {
 		await addUser('anna');
 		await expect(addUser('ANNA')).rejects.toThrow(/already exists/);
-		expect(listUsers(t.db)).toHaveLength(1);
+		expect(await listUsers(t.db)).toHaveLength(1);
 	});
 
 	it.each(['', '  ', 'ab', 'a'.repeat(33), 'anna b', 'anna@home', 'änna'])(
 		'rejects the invalid username %j',
 		async (username) => {
 			await expect(addUser(username)).rejects.toThrow(CliError);
-			expect(listUsers(t.db)).toHaveLength(0);
+			expect(await listUsers(t.db)).toHaveLength(0);
 		}
 	);
 
 	it('accepts letters, digits, underscore, dot and hyphen up to 32 characters', async () => {
 		await addUser('a_b.c-1');
 		await addUser('x'.repeat(32));
-		expect(listUsers(t.db)).toHaveLength(2);
+		expect(await listUsers(t.db)).toHaveLength(2);
 	});
 
 	it('creates a user who can sign in with the username in any case', async () => {
@@ -128,16 +123,16 @@ describe('household assignment', () => {
 		expect(a.householdCreated).toBe(true);
 		expect(b.householdCreated).toBe(false);
 		expect(b.householdId).toBe(a.householdId);
-		expect(t.db.select().from(household).all()).toHaveLength(1);
+		expect(await t.db.select().from(household)).toHaveLength(1);
 	});
 
 	it('requires --household when several exist and resolves by name or id', async () => {
 		const a = await addUser('anna', 'One');
-		t.db.insert(household).values({ name: 'Two' }).run();
-		expect(() => assignHousehold(t.db)).toThrow(/--household/);
-		expect(assignHousehold(t.db, 'One').id).toBe(a.householdId);
-		expect(assignHousehold(t.db, a.householdId).id).toBe(a.householdId);
-		expect(() => assignHousehold(t.db, 'Nope')).toThrow(/Unknown household/);
+		await t.db.insert(household).values({ name: 'Two' });
+		await expect(assignHousehold(t.db)).rejects.toThrow(/--household/);
+		expect((await assignHousehold(t.db, 'One')).id).toBe(a.householdId);
+		expect((await assignHousehold(t.db, a.householdId)).id).toBe(a.householdId);
+		await expect(assignHousehold(t.db, 'Nope')).rejects.toThrow(/Unknown household/);
 	});
 });
 
@@ -153,11 +148,11 @@ describe('passwords', () => {
 	it("reset-password sets a hash that verifies and deletes only that user's sessions", async () => {
 		const a = await addUser('anna');
 		const b = await addUser('ben');
-		addSession(a.userId, 'ta');
-		addSession(b.userId, 'tb');
+		await addSession(a.userId, 'ta');
+		await addSession(b.userId, 'tb');
 		await resetPassword(ctx(), 'ANNA', 'another long password');
-		expect(sessionsOf(a.userId)).toHaveLength(0);
-		expect(sessionsOf(b.userId)).toHaveLength(1);
+		expect(await sessionsOf(a.userId)).toHaveLength(0);
+		expect(await sessionsOf(b.userId)).toHaveLength(1);
 		const c = await auth.$context;
 		const found = await c.internalAdapter.findAccounts(a.userId);
 		expect(
@@ -170,72 +165,85 @@ describe('delete', () => {
 	it('requires --confirm', async () => {
 		await addUser('anna');
 		await expect(deleteUser(ctx(), 'anna', false)).rejects.toThrow(/--confirm/);
-		expect(listUsers(t.db)).toHaveLength(1);
+		expect(await listUsers(t.db)).toHaveLength(1);
 	});
 
 	it('nulls references, keeps planned items and the household', async () => {
 		const a = await addUser('anna');
-		referenceRows(a.householdId, a.userId);
-		addSession(a.userId, 'ta');
+		await referenceRows(a.householdId, a.userId);
+		await addSession(a.userId, 'ta');
 		await deleteUser(ctx(), 'anna', true);
-		expect(listUsers(t.db)).toHaveLength(0);
-		expect(t.db.select().from(session).all()).toHaveLength(0);
-		const items = t.db.select().from(plannedItem).all();
+		expect(await listUsers(t.db)).toHaveLength(0);
+		expect(await t.db.select().from(session)).toHaveLength(0);
+		const items = await t.db.select().from(plannedItem);
 		expect(items).toHaveLength(1);
 		expect(items[0].cook_user_id).toBeNull();
-		expect(t.db.select().from(requestedMeal).all()[0].requested_by).toBeNull();
-		expect(t.db.select().from(household).all()).toHaveLength(1);
+		expect((await t.db.select().from(requestedMeal))[0].requested_by).toBeNull();
+		expect(await t.db.select().from(household)).toHaveLength(1);
 	});
 });
 
 describe('link', () => {
 	it('moves only the user, nulls old references and deletes sessions', async () => {
 		const a = await addUser('anna', 'One');
-		const other = t.db.insert(household).values({ name: 'Two' }).returning().get();
-		referenceRows(a.householdId, a.userId);
-		addSession(a.userId, 'ta');
+		const [other] = await t.db.insert(household).values({ name: 'Two' }).returning();
+		await referenceRows(a.householdId, a.userId);
+		await addSession(a.userId, 'ta');
 		await linkUser(ctx(), 'Anna', other.id);
-		const moved = t.db.select().from(user).where(eq(user.id, a.userId)).get()!;
+		const [moved] = await t.db.select().from(user).where(eq(user.id, a.userId));
 		expect(moved.household_id).toBe(other.id);
-		expect(sessionsOf(a.userId)).toHaveLength(0);
-		const item = t.db.select().from(plannedItem).get()!;
+		expect(await sessionsOf(a.userId)).toHaveLength(0);
+		const [item] = await t.db.select().from(plannedItem);
 		expect(item.household_id).toBe(a.householdId);
 		expect(item.cook_user_id).toBeNull();
-		expect(t.db.select().from(requestedMeal).get()!.requested_by).toBeNull();
+		expect((await t.db.select().from(requestedMeal))[0].requested_by).toBeNull();
 	});
 });
 
 describe('opening the database', () => {
-	it('errors on a missing file without creating it', () => {
-		const dir = mkdtempSync(join(tmpdir(), 'meal-inspo-cli-'));
-		try {
-			expect(() => openExistingDb(dir)).toThrow(/does not exist/);
-			expect(existsSync(join(dir, 'app.db'))).toBe(false);
-		} finally {
-			rmSync(dir, { recursive: true, force: true });
-		}
+	it('errors when DATABASE_URL is not set', async () => {
+		await expect(openExistingDb(undefined)).rejects.toThrow(CliError);
+		await expect(openExistingDb(undefined)).rejects.toThrow(/DATABASE_URL/);
 	});
 
-	it('errors on an unmigrated database', () => {
-		const dir = mkdtempSync(join(tmpdir(), 'meal-inspo-cli-'));
+	it('errors on an unreachable server without leaking the password', async () => {
+		const error = await openExistingDb('postgres://x:s3cretpw@127.0.0.1:1/nowhere').catch(
+			(e: Error) => e
+		);
+		expect(error).toBeInstanceOf(CliError);
+		const { message } = error as Error;
+		expect(message).toContain('Cannot connect');
+		expect(message).toContain('pnpm db:up');
+		expect(message).not.toContain('s3cretpw');
+	});
+
+	it('errors on an unmigrated database', async () => {
+		const name = `mi_cli_${randomSuffix()}`;
+		const admin = await connectAdmin();
 		try {
-			const db = createTestDbAt(dir);
-			db.close();
-			expect(() => openExistingDb(dir)).toThrow(/not migrated/);
+			await admin.query(`create database ${quoteIdent(name)}`);
+			await expect(openExistingDb(databaseUrl(testServerUrl(), name))).rejects.toThrow(
+				/not migrated/
+			);
 		} finally {
-			rmSync(dir, { recursive: true, force: true });
+			try {
+				await dropDatabase(admin, name);
+			} finally {
+				await admin.end();
+			}
 		}
+	}, 30_000);
+
+	it('opens a migrated database', async () => {
+		const db = await openExistingDb(t.url);
+		expect(db).toBeDefined();
+		await db.$client.end();
 	});
 });
-
-function createTestDbAt(dir: string) {
-	return new Database(join(dir, 'app.db'));
-}
 
 describe('bundle', () => {
 	it('builds and runs `user list` against a migrated temp DB', async () => {
 		await addUser('anna');
-		t.db.$client.pragma('wal_checkpoint(TRUNCATE)');
 		// Externals resolve from node_modules, so the bundle must live inside the project.
 		const out = join(process.cwd(), 'dist', 'cli.js');
 		execFileSync(
@@ -254,7 +262,7 @@ describe('bundle', () => {
 			{ cwd: process.cwd(), stdio: 'pipe' }
 		);
 		const run = spawnSync('node', [out, 'user', 'list'], {
-			env: { ...process.env, DATA_DIR: t.dir, BETTER_AUTH_SECRET: 'x'.repeat(32) },
+			env: { ...process.env, DATABASE_URL: t.url, BETTER_AUTH_SECRET: 'x'.repeat(32) },
 			encoding: 'utf8',
 			cwd: process.cwd()
 		});

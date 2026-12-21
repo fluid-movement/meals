@@ -6,16 +6,19 @@ describe('normalizeName', () => {
 		expect(normalizeName('  Spaghetti   Bolognese\t\n ')).toBe('spaghetti bolognese');
 	});
 
-	it('folds German umlauts and ß', () => {
-		expect(normalizeName('Käsespätzle')).toBe('kasespatzle');
-		expect(normalizeName('ÖFEN Über Größe')).toBe('ofen uber grosse');
+	it('folds German umlauts to ae/oe/ue and ß to ss', () => {
+		expect(normalizeName('Käsespätzle')).toBe('kaesespaetzle');
+		expect(normalizeName('Straße')).toBe('strasse');
+		expect(normalizeName('ÖFEN Über Größe')).toBe('oefen ueber groesse');
 		expect(normalizeName('Weißwurst')).toBe(normalizeName('weisswurst'));
+		expect(normalizeName('Spätzle')).toBe(normalizeName('Spaetzle'));
 	});
 
 	it('strips remaining diacritics, also in decomposed input', () => {
 		expect(normalizeName('Crème Brûlée')).toBe('creme brulee');
 		expect(normalizeName('Jalapeño')).toBe('jalapeno');
-		expect(normalizeName('Ka\u0308se')).toBe('kase');
+		// a decomposed umlaut (a + combining diaeresis) folds like the composed one
+		expect(normalizeName('Ka\u0308se')).toBe('kaese');
 	});
 });
 

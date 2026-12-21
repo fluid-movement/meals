@@ -51,7 +51,7 @@ export const planActions = {
 	assignRequest: assignRequestAction,
 	plan: async (event: Event) => {
 		const { db, householdId, form } = await read(event);
-		const result = createPlannedItem(db, householdId, {
+		const result = await createPlannedItem(db, householdId, {
 			...target(form),
 			meal_id: text(form, 'meal_id'),
 			cook_user_id: cook(form)
@@ -63,30 +63,36 @@ export const planActions = {
 		const name = text(form, 'name').trim();
 		if (!name) return fail(400, { action: 'quickCreate', error: de.plan.errors.nameRequired });
 		return respond(
-			quickCreateAndPlan(db, householdId, name, { ...target(form), cook_user_id: cook(form) }),
+			await quickCreateAndPlan(db, householdId, name, {
+				...target(form),
+				cook_user_id: cook(form)
+			}),
 			'quickCreate'
 		);
 	},
 	move: async (event: Event) => {
 		const { db, householdId, form } = await read(event);
-		return respond(movePlannedItem(db, householdId, text(form, 'id'), target(form)), 'move');
+		return respond(await movePlannedItem(db, householdId, text(form, 'id'), target(form)), 'move');
 	},
 	duplicate: async (event: Event) => {
 		const { db, householdId, form } = await read(event);
 		return respond(
-			duplicatePlannedItem(db, householdId, text(form, 'id'), target(form)),
+			await duplicatePlannedItem(db, householdId, text(form, 'id'), target(form)),
 			'duplicate'
 		);
 	},
 	reorder: async (event: Event) => {
 		const { db, householdId, form } = await read(event);
 		const direction = text(form, 'direction') === 'up' ? 'up' : 'down';
-		return respond(reorderPlannedItem(db, householdId, text(form, 'id'), direction), 'reorder');
+		return respond(
+			await reorderPlannedItem(db, householdId, text(form, 'id'), direction),
+			'reorder'
+		);
 	},
 	update: async (event: Event) => {
 		const { db, householdId, form } = await read(event);
 		return respond(
-			updatePlannedItem(db, householdId, text(form, 'id'), {
+			await updatePlannedItem(db, householdId, text(form, 'id'), {
 				note: text(form, 'note'),
 				cook_user_id: cook(form)
 			}),
@@ -95,6 +101,6 @@ export const planActions = {
 	},
 	remove: async (event: Event) => {
 		const { db, householdId, form } = await read(event);
-		return respond(deletePlannedItem(db, householdId, text(form, 'id')), 'remove');
+		return respond(await deletePlannedItem(db, householdId, text(form, 'id')), 'remove');
 	}
 };

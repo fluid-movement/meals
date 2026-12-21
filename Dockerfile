@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Node 24 LTS, pinned (better-sqlite3 prebuilt binaries exist for it; see the stack decision).
+# Node 24 LTS, pinned. No native modules: the database driver (pg) is pure JavaScript.
 ARG NODE_IMAGE=node:24.24.0-bookworm-slim
 ARG PNPM_VERSION=12.30.1
 
@@ -17,7 +17,7 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm run build
 
-# ---- deps: production node_modules only (better-sqlite3 native binary for this image) ----
+# ---- deps: production node_modules only ----
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --prod
@@ -33,7 +33,6 @@ FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \
 	PORT=3000 \
 	BODY_SIZE_LIMIT=6M \
-	DATA_DIR=/data \
 	MIGRATIONS_DIR=/app/drizzle
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
@@ -43,8 +42,6 @@ COPY drizzle ./drizzle
 COPY --from=cli /app/dist/cli.js ./dist/cli.js
 # `docker exec <container> cli ...`
 RUN printf '#!/bin/sh\nexec node /app/dist/cli.js "$@"\n' > /usr/local/bin/cli && chmod +x /usr/local/bin/cli
-# A named volume mounted at /data inherits this ownership on first use (no VOLUME directive).
-RUN mkdir -p /data && chown node:node /data
 EXPOSE 3000
 # The slim image has no curl/wget, so the healthcheck uses node. Coolify uses a Dockerfile
 # HEALTHCHECK when one is present.

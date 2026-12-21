@@ -1,14 +1,17 @@
 // Pure normalizers shared by meals, tags and import. Used for duplicate detection and lookup,
 // never for display.
 
-const GERMAN_FOLDING: Record<string, string> = { ä: 'a', ö: 'o', ü: 'u', ß: 'ss' };
+const GERMAN_FOLDING: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
 
 /**
- * Lowercase, trim, collapse whitespace, fold German umlauts (ä->a, ö->o, ü->u, ß->ss), then
- * strip any remaining diacritics ("Crème Brûlée" -> "creme brulee").
+ * Folds German text for lookup, dedupe, search and ordering: lowercase, trim, collapse whitespace,
+ * ä->ae, ö->oe, ü->ue, ß->ss, then strip any remaining diacritics ("Crème Brûlée" ->
+ * "creme brulee"). Stored `*_normalized` columns and every search query go through this, so
+ * "Spätzle" and "Spaetzle" are the same word (Postgres `unaccent` is not used: it maps ä->a).
  */
 export function normalizeName(value: string): string {
 	return value
+		.normalize('NFC')
 		.toLowerCase()
 		.trim()
 		.replace(/\s+/g, ' ')

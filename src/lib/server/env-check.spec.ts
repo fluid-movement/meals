@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { assertProductionEnv, productionEnvProblems } from './env-check';
+import { assertDevEnv, assertProductionEnv, productionEnvProblems } from './env-check';
 
 const valid = {
+	DATABASE_URL: 'postgres://app:secret@db:5432/meal_inspo',
 	BETTER_AUTH_SECRET: 'x'.repeat(32),
-	ORIGIN: 'https://meals.example.com',
-	DATA_DIR: '/data'
+	ORIGIN: 'https://meals.example.com'
 };
 
 describe('productionEnvProblems', () => {
@@ -28,8 +28,19 @@ describe('productionEnvProblems', () => {
 		expect(productionEnvProblems({ ...valid, ORIGIN: 'not a url' })).toHaveLength(1);
 	});
 
-	it('requires DATA_DIR and reports every problem at once', () => {
+	it('requires a postgres DATABASE_URL and reports every problem at once', () => {
 		expect(productionEnvProblems({})).toHaveLength(3);
-		expect(() => assertProductionEnv({ ...valid, DATA_DIR: '' })).toThrow(/DATA_DIR must be set/);
+		expect(() => assertProductionEnv({ ...valid, DATABASE_URL: '' })).toThrow(
+			/DATABASE_URL must be set/
+		);
+		expect(productionEnvProblems({ ...valid, DATABASE_URL: 'postgresql://h/db' })).toEqual([]);
+		expect(() => assertProductionEnv({ ...valid, DATABASE_URL: 'mysql://h/db' })).toThrow(
+			/postgres:\/\/ scheme/
+		);
+	});
+
+	it('needs only DATABASE_URL in dev', () => {
+		expect(() => assertDevEnv({ DATABASE_URL: valid.DATABASE_URL })).not.toThrow();
+		expect(() => assertDevEnv({})).toThrow(/DATABASE_URL must be set/);
 	});
 });

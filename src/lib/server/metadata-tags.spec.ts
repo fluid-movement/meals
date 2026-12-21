@@ -1,41 +1,41 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { household, tag } from './db/schema';
 import { suggestedTags } from './metadata-tags';
 import { createTag, renameTag } from './tags';
-import { createTestDb, type TestDb } from './test/db';
+import { useTestDb } from './test/db';
 
-let t: TestDb;
+const t = useTestDb();
 let home: string;
 let other: string;
 
-const addHousehold = (name: string) =>
-	t.db.insert(household).values({ name }).returning().all()[0].id;
+const addHousehold = async (name: string) =>
+	(await t.db.insert(household).values({ name }).returning())[0].id;
 
-beforeEach(() => {
-	t = createTestDb();
-	home = addHousehold('Home');
-	other = addHousehold('Other');
+beforeEach(async () => {
+	home = await addHousehold('Home');
+	other = await addHousehold('Other');
 });
-afterEach(() => t.cleanup());
 
 describe('suggestedTags', () => {
-	it('resolves names and aliases to existing tags and never creates tags', () => {
-		const pasta = createTag(t.db, home, 'Pasta')!;
-		const veg = createTag(t.db, home, 'Vegetarisch')!;
-		renameTag(t.db, home, veg.id, 'Veggie'); // "Vegetarisch" stays as an alias
-		const before = t.db.select().from(tag).all().length;
+	it('resolves names and aliases to existing tags and never creates tags', async () => {
+		const pasta = (await createTag(t.db, home, 'Pasta'))!;
+		const veg = (await createTag(t.db, home, 'Vegetarisch'))!;
+		await renameTag(t.db, home, veg.id, 'Veggie'); // "Vegetarisch" stays as an alias
+		const before = (await t.db.select().from(tag)).length;
 
-		expect(suggestedTags(t.db, home, ['pasta', 'vegetarisch', 'Italienisch', 'Veggie'])).toEqual([
+		expect(
+			await suggestedTags(t.db, home, ['pasta', 'vegetarisch', 'Italienisch', 'Veggie'])
+		).toEqual([
 			{ id: pasta.id, name: 'Pasta', category_id: null },
 			{ id: veg.id, name: 'Veggie', category_id: null },
 			{ id: null, name: 'Italienisch', category_id: null }
 		]);
-		expect(t.db.select().from(tag).all()).toHaveLength(before);
+		expect(await t.db.select().from(tag)).toHaveLength(before);
 	});
 
-	it('only resolves tags of the own household', () => {
-		createTag(t.db, other, 'Pasta');
-		expect(suggestedTags(t.db, home, ['Pasta'])).toEqual([
+	it('only resolves tags of the own household', async () => {
+		await createTag(t.db, other, 'Pasta');
+		expect(await suggestedTags(t.db, home, ['Pasta'])).toEqual([
 			{ id: null, name: 'Pasta', category_id: null }
 		]);
 	});

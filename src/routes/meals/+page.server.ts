@@ -7,10 +7,10 @@ import { requestAction } from '#lib/server/requests-actions.ts';
 import { de } from '#lib/i18n/de.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, url }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	const archived = url.searchParams.get('archived') === '1';
 	const query = (url.searchParams.get('q') ?? '').trim();
-	const meals = listMeals(getDb(), householdIdOf(locals), { archived, query });
+	const meals = await listMeals(getDb(), householdIdOf(locals), { archived, query });
 	return { meals, archived, query };
 };
 
@@ -19,7 +19,7 @@ export const actions: Actions = {
 	request: requestAction,
 	restore: async ({ locals, request }) => {
 		const id = (await request.formData()).get('id');
-		if (typeof id !== 'string' || !restoreMeal(getDb(), householdIdOf(locals), id)) {
+		if (typeof id !== 'string' || !(await restoreMeal(getDb(), householdIdOf(locals), id))) {
 			return fail(404, { error: de.meals.notFound });
 		}
 		return { restored: id };

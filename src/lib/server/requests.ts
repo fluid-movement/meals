@@ -37,15 +37,15 @@ export function requestMeal(
 	mealId: string,
 	userId: string | null,
 	note?: string | null
-): RequestResult {
-	return db.transaction((tx) => {
-		const found = tx
+): Promise<RequestResult> {
+	return db.transaction(async (tx) => {
+		const [found] = await tx
 			.select({ id: meal.id })
 			.from(meal)
 			.where(and(eq(meal.id, mealId), eq(meal.household_id, householdId), isNull(meal.archived_at)))
-			.get();
+			.for('share');
 		if (!found) return 'invalid_meal';
-		const inserted = tx
+		const inserted = await tx
 			.insert(requestedMeal)
 			.values({
 				household_id: householdId,
@@ -54,26 +54,31 @@ export function requestMeal(
 				note: cleanNote(note)
 			})
 			.onConflictDoNothing()
-			.returning({ id: requestedMeal.id })
-			.all();
+			.returning({ id: requestedMeal.id });
 		return inserted.length > 0 ? 'created' : 'exists';
 	});
 }
 
 /** Deletes an open request; false when it is not in this household. */
-export function removeRequest(db: Db, householdId: string, requestId: string): boolean {
-	return (
-		db
-			.delete(requestedMeal)
-			.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)))
-			.returning({ id: requestedMeal.id })
-			.all().length > 0
-	);
+export async function removeRequest(
+	db: Db,
+	householdId: string,
+	requestId: string
+): Promise<boolean> {
+	const removed = await db
+		.delete(requestedMeal)
+		.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)))
+		.returning({ id: requestedMeal.id });
+	return removed.length > 0;
 }
 
 /** Open requests, oldest first, with the earliest planned date from `today` onward per meal. */
-export function listRequests(db: Db, householdId: string, today: string): RequestView[] {
-	const rows = db
+export async function listRequests(
+	db: Db,
+	householdId: string,
+	today: string
+): Promise<RequestView[]> {
+	const rows = await db
 		.select({
 			id: requestedMeal.id,
 			note: requestedMeal.note,
@@ -87,17 +92,16 @@ export function listRequests(db: Db, householdId: string, today: string): Reques
 		.innerJoin(meal, and(eq(meal.id, requestedMeal.meal_id), isNull(meal.archived_at)))
 		.leftJoin(user, eq(user.id, requestedMeal.requested_by))
 		.where(eq(requestedMeal.household_id, householdId))
-		.orderBy(asc(requestedMeal.requested_at), asc(requestedMeal.id))
-		.all();
+		.orderBy(asc(requestedMeal.requested_at), asc(requestedMeal.id));
 	if (rows.length === 0) return [];
 	const planned = new Map(
-		db
-			.select({ meal_id: plannedItem.meal_id, date: min(plannedItem.date) })
-			.from(plannedItem)
-			.where(and(eq(plannedItem.household_id, householdId), gte(plannedItem.date, today)))
-			.groupBy(plannedItem.meal_id)
-			.all()
-			.map((r) => [r.meal_id, r.date])
+		(
+			await db
+				.select({ meal_id: plannedItem.meal_id, date: min(plannedItem.date) })
+				.from(plannedItem)
+				.where(and(eq(plannedItem.household_id, householdId), gte(plannedItem.date, today)))
+				.groupBy(plannedItem.meal_id)
+		).map((r) => [r.meal_id, r.date])
 	);
 	return rows.map((r) => ({
 		id: r.id,
@@ -119,24 +123,25 @@ export function assignRequest(
 	requestId: string,
 	target: PlanTarget,
 	cookUserId?: string | null
-): AssignResult {
-	return db.transaction((tx) => {
-		const request = tx
+): Promise<AssignResult> {
+	return db.transaction(async (tx) => {
+		// Locks the request, so two concurrent assigns cannot both plan it.
+		const [request] = await tx
 			.select({ id: requestedMeal.id, meal_id: requestedMeal.meal_id })
 			.from(requestedMeal)
 			.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)))
-			.get();
+			.for('update');
 		if (!request) return { ok: false, reason: 'request_not_found' } as const;
 		// plan.ts opens a nested transaction (a savepoint) on the outer transaction.
-		const planned = createPlannedItem(tx as unknown as Db, householdId, {
+		const planned = await createPlannedItem(tx, householdId, {
 			...target,
 			meal_id: request.meal_id,
 			cook_user_id: cookUserId ?? null
 		});
 		if (!planned.ok) return planned;
-		tx.delete(requestedMeal)
-			.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)))
-			.run();
+		await tx
+			.delete(requestedMeal)
+			.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)));
 		return planned;
 	});
 }

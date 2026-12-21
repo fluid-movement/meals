@@ -1,7 +1,7 @@
 import { isRedirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { createAuth, type Auth } from './auth';
 import { createAuthHandle } from './auth-handle';
 import { shareTarget } from '../share';
@@ -9,14 +9,14 @@ import { RETURN_TO_PARAM, safeReturnTo } from './return-to';
 import { household, session, user } from './db/schema';
 import { signInViaHandler } from './sign-in';
 import { seedUser } from './test/auth';
-import { createTestDb, type TestDb } from './test/db';
+import { useTestDb } from './test/db';
 import { placeholderAddress } from './username';
 
 const ORIGIN = 'http://localhost';
 const USERNAME = 'anna';
 const PASSWORD = 'correct horse battery';
 
-let t: TestDb;
+const t = useTestDb();
 let auth: Auth;
 let userId: string;
 let householdId: string;
@@ -26,7 +26,6 @@ let ipCounter = 0;
 const nextIp = () => `10.0.${Math.floor(++ipCounter / 250)}.${ipCounter % 250}`;
 
 beforeEach(async () => {
-	t = createTestDb();
 	auth = createAuth(t.db, { baseURL: ORIGIN, secret: 'x'.repeat(32) });
 	({
 		user: { id: userId },
@@ -37,7 +36,6 @@ beforeEach(async () => {
 		name: 'Anna'
 	}));
 });
-afterEach(() => t.cleanup());
 
 function signIn(password = PASSWORD, ip = nextIp(), username = USERNAME) {
 	const incoming = new Request(`${ORIGIN}/login`, { method: 'POST', headers: { 'x-real-ip': ip } });
@@ -92,7 +90,7 @@ describe('sign-in through the HTTP handler', () => {
 	it('accepts the right password and creates a 30-day session', async () => {
 		const response = await signIn();
 		expect(response.status).toBe(200);
-		const [row] = t.db.select().from(session).where(eq(session.userId, userId)).all();
+		const [row] = await t.db.select().from(session).where(eq(session.userId, userId));
 		const days = (row.expiresAt.getTime() - Date.now()) / 86_400_000;
 		expect(days).toBeGreaterThan(29.9);
 		expect(days).toBeLessThanOrEqual(30);
@@ -159,7 +157,7 @@ describe('locked-down auth endpoints', () => {
 			'/api/auth/sign-up/email',
 			authPost('', { username: 'eve', password: 'p4ssword!!', name: 'Eve' })
 		);
-		expect(t.db.select().from(user).all()).toHaveLength(1);
+		expect(await t.db.select().from(user)).toHaveLength(1);
 	});
 
 	it('lets the allowlisted get-session through', async () => {
@@ -170,12 +168,12 @@ describe('locked-down auth endpoints', () => {
 	});
 
 	it('never changes household_id, even when posted to update-user', async () => {
-		const other = t.db.insert(household).values({ name: 'Other' }).returning().get();
+		const [other] = await t.db.insert(household).values({ name: 'Other' }).returning();
 		const cookie = await sessionCookie();
 		const body = { name: 'Anna', household_id: other.id };
 		await hook('/api/auth/update-user', authPost('', body, cookie));
 		await auth.handler(new Request(`${ORIGIN}/api/auth/update-user`, authPost('', body, cookie)));
-		const [row] = t.db.select().from(user).where(eq(user.id, userId)).all();
+		const [row] = await t.db.select().from(user).where(eq(user.id, userId));
 		expect(row.household_id).toBe(householdId);
 	});
 
@@ -184,7 +182,7 @@ describe('locked-down auth endpoints', () => {
 		const body = { username: 'hacker' };
 		await hook('/api/auth/update-user', authPost('', body, cookie));
 		await auth.handler(new Request(`${ORIGIN}/api/auth/update-user`, authPost('', body, cookie)));
-		const [row] = t.db.select().from(user).where(eq(user.id, userId)).all();
+		const [row] = await t.db.select().from(user).where(eq(user.id, userId));
 		expect(row.username).toBe(USERNAME);
 	});
 });
@@ -224,11 +222,10 @@ describe('route guard and sessions', () => {
 
 	it('rejects a session whose expiresAt is in the past', async () => {
 		const cookie = await sessionCookie();
-		t.db
+		await t.db
 			.update(session)
 			.set({ expiresAt: new Date(Date.now() - 1000) })
-			.where(eq(session.userId, userId))
-			.run();
+			.where(eq(session.userId, userId));
 		expect(await hook('/meals', { headers: { cookie } })).toEqual({
 			redirect: '/login?redirectTo=%2Fmeals'
 		});
@@ -236,9 +233,9 @@ describe('route guard and sessions', () => {
 
 	it('sign-out deletes the session row', async () => {
 		const cookie = await sessionCookie();
-		expect(t.db.select().from(session).all()).toHaveLength(1);
+		expect(await t.db.select().from(session)).toHaveLength(1);
 		await auth.api.signOut({ headers: new Headers({ cookie }) });
-		expect(t.db.select().from(session).all()).toHaveLength(0);
+		expect(await t.db.select().from(session)).toHaveLength(0);
 		expect(await hook('/meals', { headers: { cookie } })).toHaveProperty('redirect');
 	});
 });

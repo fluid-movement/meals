@@ -9,19 +9,19 @@ import { isIsoDate } from '#lib/date.ts';
 import { de } from '#lib/i18n/de.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, params }) => {
+export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!isIsoDate(params.date)) error(404, de.errors.notFound);
 	const db = getDb();
 	const householdId = householdIdOf(locals);
 	return {
 		date: params.date,
 		today: locals.today,
-		items: listPlan(db, householdId, params.date, params.date),
-		meals: listPickerMeals(db, householdId),
-		cooks: listCooks(db, householdId),
-		requests: listRequests(db, householdId, locals.today),
+		items: await listPlan(db, householdId, params.date, params.date),
+		meals: await listPickerMeals(db, householdId),
+		cooks: await listCooks(db, householdId),
+		requests: await listRequests(db, householdId, locals.today),
 		// Open requests have their own Wünsche section, so only the scored meals go in the strip.
-		suggestions: loadSuggestions(db, householdId, locals.today).scored.slice(0, 4)
+		suggestions: (await loadSuggestions(db, householdId, locals.today)).scored.slice(0, 4)
 	};
 };
 

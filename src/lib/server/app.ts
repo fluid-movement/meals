@@ -1,32 +1,36 @@
 // The app's own DB and auth instances, wired from env. Created lazily on first use and never
-// during `vite build`, so building needs no DATA_DIR or secrets.
+// during `vite build`, so building needs no DATABASE_URL or secrets.
 import { building } from '$app/env';
 import {
-	ALLOW_EMPTY_DB,
 	BETTER_AUTH_SECRET,
-	DATA_DIR,
+	DATABASE_URL,
 	MIGRATIONS_DIR,
 	ORIGIN,
 	SIGN_IN_RATE_LIMIT_MAX
 } from '$app/env/private';
 import { getRequestEvent } from '$app/server';
-import { resolve } from 'node:path';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
 import { createAuth, DEFAULT_SIGN_IN_RATE_LIMIT, type Auth } from './auth';
-import type { Db } from './db/index';
-import { openAppDb, resolveMigrationsFolder } from './db/migrate';
+import { createDb, type AppDb } from './db/index';
+import { migrateDatabase, resolveMigrationsFolder } from './db/migrate';
 
-let db: Db | undefined;
+let db: AppDb | undefined;
 let auth: Auth | undefined;
 
-export function getDb(): Db {
+function databaseUrl(): string {
+	if (!DATABASE_URL) throw new Error('DATABASE_URL is not set (see .env.example).');
+	return DATABASE_URL;
+}
+
+/** Startup: applies pending migrations (under an advisory lock), failing fast if unreachable. */
+export async function migrateAppDb(): Promise<void> {
+	await migrateDatabase(databaseUrl(), resolveMigrationsFolder(MIGRATIONS_DIR));
+}
+
+/** The app's connection pool; connections open lazily on the first query. */
+export function getDb(): AppDb {
 	if (building) throw new Error('getDb() must not be called during the build');
-	db ??= openAppDb({
-		dataDir: resolve(DATA_DIR || './data'),
-		allowEmptyDb: ALLOW_EMPTY_DB === '1',
-		migrationsFolder: resolveMigrationsFolder(MIGRATIONS_DIR),
-		now: new Date()
-	});
+	db ??= createDb(databaseUrl());
 	return db;
 }
 

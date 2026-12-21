@@ -16,7 +16,7 @@ const text = (form: FormData, name: string) => {
 /** Form fields `id` (meal) and optional `note`. Returns { requested: 'created' | 'exists' }. */
 export async function requestAction({ locals, request }: Event) {
 	const form = await request.formData();
-	const result = requestMeal(
+	const result = await requestMeal(
 		getDb(),
 		householdIdOf(locals),
 		text(form, 'id'),
@@ -30,7 +30,7 @@ export async function requestAction({ locals, request }: Event) {
 /** Form field `id` (request). */
 export async function removeRequestAction({ locals, request }: Event) {
 	const form = await request.formData();
-	if (!removeRequest(getDb(), householdIdOf(locals), text(form, 'id'))) {
+	if (!(await removeRequest(getDb(), householdIdOf(locals), text(form, 'id')))) {
 		return fail(404, { error: de.requests.notFound });
 	}
 	return { removed: true };
@@ -40,7 +40,7 @@ export async function removeRequestAction({ locals, request }: Event) {
 export async function assignRequestAction({ locals, request }: Event) {
 	const form = await request.formData();
 	const target = { date: text(form, 'date'), slot: text(form, 'slot') } as PlanTarget;
-	const result = assignRequest(
+	const result = await assignRequest(
 		getDb(),
 		householdIdOf(locals),
 		text(form, 'id'),

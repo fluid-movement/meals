@@ -14,7 +14,7 @@ export async function toggleLikeAction({
 }: Pick<RequestEvent, 'locals' | 'request'>) {
 	const id = (await request.formData()).get('id');
 	if (typeof id !== 'string') return fail(400, { error: de.meals.notFound });
-	const liked = toggleLike(getDb(), householdIdOf(locals), id);
+	const liked = await toggleLike(getDb(), householdIdOf(locals), id);
 	if (liked === undefined) error(404, de.meals.notFound);
 	return { liked, id };
 }

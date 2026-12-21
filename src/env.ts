@@ -1,13 +1,13 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
 // All variables are optional here so `vite build` (and `docker build`) needs no env.
-// Production values are validated at startup in hooks.server.ts `init`.
+// Required values are validated at startup in hooks.server.ts `init`.
 const optional = (value: string | undefined) => value;
 
 export const variables = defineEnvVars({
-	DATA_DIR: {
+	DATABASE_URL: {
 		description:
-			'Directory for everything persistent; the DB is DATA_DIR/app.db. `/data` in Docker, `./data` locally.',
+			'PostgreSQL connection URL, e.g. `postgres://meal_inspo:meal_inspo@127.0.0.1:54329/meal_inspo` (the compose database). Required.',
 		schema: optional
 	},
 	ORIGIN: {
@@ -18,11 +18,6 @@ export const variables = defineEnvVars({
 	BETTER_AUTH_SECRET: {
 		description:
 			'Secret used to sign tokens, at least 32 characters with high entropy. See [Better Auth installation](https://www.better-auth.com/docs/installation).',
-		schema: optional
-	},
-	ALLOW_EMPTY_DB: {
-		description:
-			'Set to `1` to allow creating a fresh DB when DATA_DIR/app.db is missing (first run, local dev, e2e).',
 		schema: optional
 	},
 	MIGRATIONS_DIR: {

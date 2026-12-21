@@ -1,134 +1,181 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { eq, sql } from 'drizzle-orm';
 import { mealSchema } from '#lib/meal-schema.ts';
 import { emptyFilters, parseSearchFilters, type SearchFilters } from '#lib/search-filters.ts';
 import { household, meal, mealTag, tag } from './db/schema';
-import { archiveMeal, createMeal } from './meals';
+import { archiveMeal, createMeal, listMeals } from './meals';
 import { searchMeals } from './search';
-import { createTestDb, type TestDb } from './test/db';
+import { useTestDb } from './test/db';
 
-let t: TestDb;
+const t = useTestDb();
 let home: string;
 let other: string;
 
-const addHousehold = (name: string) =>
-	t.db.insert(household).values({ name }).returning().all()[0].id;
-
-function addTag(householdId: string, name: string) {
-	return t.db
-		.insert(tag)
-		.values({ household_id: householdId, name, normalized: name.toLowerCase() })
-		.returning()
-		.all()[0].id;
+async function addHousehold(name: string): Promise<string> {
+	const [row] = await t.db.insert(household).values({ name }).returning();
+	return row.id;
 }
 
-function addMeal(householdId: string, input: Record<string, unknown>, tags: string[] = []): string {
-	const id = createMeal(t.db, householdId, mealSchema.parse(input));
+async function addTag(householdId: string, name: string): Promise<string> {
+	const [row] = await t.db
+		.insert(tag)
+		.values({ household_id: householdId, name, normalized: name.toLowerCase() })
+		.returning();
+	return row.id;
+}
+
+async function addMeal(
+	householdId: string,
+	input: Record<string, unknown>,
+	tags: string[] = []
+): Promise<string> {
+	const id = await createMeal(t.db, householdId, mealSchema.parse(input));
 	for (const tagId of tags) {
-		t.db.insert(mealTag).values({ household_id: householdId, meal_id: id, tag_id: tagId }).run();
+		await t.db.insert(mealTag).values({ household_id: householdId, meal_id: id, tag_id: tagId });
 	}
 	return id;
 }
 
-const search = (householdId: string, filters: Partial<SearchFilters>) =>
-	searchMeals(t.db, householdId, { ...emptyFilters, ...filters }).map((m) => m.name);
+const search = async (householdId: string, filters: Partial<SearchFilters>) =>
+	(await searchMeals(t.db, householdId, { ...emptyFilters, ...filters })).map((m) => m.name);
 
-beforeEach(() => {
-	t = createTestDb();
-	home = addHousehold('home');
-	other = addHousehold('other');
+beforeEach(async () => {
+	home = await addHousehold('home');
+	other = await addHousehold('other');
 });
-afterEach(() => t.cleanup());
 
 describe('searchMeals', () => {
-	it('matches name, notes and umlaut-less input', () => {
-		addMeal(home, { name: 'Käsespätzle' });
-		addMeal(home, { name: 'Suppe', notes: 'mit Zitronengras' });
-		addMeal(home, { name: 'Pizza' });
-		expect(search(home, { q: 'kasespatzle' })).toEqual(['Käsespätzle']);
-		expect(search(home, { q: 'Käse' })).toEqual(['Käsespätzle']);
-		expect(search(home, { q: 'zitronen' })).toEqual(['Suppe']);
-		expect(search(home, { q: '%' })).toEqual([]);
+	it('matches name, notes and umlaut-less input', async () => {
+		await addMeal(home, { name: 'Käsespätzle' });
+		await addMeal(home, { name: 'Suppe', notes: 'mit Zitronengras' });
+		await addMeal(home, { name: 'Pizza' });
+		expect(await search(home, { q: 'kasespatzle' })).toEqual(['Käsespätzle']);
+		expect(await search(home, { q: 'Käse' })).toEqual(['Käsespätzle']);
+		expect(await search(home, { q: 'zitronen' })).toEqual(['Suppe']);
+		expect(await search(home, { q: '%' })).toEqual([]);
 	});
 
-	it('combines include and exclude tags', () => {
-		const chicken = addTag(home, 'Hähnchen');
-		const fish = addTag(home, 'Fisch');
-		const rice = addTag(home, 'Reis');
-		addMeal(home, { name: 'Curry' }, [chicken, rice]);
-		addMeal(home, { name: 'Paella' }, [chicken, fish, rice]);
-		addMeal(home, { name: 'Sushi' }, [fish, rice]);
-		expect(search(home, { inc: [chicken], exc: [fish] })).toEqual(['Curry']);
-		expect(search(home, { inc: [chicken, rice] })).toEqual(['Curry', 'Paella']);
-		expect(search(home, { exc: [fish] })).toEqual(['Curry']);
+	it('combines include and exclude tags', async () => {
+		const chicken = await addTag(home, 'Hähnchen');
+		const fish = await addTag(home, 'Fisch');
+		const rice = await addTag(home, 'Reis');
+		await addMeal(home, { name: 'Curry' }, [chicken, rice]);
+		await addMeal(home, { name: 'Paella' }, [chicken, fish, rice]);
+		await addMeal(home, { name: 'Sushi' }, [fish, rice]);
+		expect(await search(home, { inc: [chicken], exc: [fish] })).toEqual(['Curry']);
+		expect(await search(home, { inc: [chicken, rice] })).toEqual(['Curry', 'Paella']);
+		expect(await search(home, { exc: [fish] })).toEqual(['Curry']);
 	});
 
-	it('filters by total time, excluding meals without times only when set', () => {
-		addMeal(home, { name: 'Schnell', prep_minutes: 5, cook_minutes: 10 });
-		addMeal(home, { name: 'Nur Kochzeit', cook_minutes: 20 });
-		addMeal(home, { name: 'Lang', prep_minutes: 30, cook_minutes: 60 });
-		addMeal(home, { name: 'Ohne Zeit' });
-		expect(search(home, { maxMinutes: 20 })).toEqual(['Nur Kochzeit', 'Schnell']);
-		expect(search(home, {})).toHaveLength(4);
+	it('filters by total time, excluding meals without times only when set', async () => {
+		await addMeal(home, { name: 'Schnell', prep_minutes: 5, cook_minutes: 10 });
+		await addMeal(home, { name: 'Nur Kochzeit', cook_minutes: 20 });
+		await addMeal(home, { name: 'Lang', prep_minutes: 30, cook_minutes: 60 });
+		await addMeal(home, { name: 'Ohne Zeit' });
+		expect(await search(home, { maxMinutes: 20 })).toEqual(['Nur Kochzeit', 'Schnell']);
+		expect(await search(home, {})).toHaveLength(4);
 	});
 
-	it('filters by effort (up to) and liked', () => {
-		const easy = addMeal(home, { name: 'Easy', effort: 1 });
-		addMeal(home, { name: 'Projekt', effort: 3 });
-		addMeal(home, { name: 'Unbekannt' });
-		t.db.update(meal).set({ liked: true }).where(eq(meal.id, easy)).run();
-		expect(search(home, { effort: 2 })).toEqual(['Easy']);
-		expect(search(home, { liked: true })).toEqual(['Easy']);
-		expect(search(home, { effort: 3, liked: true })).toEqual(['Easy']);
+	it('filters by effort (up to) and liked', async () => {
+		const easy = await addMeal(home, { name: 'Easy', effort: 1 });
+		await addMeal(home, { name: 'Projekt', effort: 3 });
+		await addMeal(home, { name: 'Unbekannt' });
+		await t.db.update(meal).set({ liked: true }).where(eq(meal.id, easy));
+		expect(await search(home, { effort: 2 })).toEqual(['Easy']);
+		expect(await search(home, { liked: true })).toEqual(['Easy']);
+		expect(await search(home, { effort: 3, liked: true })).toEqual(['Easy']);
 	});
 
-	it('never returns archived meals', () => {
-		const id = addMeal(home, { name: 'Alt' });
-		addMeal(home, { name: 'Neu' });
-		archiveMeal(t.db, home, id, new Date('2026-12-01'));
-		expect(search(home, {})).toEqual(['Neu']);
-		expect(search(home, { q: 'alt' })).toEqual([]);
+	it('never returns archived meals', async () => {
+		const id = await addMeal(home, { name: 'Alt' });
+		await addMeal(home, { name: 'Neu' });
+		await archiveMeal(t.db, home, id, new Date('2026-12-01'));
+		expect(await search(home, {})).toEqual(['Neu']);
+		expect(await search(home, { q: 'alt' })).toEqual([]);
 	});
 
-	it('is scoped to the household and ignores foreign tag ids', () => {
-		const mine = addTag(home, 'Reis');
-		const foreign = addTag(other, 'Reis');
-		addMeal(home, { name: 'Meins' }, [mine]);
-		addMeal(other, { name: 'Fremd' }, [foreign]);
-		expect(search(home, {})).toEqual(['Meins']);
-		expect(search(home, { inc: [foreign] })).toEqual(['Meins']);
-		expect(search(home, { exc: [foreign] })).toEqual(['Meins']);
-		expect(search(home, { inc: [mine] })).toEqual(['Meins']);
-		expect(search(other, { inc: [mine] })).toEqual(['Fremd']);
+	it('is scoped to the household and ignores foreign tag ids', async () => {
+		const mine = await addTag(home, 'Reis');
+		const foreign = await addTag(other, 'Reis');
+		await addMeal(home, { name: 'Meins' }, [mine]);
+		await addMeal(other, { name: 'Fremd' }, [foreign]);
+		expect(await search(home, {})).toEqual(['Meins']);
+		expect(await search(home, { inc: [foreign] })).toEqual(['Meins']);
+		expect(await search(home, { exc: [foreign] })).toEqual(['Meins']);
+		expect(await search(home, { inc: [mine] })).toEqual(['Meins']);
+		expect(await search(other, { inc: [mine] })).toEqual(['Fremd']);
 	});
 
-	it('answers a combined query on 2000 meals within 100 ms', () => {
-		const tags = ['Hähnchen', 'Fisch', 'Reis', 'Scharf', 'Suppe'].map((n) => addTag(home, n));
+	it('finds umlaut names with ae/oe/ue transliteration and with umlauts', async () => {
+		await addMeal(home, { name: 'Käsespätzle' });
+		await addMeal(home, { name: 'Pizza' });
+		for (const q of ['Spaetzle', 'Spätzle', 'spätzle']) {
+			expect(await search(home, { q })).toEqual(['Käsespätzle']);
+		}
+	});
+
+	it('finds a one-letter typo fuzzily and lists substring hits before fuzzy-only hits', async () => {
+		await addMeal(home, { name: 'Linsensuppe' });
+		expect(await search(home, { q: 'Linsensupe' })).toEqual(['Linsensuppe']);
+
+		await t.db.delete(meal);
+		await addMeal(home, { name: 'Rote Linsensuppe' });
+		await addMeal(home, { name: 'Linsensupe' });
+		// 'Linsensupe' sorts before 'Rote Linsensuppe' but is only a fuzzy hit for the query.
+		expect(await search(home, { q: 'Linsensuppe' })).toEqual(['Rote Linsensuppe', 'Linsensupe']);
+		expect((await listMeals(t.db, home, { query: 'Linsensuppe' })).map((m) => m.name)).toEqual([
+			'Rote Linsensuppe',
+			'Linsensupe'
+		]);
+	});
+
+	it('sorts by folded name, then id', async () => {
+		await addMeal(home, { name: 'Pizza' });
+		await addMeal(home, { name: 'Öfen-Kartoffeln' });
+		await addMeal(home, { name: 'Nudeln' });
+		const expected = ['Nudeln', 'Öfen-Kartoffeln', 'Pizza'];
+		expect(await search(home, {})).toEqual(expected);
+		expect((await listMeals(t.db, home)).map((m) => m.name)).toEqual(expected);
+	});
+
+	it('never returns a fuzzy match of another household', async () => {
+		await addMeal(home, { name: 'Pizza' });
+		await addMeal(other, { name: 'Linsensuppe' });
+		expect(await search(home, { q: 'Linsensupe' })).toEqual([]);
+		expect(await search(other, { q: 'Linsensupe' })).toEqual(['Linsensuppe']);
+		expect(await listMeals(t.db, home, { query: 'Linsensupe' })).toEqual([]);
+	});
+
+	it('answers a combined query on 2000 meals within 100 ms', async () => {
+		const tags: string[] = [];
+		for (const n of ['Hähnchen', 'Fisch', 'Reis', 'Scharf', 'Suppe'])
+			tags.push(await addTag(home, n));
 		const rows = Array.from({ length: 2000 }, (_, i) => ({
 			id: crypto.randomUUID(),
 			household_id: home,
 			name: `Gericht ${i} ${i % 7 === 0 ? 'Käse' : 'Gemüse'}`,
-			name_normalized: `gericht ${i} ${i % 7 === 0 ? 'kase' : 'gemuse'}`,
+			name_normalized: `gericht ${i} ${i % 7 === 0 ? 'kaese' : 'gemuese'}`,
 			notes: i % 5 === 0 ? 'Mit Soße' : null,
 			prep_minutes: i % 40,
 			cook_minutes: i % 50
 		}));
-		t.db.transaction((tx) => {
-			tx.insert(meal).values(rows).run();
+		await t.db.transaction(async (tx) => {
+			await tx.insert(meal).values(rows);
 			const links = rows.flatMap((r, i) =>
 				tags
 					.filter((_, k) => (i + k) % 3 === 0)
 					.map((tagId) => ({ household_id: home, meal_id: r.id, tag_id: tagId }))
 			);
 			for (let i = 0; i < links.length; i += 500) {
-				tx.insert(mealTag)
-					.values(links.slice(i, i + 500))
-					.run();
+				await tx.insert(mealTag).values(links.slice(i, i + 500));
 			}
 		});
+		// Postgres plans from table statistics; Postgres refreshes them on its own in production, but a
+		// bulk load into a fresh test table has none yet, so the planner would guess blindly.
+		await t.db.execute(sql`analyze meal, meal_tag`);
 		const filters = { ...emptyFilters, q: 'käse', inc: [tags[0]], exc: [tags[1]], maxMinutes: 60 };
 		const start = performance.now();
-		const found = searchMeals(t.db, home, filters);
+		const found = await searchMeals(t.db, home, filters);
 		const elapsed = performance.now() - start;
 		expect(found.length).toBeGreaterThan(0);
 		expect(elapsed).toBeLessThan(100);

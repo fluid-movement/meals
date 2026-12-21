@@ -51,6 +51,8 @@ export default defineConfig({
 				test: {
 					name: 'server',
 					environment: 'node',
+					// Real Postgres (`pnpm db:up`): one migrated template per run, cloned per test file.
+					globalSetup: ['src/lib/server/test/global-setup.ts'],
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}

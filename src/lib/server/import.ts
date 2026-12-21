@@ -2,7 +2,7 @@
 // (db, householdId, ...): householdId always comes from locals, and every read and write is scoped
 // to it. An import is parse -> plan (the dry run) -> apply; apply runs in the same transaction as
 // the plan, and a file with any error writes nothing.
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { de, t } from '#lib/i18n/de.ts';
 import {
@@ -35,7 +35,7 @@ import {
 } from './db/schema';
 import { resolveTag } from './tags';
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+type Tx = Db;
 
 const e = de.data.errors;
 
@@ -300,37 +300,50 @@ function checkReferences(file: MaybeBackup, errors: RowError[]) {
 
 const cleanName = (value: string) => value.trim().replace(/\s+/g, ' ');
 
-function ensureCategory(tx: Tx, householdId: string, name: string): string {
+async function ensureCategory(tx: Tx, householdId: string, name: string): Promise<string> {
 	const trimmed = cleanName(name);
 	const normalized = normalizeName(trimmed);
-	const existing = tx
+	const [existing] = await tx
 		.select({ id: tagCategory.id })
 		.from(tagCategory)
-		.where(and(eq(tagCategory.household_id, householdId), eq(tagCategory.normalized, normalized)))
-		.get();
+		.where(and(eq(tagCategory.household_id, householdId), eq(tagCategory.normalized, normalized)));
 	if (existing) return existing.id;
-	return tx
+	const [created] = await tx
 		.insert(tagCategory)
 		.values({ household_id: householdId, name: trimmed, normalized })
-		.returning({ id: tagCategory.id })
-		.all()[0].id;
+		.returning({ id: tagCategory.id });
+	return created.id;
 }
 
 /** The tag a name resolves to (aliases included), created with its category when missing. */
-function ensureTag(tx: Tx, householdId: string, name: string, category?: string | null): string {
+async function ensureTag(
+	tx: Tx,
+	householdId: string,
+	name: string,
+	category?: string | null
+): Promise<string> {
 	const trimmed = cleanName(name);
-	const existing = resolveTag(tx, householdId, trimmed);
+	const existing = await resolveTag(tx, householdId, trimmed);
 	if (existing) return existing.id;
-	return tx
+	const [created] = await tx
 		.insert(tag)
 		.values({
 			household_id: householdId,
 			name: trimmed,
 			normalized: normalizeName(trimmed),
-			category_id: category ? ensureCategory(tx, householdId, category) : null
+			category_id: category ? await ensureCategory(tx, householdId, category) : null
 		})
-		.returning({ id: tag.id })
-		.all()[0].id;
+		.returning({ id: tag.id });
+	return created.id;
+}
+
+/** ensureTag for each ref, in order (sequential: later refs may resolve to earlier ones). */
+async function ensureTags(tx: Tx, householdId: string, refs: TagRef[]): Promise<string[]> {
+	const ids: string[] = [];
+	for (const ref of refs) {
+		ids.push(await ensureTag(tx, householdId, tagRefName(ref), tagRefCategory(ref)));
+	}
+	return ids;
 }
 
 const tagRefName = (ref: TagRef) => (typeof ref === 'string' ? ref : ref.name);
@@ -347,31 +360,29 @@ function distinctUrls(urls: string[]): string[] {
 	});
 }
 
-function insertUrls(tx: Tx, householdId: string, mealId: string, urls: string[], start = 0) {
+async function insertUrls(tx: Tx, householdId: string, mealId: string, urls: string[], start = 0) {
 	if (urls.length === 0) return;
-	tx.insert(mealUrl)
-		.values(
-			urls.map((url, i) => ({
-				household_id: householdId,
-				meal_id: mealId,
-				url,
-				url_normalized: normalizeUrl(url),
-				sort_order: start + i
-			}))
-		)
-		.run();
+	await tx.insert(mealUrl).values(
+		urls.map((url, i) => ({
+			household_id: householdId,
+			meal_id: mealId,
+			url,
+			url_normalized: normalizeUrl(url),
+			sort_order: start + i
+		}))
+	);
 }
 
-function linkTags(tx: Tx, householdId: string, mealId: string, tagIds: string[]) {
+async function linkTags(tx: Tx, householdId: string, mealId: string, tagIds: string[]) {
 	const ids = [...new Set(tagIds)];
 	if (ids.length === 0) return;
-	tx.insert(mealTag)
+	await tx
+		.insert(mealTag)
 		.values(ids.map((tag_id) => ({ household_id: householdId, meal_id: mealId, tag_id })))
-		.onConflictDoNothing()
-		.run();
+		.onConflictDoNothing();
 }
 
-/** Inserts in chunks so large files stay below SQLite's bound-parameter limit. */
+/** Inserts in chunks so large files stay below Postgres' bound-parameter limit (65535). */
 function chunked<T>(rows: T[], size = 500): T[][] {
 	const out: T[][] = [];
 	for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
@@ -418,13 +429,12 @@ type Index = {
 };
 
 /** All meals of the household (archived too), oldest first, keyed by the three dedupe keys. */
-function loadIndex(tx: Tx, householdId: string): Index {
-	const meals = tx
+async function loadIndex(tx: Tx, householdId: string): Promise<Index> {
+	const meals = await tx
 		.select()
 		.from(meal)
 		.where(eq(meal.household_id, householdId))
-		.orderBy(asc(meal.created_at), asc(meal.id))
-		.all();
+		.orderBy(asc(meal.created_at), asc(meal.id));
 	const index: Index = {
 		byExternal: new Map(),
 		byName: new Map(),
@@ -435,12 +445,11 @@ function loadIndex(tx: Tx, householdId: string): Index {
 			index.byExternal.set(m.external_id, m);
 		if (!index.byName.has(m.name_normalized)) index.byName.set(m.name_normalized, m);
 	}
-	const urls = tx
+	const urls = await tx
 		.select({ meal_id: mealUrl.meal_id, url_normalized: mealUrl.url_normalized })
 		.from(mealUrl)
 		.where(eq(mealUrl.household_id, householdId))
-		.orderBy(asc(mealUrl.sort_order))
-		.all();
+		.orderBy(asc(mealUrl.sort_order), asc(mealUrl.id));
 	const urlsByMeal = new Map<string, string[]>();
 	for (const u of urls)
 		urlsByMeal.set(u.meal_id, [...(urlsByMeal.get(u.meal_id) ?? []), u.url_normalized]);
@@ -489,19 +498,25 @@ type AgentPlan = {
 	newTags: string[];
 };
 
-function planAgent(
+async function planAgent(
 	tx: Tx,
 	householdId: string,
 	parsed: ParsedAgent,
 	mode: ImportMode,
 	index: Index
-): AgentPlan {
+): Promise<AgentPlan> {
 	const fileExternal = new Map<string, number>();
 	const fileName = new Map<string, number>();
 	const fileUrl = new Map<string, number>();
 	const newTags = new Map<string, string>();
 
-	const rows = parsed.meals.map((row, i): MealRowReport => {
+	const rows: MealRowReport[] = [];
+	for (const [i, row] of parsed.meals.entries()) {
+		rows.push(await planRow(i, row));
+	}
+	return { rows, newTags: [...newTags.values()] };
+
+	async function planRow(i: number, row: AgentMeal | null): Promise<MealRowReport> {
 		const name = parsed.names[i];
 		if (!row) {
 			return { index: i, name, status: 'error', action: 'none', match: null, conflicts: [] };
@@ -529,7 +544,9 @@ function planAgent(
 			for (const ref of row.tags) {
 				const tagName = cleanName(tagRefName(ref));
 				const key = normalizeName(tagName);
-				if (!newTags.has(key) && !resolveTag(tx, householdId, tagName)) newTags.set(key, tagName);
+				if (!newTags.has(key) && !(await resolveTag(tx, householdId, tagName))) {
+					newTags.set(key, tagName);
+				}
 			}
 		}
 		if (!existing) {
@@ -544,31 +561,24 @@ function planAgent(
 			match: { kind: 'existing', id: existing.id, name: existing.name },
 			conflicts
 		};
-	});
-	return { rows, newTags: [...newTags.values()] };
+	}
 }
 
-function createFromRow(tx: Tx, householdId: string, row: AgentMeal) {
-	const [created] = tx
+async function createFromRow(tx: Tx, householdId: string, row: AgentMeal) {
+	const [created] = await tx
 		.insert(meal)
 		.values({ household_id: householdId, ...mealValues(row), external_id: row.external_id ?? null })
-		.returning({ id: meal.id })
-		.all();
-	insertUrls(tx, householdId, created.id, distinctUrls(row.urls));
-	linkTags(
-		tx,
-		householdId,
-		created.id,
-		row.tags.map((ref) => ensureTag(tx, householdId, tagRefName(ref), tagRefCategory(ref)))
-	);
+		.returning({ id: meal.id });
+	await insertUrls(tx, householdId, created.id, distinctUrls(row.urls));
+	await linkTags(tx, householdId, created.id, await ensureTags(tx, householdId, row.tags));
 }
 
 const mealIn = (householdId: string, id: string) =>
 	and(eq(meal.id, id), eq(meal.household_id, householdId));
 
 /** Fills blank fields only, adds missing URLs and tags; never overwrites a non-empty value. */
-function mergeIntoMeal(tx: Tx, householdId: string, id: string, row: AgentMeal) {
-	const current = tx.select().from(meal).where(mealIn(householdId, id)).get();
+async function mergeIntoMeal(tx: Tx, householdId: string, id: string, row: AgentMeal) {
+	const [current] = await tx.select().from(meal).where(mealIn(householdId, id));
 	if (!current) return;
 	const patch: Partial<typeof meal.$inferInsert> = {};
 	for (const field of FIELDS) {
@@ -578,65 +588,54 @@ function mergeIntoMeal(tx: Tx, householdId: string, id: string, row: AgentMeal) 
 	}
 	if (!current.external_id && row.external_id) patch.external_id = row.external_id;
 	if (Object.keys(patch).length > 0)
-		tx.update(meal).set(patch).where(mealIn(householdId, id)).run();
+		await tx.update(meal).set(patch).where(mealIn(householdId, id));
 
-	const existingUrls = tx
+	const existingUrls = await tx
 		.select({ url_normalized: mealUrl.url_normalized, sort_order: mealUrl.sort_order })
 		.from(mealUrl)
-		.where(and(eq(mealUrl.meal_id, id), eq(mealUrl.household_id, householdId)))
-		.all();
+		.where(and(eq(mealUrl.meal_id, id), eq(mealUrl.household_id, householdId)));
 	const known = new Set(existingUrls.map((u) => u.url_normalized));
 	const start = existingUrls.reduce((max, u) => Math.max(max, u.sort_order + 1), 0);
-	insertUrls(
+	await insertUrls(
 		tx,
 		householdId,
 		id,
 		distinctUrls(row.urls).filter((url) => !known.has(normalizeUrl(url))),
 		start
 	);
-	linkTags(
-		tx,
-		householdId,
-		id,
-		row.tags.map((ref) => ensureTag(tx, householdId, tagRefName(ref), tagRefCategory(ref)))
-	);
+	await linkTags(tx, householdId, id, await ensureTags(tx, householdId, row.tags));
 }
 
 /** Replaces name, fields, URLs and tags with the file's; keeps liked, archive state and history. */
-function overwriteMeal(tx: Tx, householdId: string, id: string, row: AgentMeal) {
-	tx.update(meal)
+async function overwriteMeal(tx: Tx, householdId: string, id: string, row: AgentMeal) {
+	await tx
+		.update(meal)
 		.set({ ...mealValues(row), ...(row.external_id ? { external_id: row.external_id } : {}) })
-		.where(mealIn(householdId, id))
-		.run();
-	tx.delete(mealUrl)
-		.where(and(eq(mealUrl.meal_id, id), eq(mealUrl.household_id, householdId)))
-		.run();
-	insertUrls(tx, householdId, id, distinctUrls(row.urls));
-	tx.delete(mealTag)
-		.where(and(eq(mealTag.meal_id, id), eq(mealTag.household_id, householdId)))
-		.run();
-	linkTags(
-		tx,
-		householdId,
-		id,
-		row.tags.map((ref) => ensureTag(tx, householdId, tagRefName(ref), tagRefCategory(ref)))
-	);
+		.where(mealIn(householdId, id));
+	await tx
+		.delete(mealUrl)
+		.where(and(eq(mealUrl.meal_id, id), eq(mealUrl.household_id, householdId)));
+	await insertUrls(tx, householdId, id, distinctUrls(row.urls));
+	await tx
+		.delete(mealTag)
+		.where(and(eq(mealTag.meal_id, id), eq(mealTag.household_id, householdId)));
+	await linkTags(tx, householdId, id, await ensureTags(tx, householdId, row.tags));
 }
 
-function applyAgent(tx: Tx, householdId: string, parsed: ParsedAgent, plan: AgentPlan) {
+async function applyAgent(tx: Tx, householdId: string, parsed: ParsedAgent, plan: AgentPlan) {
 	const result = { created: 0, updated: 0, skipped: 0 };
 	for (const report of plan.rows) {
 		const row = parsed.meals[report.index];
 		if (!row) continue;
 		const targetId = report.match?.kind === 'existing' ? report.match.id : null;
 		if (report.action === 'create') {
-			createFromRow(tx, householdId, row);
+			await createFromRow(tx, householdId, row);
 			result.created++;
 		} else if (report.action === 'merge' && targetId) {
-			mergeIntoMeal(tx, householdId, targetId, row);
+			await mergeIntoMeal(tx, householdId, targetId, row);
 			result.updated++;
 		} else if (report.action === 'overwrite' && targetId) {
-			overwriteMeal(tx, householdId, targetId, row);
+			await overwriteMeal(tx, householdId, targetId, row);
 			result.updated++;
 		} else {
 			result.skipped++;
@@ -647,8 +646,11 @@ function applyAgent(tx: Tx, householdId: string, parsed: ParsedAgent, plan: Agen
 
 // ---------- backup format: restore into an empty household ----------
 
-function householdHasMeals(tx: Tx, householdId: string): boolean {
-	const row = tx.select({ n: count() }).from(meal).where(eq(meal.household_id, householdId)).get();
+async function householdHasMeals(tx: Tx, householdId: string): Promise<boolean> {
+	const [row] = await tx
+		.select({ n: count() })
+		.from(meal)
+		.where(eq(meal.household_id, householdId));
 	return (row?.n ?? 0) > 0;
 }
 
@@ -667,40 +669,42 @@ function backupCounts(file: BackupFile) {
  * reference. Requester and cook are not in the file and stay NULL. Tags and categories whose
  * name already exists in the household are reused.
  */
-function applyBackup(tx: Tx, householdId: string, file: BackupFile) {
+async function applyBackup(tx: Tx, householdId: string, file: BackupFile) {
 	const categoryIds = new Map<string, string>();
-	for (const c of file.categories) categoryIds.set(c.id, ensureCategory(tx, householdId, c.name));
+	for (const c of file.categories) {
+		categoryIds.set(c.id, await ensureCategory(tx, householdId, c.name));
+	}
 
 	const tagIds = new Map<string, string>();
 	for (const t of file.tags) {
-		const id = ensureTag(tx, householdId, t.name);
+		const id = await ensureTag(tx, householdId, t.name);
 		if (t.category_id) {
-			tx.update(tag)
+			await tx
+				.update(tag)
 				.set({ category_id: categoryIds.get(t.category_id) })
-				.where(and(eq(tag.id, id), eq(tag.household_id, householdId)))
-				.run();
+				.where(and(eq(tag.id, id), eq(tag.household_id, householdId)));
 		}
 		tagIds.set(t.id, id);
 	}
 	for (const t of file.tags) {
 		for (const alias of t.aliases) {
 			const trimmed = cleanName(alias);
-			if (resolveTag(tx, householdId, trimmed)) continue;
-			tx.insert(tagAlias)
+			if (await resolveTag(tx, householdId, trimmed)) continue;
+			await tx
+				.insert(tagAlias)
 				.values({
 					household_id: householdId,
 					tag_id: tagIds.get(t.id)!,
 					name: trimmed,
 					normalized: normalizeName(trimmed)
 				})
-				.onConflictDoNothing()
-				.run();
+				.onConflictDoNothing();
 		}
 	}
 
 	const mealIds = new Map<string, string>();
 	for (const m of file.meals) {
-		const [created] = tx
+		const [created] = await tx
 			.insert(meal)
 			.values({
 				household_id: householdId,
@@ -710,11 +714,10 @@ function applyBackup(tx: Tx, householdId: string, file: BackupFile) {
 				archived_at: m.archived_at ? new Date(m.archived_at) : null,
 				...(m.created_at ? { created_at: new Date(m.created_at) } : {})
 			})
-			.returning({ id: meal.id })
-			.all();
+			.returning({ id: meal.id });
 		mealIds.set(m.id, created.id);
-		insertUrls(tx, householdId, created.id, distinctUrls(m.urls));
-		linkTags(
+		await insertUrls(tx, householdId, created.id, distinctUrls(m.urls));
+		await linkTags(
 			tx,
 			householdId,
 			created.id,
@@ -724,33 +727,29 @@ function applyBackup(tx: Tx, householdId: string, file: BackupFile) {
 
 	for (const batch of chunked(file.requests)) {
 		if (batch.length === 0) continue;
-		tx.insert(requestedMeal)
-			.values(
-				batch.map((r) => ({
-					household_id: householdId,
-					meal_id: mealIds.get(r.meal_id)!,
-					requested_by: null,
-					note: r.note ?? null,
-					requested_at: new Date(r.requested_at)
-				}))
-			)
-			.run();
+		await tx.insert(requestedMeal).values(
+			batch.map((r) => ({
+				household_id: householdId,
+				meal_id: mealIds.get(r.meal_id)!,
+				requested_by: null,
+				note: r.note ?? null,
+				requested_at: new Date(r.requested_at)
+			}))
+		);
 	}
 	for (const batch of chunked(file.planned_items)) {
 		if (batch.length === 0) continue;
-		tx.insert(plannedItem)
-			.values(
-				batch.map((p) => ({
-					household_id: householdId,
-					date: p.date,
-					slot: p.slot,
-					meal_id: mealIds.get(p.meal_id)!,
-					sort_order: p.sort_order,
-					note: p.note ?? null,
-					cook_user_id: null
-				}))
-			)
-			.run();
+		await tx.insert(plannedItem).values(
+			batch.map((p) => ({
+				household_id: householdId,
+				date: p.date,
+				slot: p.slot,
+				meal_id: mealIds.get(p.meal_id)!,
+				sort_order: p.sort_order,
+				note: p.note ?? null,
+				cook_user_id: null
+			}))
+		);
 	}
 	return { created: file.meals.length, updated: 0, skipped: 0 };
 }
@@ -789,27 +788,32 @@ function countRows(rows: MealRowReport[]): Record<RowStatus, number> {
  * Validates a file and either previews it (dryRun) or applies it in one transaction. Nothing is
  * written when the file is refused, has any error, or dryRun is set.
  */
-export function runImport(
+export async function runImport(
 	db: Db,
 	householdId: string,
 	input: string | Uint8Array,
 	{ mode = 'skip', dryRun = true }: { mode?: ImportMode; dryRun?: boolean } = {}
-): ImportReport {
+): Promise<ImportReport> {
 	const report = emptyReport(mode, dryRun);
 	const parsed = parseImport(input);
 	if (!parsed.ok) return { ...report, error: parsed.error };
 	report.kind = parsed.kind;
 	report.errors = parsed.errors;
 
-	return db.transaction((tx) => {
+	return db.transaction(async (tx) => {
+		// One import per household at a time: a concurrent import waits, then plans against the
+		// rows the first one wrote (no duplicate meals from a double submit).
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtext('import'), hashtext(${householdId}))`
+		);
 		if (parsed.kind === 'meals') {
-			const plan = planAgent(tx, householdId, parsed, mode, loadIndex(tx, householdId));
+			const plan = await planAgent(tx, householdId, parsed, mode, await loadIndex(tx, householdId));
 			report.rows = plan.rows;
 			report.counts = countRows(plan.rows);
 			report.newTags = plan.newTags;
 			report.ok = report.errors.length === 0;
 			if (report.ok && !dryRun) {
-				report.result = applyAgent(tx, householdId, parsed, plan);
+				report.result = await applyAgent(tx, householdId, parsed, plan);
 				report.applied = true;
 			}
 			return report;
@@ -827,17 +831,18 @@ export function runImport(
 			};
 		});
 		report.counts = countRows(report.rows);
-		if (householdHasMeals(tx, householdId)) {
+		if (await householdHasMeals(tx, householdId)) {
 			return { ...report, error: e.notEmpty, ok: false };
 		}
 		if (!parsed.file) return report;
 		report.backup = backupCounts(parsed.file);
-		report.newTags = parsed.file.tags
-			.filter((t) => !resolveTag(tx, householdId, t.name))
-			.map((t) => t.name);
+		report.newTags = [];
+		for (const t of parsed.file.tags) {
+			if (!(await resolveTag(tx, householdId, t.name))) report.newTags.push(t.name);
+		}
 		report.ok = true;
 		if (!dryRun) {
-			report.result = applyBackup(tx, householdId, parsed.file);
+			report.result = await applyBackup(tx, householdId, parsed.file);
 			report.applied = true;
 		}
 		return report;

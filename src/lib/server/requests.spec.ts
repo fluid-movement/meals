@@ -1,14 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { mealSchema } from '#lib/meal-schema.ts';
 import { household, plannedItem, requestedMeal, user } from './db/schema';
 import { archiveMeal, createMeal } from './meals';
 import { createPlannedItem, deletePlannedItem } from './plan';
 import { assignRequest, listRequests, removeRequest, requestMeal } from './requests';
-import { createTestDb, type TestDb } from './test/db';
+import { useTestDb } from './test/db';
 import { placeholderAddress } from './username';
 
-let t: TestDb;
+const t = useTestDb();
 let home: string;
 let other: string;
 let anna: string;
@@ -16,65 +16,63 @@ let ben: string;
 
 const TODAY = '2026-12-21';
 
-function addHousehold(name: string): string {
-	return t.db.insert(household).values({ name }).returning().all()[0].id;
+async function addHousehold(name: string): Promise<string> {
+	const [row] = await t.db.insert(household).values({ name }).returning();
+	return row.id;
 }
 
-function addUser(householdId: string, name: string): string {
+async function addUser(householdId: string, name: string): Promise<string> {
 	const id = crypto.randomUUID();
-	t.db
+	await t.db
 		.insert(user)
-		.values({ id, name, username: id, email: placeholderAddress(id), household_id: householdId })
-		.run();
+		.values({ id, name, username: id, email: placeholderAddress(id), household_id: householdId });
 	return id;
 }
 
 const addMeal = (householdId: string, name: string) =>
 	createMeal(t.db, householdId, mealSchema.parse({ name }));
 
-const openRequests = () => t.db.select().from(requestedMeal).all();
+const openRequests = () => t.db.select().from(requestedMeal);
 
-beforeEach(() => {
-	t = createTestDb();
-	home = addHousehold('home');
-	other = addHousehold('other');
-	anna = addUser(home, 'Anna');
-	ben = addUser(home, 'Ben');
+beforeEach(async () => {
+	home = await addHousehold('home');
+	other = await addHousehold('other');
+	anna = await addUser(home, 'Anna');
+	ben = await addUser(home, 'Ben');
 });
-afterEach(() => t.cleanup());
 
 describe('requestMeal', () => {
-	it('keeps the first request when the meal is requested again by either person', () => {
-		const pasta = addMeal(home, 'Pasta');
-		expect(requestMeal(t.db, home, pasta, anna, 'extra Käse')).toBe('created');
-		expect(requestMeal(t.db, home, pasta, ben, 'andere Notiz')).toBe('exists');
-		expect(requestMeal(t.db, home, pasta, anna, 'noch eine')).toBe('exists');
-		const rows = openRequests();
+	it('keeps the first request when the meal is requested again by either person', async () => {
+		const pasta = await addMeal(home, 'Pasta');
+		expect(await requestMeal(t.db, home, pasta, anna, 'extra Käse')).toBe('created');
+		expect(await requestMeal(t.db, home, pasta, ben, 'andere Notiz')).toBe('exists');
+		expect(await requestMeal(t.db, home, pasta, anna, 'noch eine')).toBe('exists');
+		const rows = await openRequests();
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toMatchObject({ requested_by: anna, note: 'extra Käse' });
 	});
 
-	it('rejects archived meals and meals of another household', () => {
-		const archived = addMeal(home, 'Alt');
-		archiveMeal(t.db, home, archived, new Date());
-		const foreign = addMeal(other, 'Fremd');
-		expect(requestMeal(t.db, home, archived, anna)).toBe('invalid_meal');
-		expect(requestMeal(t.db, home, foreign, anna)).toBe('invalid_meal');
-		expect(requestMeal(t.db, home, 'nope', anna)).toBe('invalid_meal');
-		expect(openRequests()).toHaveLength(0);
+	it('rejects archived meals and meals of another household', async () => {
+		const archived = await addMeal(home, 'Alt');
+		await archiveMeal(t.db, home, archived, new Date());
+		const foreign = await addMeal(other, 'Fremd');
+		expect(await requestMeal(t.db, home, archived, anna)).toBe('invalid_meal');
+		expect(await requestMeal(t.db, home, foreign, anna)).toBe('invalid_meal');
+		expect(await requestMeal(t.db, home, 'nope', anna)).toBe('invalid_meal');
+		expect(await openRequests()).toHaveLength(0);
 	});
 });
 
 describe('listRequests', () => {
-	it('shows requester, note and the earliest planned date from today onward', () => {
-		const pasta = addMeal(home, 'Pasta');
-		const soup = addMeal(home, 'Suppe');
-		requestMeal(t.db, home, pasta, anna, 'bitte');
-		requestMeal(t.db, home, soup, ben);
-		createPlannedItem(t.db, home, { date: '2026-12-20', slot: 'dinner', meal_id: pasta });
-		createPlannedItem(t.db, home, { date: '2026-12-25', slot: 'dinner', meal_id: pasta });
-		createPlannedItem(t.db, home, { date: '2026-12-23', slot: 'lunch', meal_id: pasta });
-		const list = listRequests(t.db, home, TODAY);
+	it('shows requester, note and the earliest planned date from today onward', async () => {
+		const pasta = await addMeal(home, 'Pasta');
+		const soup = await addMeal(home, 'Suppe');
+		await requestMeal(t.db, home, pasta, anna, 'bitte');
+		await requestMeal(t.db, home, soup, ben);
+		await createPlannedItem(t.db, home, { date: '2026-12-20', slot: 'dinner', meal_id: pasta });
+		await createPlannedItem(t.db, home, { date: '2026-12-25', slot: 'dinner', meal_id: pasta });
+		await createPlannedItem(t.db, home, { date: '2026-12-23', slot: 'lunch', meal_id: pasta });
+		const list = await listRequests(t.db, home, TODAY);
 		const byName = Object.fromEntries(list.map((r) => [r.meal.name, r]));
 		expect(byName.Pasta).toMatchObject({
 			requested_by_name: 'Anna',
@@ -84,87 +82,105 @@ describe('listRequests', () => {
 		expect(byName.Suppe.planned_date).toBeNull();
 	});
 
-	it('ignores past plans and is scoped to the household', () => {
-		const pasta = addMeal(home, 'Pasta');
-		requestMeal(t.db, home, pasta, anna);
-		createPlannedItem(t.db, home, { date: '2026-12-20', slot: 'dinner', meal_id: pasta });
-		expect(listRequests(t.db, home, TODAY)[0].planned_date).toBeNull();
-		expect(listRequests(t.db, other, TODAY)).toEqual([]);
+	it('ignores past plans and is scoped to the household', async () => {
+		const pasta = await addMeal(home, 'Pasta');
+		await requestMeal(t.db, home, pasta, anna);
+		await createPlannedItem(t.db, home, { date: '2026-12-20', slot: 'dinner', meal_id: pasta });
+		expect((await listRequests(t.db, home, TODAY))[0].planned_date).toBeNull();
+		expect(await listRequests(t.db, other, TODAY)).toEqual([]);
 	});
 });
 
 describe('removeRequest', () => {
-	it('removes only requests of the own household', () => {
-		const pasta = addMeal(home, 'Pasta');
-		requestMeal(t.db, home, pasta, anna);
-		const id = openRequests()[0].id;
-		expect(removeRequest(t.db, other, id)).toBe(false);
-		expect(openRequests()).toHaveLength(1);
-		expect(removeRequest(t.db, home, id)).toBe(true);
-		expect(openRequests()).toHaveLength(0);
+	it('removes only requests of the own household', async () => {
+		const pasta = await addMeal(home, 'Pasta');
+		await requestMeal(t.db, home, pasta, anna);
+		const id = (await openRequests())[0].id;
+		expect(await removeRequest(t.db, other, id)).toBe(false);
+		expect(await openRequests()).toHaveLength(1);
+		expect(await removeRequest(t.db, home, id)).toBe(true);
+		expect(await openRequests()).toHaveLength(0);
 	});
 });
 
 describe('assignRequest', () => {
-	it('creates the planned item and deletes the request', () => {
-		const pasta = addMeal(home, 'Pasta');
-		requestMeal(t.db, home, pasta, anna);
-		const id = openRequests()[0].id;
-		const result = assignRequest(t.db, home, id, { date: TODAY, slot: 'dinner' }, ben);
+	it('creates the planned item and deletes the request', async () => {
+		const pasta = await addMeal(home, 'Pasta');
+		await requestMeal(t.db, home, pasta, anna);
+		const id = (await openRequests())[0].id;
+		const result = await assignRequest(t.db, home, id, { date: TODAY, slot: 'dinner' }, ben);
 		expect(result.ok).toBe(true);
-		expect(openRequests()).toHaveLength(0);
-		expect(t.db.select().from(plannedItem).all()).toMatchObject([
+		expect(await openRequests()).toHaveLength(0);
+		expect(await t.db.select().from(plannedItem)).toMatchObject([
 			{ meal_id: pasta, date: TODAY, slot: 'dinner', cook_user_id: ben }
 		]);
 	});
 
-	it('is atomic: a failing request delete rolls the planned item back', () => {
-		const pasta = addMeal(home, 'Pasta');
-		requestMeal(t.db, home, pasta, anna);
-		const id = openRequests()[0].id;
-		t.db.$client.exec(
-			`create trigger fail_delete before delete on requested_meal
-			 begin select raise(abort, 'boom'); end`
+	it('is atomic: a failing request delete rolls the planned item back', async () => {
+		const pasta = await addMeal(home, 'Pasta');
+		await requestMeal(t.db, home, pasta, anna);
+		const id = (await openRequests())[0].id;
+		await t.db.$client.query(
+			`create function fail_request_delete() returns trigger language plpgsql as $$
+			 begin raise exception 'boom'; end $$`
 		);
-		expect(() => assignRequest(t.db, home, id, { date: TODAY, slot: 'dinner' })).toThrow();
-		expect(openRequests()).toHaveLength(1);
-		expect(t.db.select().from(plannedItem).all()).toHaveLength(0);
+		await t.db.$client.query(
+			`create trigger fail_delete before delete on requested_meal
+			 for each row execute function fail_request_delete()`
+		);
+		try {
+			await expect(
+				assignRequest(t.db, home, id, { date: TODAY, slot: 'dinner' })
+			).rejects.toThrow();
+			expect(await openRequests()).toHaveLength(1);
+			expect(await t.db.select().from(plannedItem)).toHaveLength(0);
+		} finally {
+			await t.db.$client.query('drop trigger fail_delete on requested_meal');
+			await t.db.$client.query('drop function fail_request_delete()');
+		}
 	});
 
-	it('keeps the request when planning fails', () => {
-		const pasta = addMeal(home, 'Pasta');
-		requestMeal(t.db, home, pasta, anna);
-		const id = openRequests()[0].id;
-		expect(assignRequest(t.db, home, id, { date: 'kaputt', slot: 'dinner' })).toEqual({
+	it('keeps the request when planning fails', async () => {
+		const pasta = await addMeal(home, 'Pasta');
+		await requestMeal(t.db, home, pasta, anna);
+		const id = (await openRequests())[0].id;
+		expect(await assignRequest(t.db, home, id, { date: 'kaputt', slot: 'dinner' })).toEqual({
 			ok: false,
 			reason: 'invalid_target'
 		});
-		expect(assignRequest(t.db, home, id, { date: TODAY, slot: 'dinner' }, 'stranger')).toEqual({
+		expect(
+			await assignRequest(t.db, home, id, { date: TODAY, slot: 'dinner' }, 'stranger')
+		).toEqual({
 			ok: false,
 			reason: 'invalid_cook'
 		});
-		expect(openRequests()).toHaveLength(1);
+		expect(await openRequests()).toHaveLength(1);
 	});
 
-	it('does not restore the request when the planned item is deleted later', () => {
-		const pasta = addMeal(home, 'Pasta');
-		requestMeal(t.db, home, pasta, anna);
-		const result = assignRequest(t.db, home, openRequests()[0].id, { date: TODAY, slot: 'dinner' });
+	it('does not restore the request when the planned item is deleted later', async () => {
+		const pasta = await addMeal(home, 'Pasta');
+		await requestMeal(t.db, home, pasta, anna);
+		const result = await assignRequest(t.db, home, (await openRequests())[0].id, {
+			date: TODAY,
+			slot: 'dinner'
+		});
 		if (!result.ok) throw new Error(result.reason);
-		deletePlannedItem(t.db, home, result.id);
-		expect(openRequests()).toHaveLength(0);
+		await deletePlannedItem(t.db, home, result.id);
+		expect(await openRequests()).toHaveLength(0);
 	});
 
-	it('cannot assign a request of another household', () => {
-		const foreign = addMeal(other, 'Fremd');
-		requestMeal(t.db, other, foreign, null);
-		const id = t.db.select().from(requestedMeal).where(eq(requestedMeal.meal_id, foreign)).get()!
-			.id;
-		expect(assignRequest(t.db, home, id, { date: TODAY, slot: 'dinner' })).toEqual({
+	it('cannot assign a request of another household', async () => {
+		const foreign = await addMeal(other, 'Fremd');
+		await requestMeal(t.db, other, foreign, null);
+		const [{ id }] = await t.db
+			.select()
+			.from(requestedMeal)
+			.where(eq(requestedMeal.meal_id, foreign));
+		expect(await assignRequest(t.db, home, id, { date: TODAY, slot: 'dinner' })).toEqual({
 			ok: false,
 			reason: 'request_not_found'
 		});
-		expect(openRequests()).toHaveLength(1);
-		expect(t.db.select().from(plannedItem).all()).toHaveLength(0);
+		expect(await openRequests()).toHaveLength(1);
+		expect(await t.db.select().from(plannedItem)).toHaveLength(0);
 	});
 });

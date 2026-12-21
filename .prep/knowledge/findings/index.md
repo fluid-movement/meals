@@ -72,3 +72,7 @@
 * [VERIFIED SAFE](/findings/01MACG6P1DSCKV5EK0SJ7EPBBB.md) - - No module-level request state on the server: `let db`/`auth` in src/lib/server/app.ts are singletons, and `device = $state(...)` in src/lib/client-today.svelte.ts is never written on the server (only `onMount` calls `refreshDeviceToday`).
 * [Static checks](/findings/01MACG6P1DWKHD4RGQTFCPQ56P.md) - - `pnpm check`: 0 errors, 0 warnings (2204 files), including `tsc -p src/service-worker`.
 * [How to tell dev-only HMR quirks from real bugs](/findings/01MACG6P1E061HWEGJENTNBARY.md) - 1.
+* [The knowledge base still holds SQLite-era decisions that this change supersedes](/findings/01MACXFD3QNFSS0RP9J5YSWXYM.md) - I did not edit `.prep` (the brief forbids it), so the knowledge updates are left to you.
+* [Drizzle wraps Postgres errors](/findings/01MACXFD3RRRDQG1NX5EXXZJS8.md) - How I know: the converted meals spec.
+* [TRUNCATE does not remove triggers or functions a spec creates](/findings/01MACXFD3TZCQT653TPNMJ2ZE4.md) - How I know: the converted meals and requests specs.
+* [Without statistics, the Postgres planner picks badly on bulk-loaded test tables](/findings/01MACXFD3V7XPX58KQEQ4XPQD6.md) - How I know: EXPLAIN ANALYZE on a scratch db (see the perf spec decision).

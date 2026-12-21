@@ -1,14 +1,32 @@
 export type StartupEnv = {
+	DATABASE_URL?: string;
 	BETTER_AUTH_SECRET?: string;
 	ORIGIN?: string;
-	DATA_DIR?: string;
 };
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 
+/** The DATABASE_URL problem, if any (checked in dev too: the app cannot run without it). */
+export function databaseUrlProblem(value: string | undefined): string | undefined {
+	if (!value) return 'DATABASE_URL must be set to a postgres:// connection URL.';
+	let url: URL;
+	try {
+		url = new URL(value);
+	} catch {
+		return 'DATABASE_URL must be a postgres:// connection URL.';
+	}
+	if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') {
+		return `DATABASE_URL must use the postgres:// scheme (got ${url.protocol}//).`;
+	}
+	return undefined;
+}
+
 /** Returns the list of problems with the production environment (empty when valid). */
 export function productionEnvProblems(env: StartupEnv): string[] {
 	const problems: string[] = [];
+
+	const database = databaseUrlProblem(env.DATABASE_URL);
+	if (database) problems.push(database);
 
 	if (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32) {
 		problems.push('BETTER_AUTH_SECRET must be at least 32 characters long.');
@@ -28,17 +46,22 @@ export function productionEnvProblems(env: StartupEnv): string[] {
 		problems.push(`ORIGIN must be an http(s) URL (got ${env.ORIGIN}).`);
 	}
 
-	if (!env.DATA_DIR) {
-		problems.push('DATA_DIR must be set to the persistent data directory (e.g. /data).');
-	}
-
 	return problems;
+}
+
+function assertNoProblems(problems: string[]): void {
+	if (problems.length > 0) {
+		throw new Error(`Invalid environment:\n- ${problems.join('\n- ')}`);
+	}
 }
 
 /** Throws one error listing every problem, so startup fails fast with a clear message. */
 export function assertProductionEnv(env: StartupEnv): void {
-	const problems = productionEnvProblems(env);
-	if (problems.length > 0) {
-		throw new Error(`Invalid environment:\n- ${problems.join('\n- ')}`);
-	}
+	assertNoProblems(productionEnvProblems(env));
+}
+
+/** Dev only needs a database. */
+export function assertDevEnv(env: StartupEnv): void {
+	const database = databaseUrlProblem(env.DATABASE_URL);
+	assertNoProblems(database ? [database] : []);
 }
