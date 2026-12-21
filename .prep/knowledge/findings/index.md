@@ -41,3 +41,6 @@
 * [Checks run](/findings/01MACCG6A2DGKRPF45W904MY0B.md) - `pnpm exec vitest run` on the two new spec files: 11 tests pass.
 * [Checks run](/findings/01MACCMPFPBT63XY1RS7NPX3E6.md) - `vitest --project server src/lib/import-export` passed (7 tests).
 * [npx fails inside the repo](/findings/01MACCMPFPHC82G5NFX6G2Q2A3.md) - `npx` run from the repo root errors with EBADDEVENGINES because devEngines requires pnpm.
+* [Turning off rolling updates on Coolify depends on the version](/findings/01MACD1A4M2BP3K1BBWGP6MKPJ.md) - Coolify has no plain "rolling updates" toggle.
+* [Coolify's own healthcheck would fail on this image without the Dockerfile HEALTHCHECK](/findings/01MACD1A4M48KX1Z9VZEWKZNFP.md) - The runtime image is bookworm-slim, which has no curl or wget.
+* [The AWS SDK sends a Buffer body as a plain PUT that S3-compatible servers accept](/findings/01MACD1A4NF4YNG3AW5Y8KC4RX.md) - With the fake S3 server, the received body gunzipped directly into a valid DB, with no aws-chunked framing.

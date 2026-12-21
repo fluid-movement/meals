@@ -6,5 +6,5 @@ okf_version: "0.2"
 
 ## Directories
 
-* [decisions](/decisions/index.md) - 152 entries
-* [findings](/findings/index.md) - 39 entries
+* [decisions](/decisions/index.md) - 160 entries
+* [findings](/findings/index.md) - 42 entries

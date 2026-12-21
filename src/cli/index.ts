@@ -12,16 +12,24 @@ import {
 	resetPassword
 } from './commands';
 import { openExistingDb } from './open-db';
+import { runBackup, s3FromEnv } from './backup';
+import { runRestore } from './restore';
 
-const USAGE = `Usage: cli user <command>
+const USAGE = `Usage: cli user <command> | cli backup | cli restore <backup file> --confirm
 
+  backup                               VACUUM INTO + gzip to DATA_DIR/backups, upload to S3,
+                                       prune local copies older than 7 days, call BACKUP_PING_URL
+  restore <file> --confirm             replace DATA_DIR/app.db with a backup (.db.gz or .db);
+                                       only while the app is stopped
   user create <email> [--name <name>] [--household <name|id>] [--password-stdin]
   user list
   user reset-password <email> [--password-stdin]
   user delete <email> --confirm
   user link <email> --household <id>
 
-Environment: DATA_DIR (default ./data), BETTER_AUTH_SECRET (required).
+Environment: DATA_DIR (default ./data); BETTER_AUTH_SECRET (user commands);
+S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, optional S3_SSE
+and BACKUP_PING_URL (backup).
 The CLI never runs migrations and never creates the database.`;
 
 function readLine(prompt: string, muted: boolean): Promise<string> {
@@ -74,6 +82,30 @@ async function main(argv: string[]) {
 		}
 	});
 	const [group, command, email] = positionals;
+	const dataDir = process.env.DATA_DIR || './data';
+	if (!values.help && group === 'backup') {
+		const { s3, bucket, sse } = s3FromEnv(process.env);
+		try {
+			const result = await runBackup({
+				dataDir,
+				s3,
+				bucket,
+				sse,
+				pingUrl: process.env.BACKUP_PING_URL || undefined,
+				now: new Date()
+			});
+			console.log(`Backup ${result.file} uploaded to s3://${bucket}/${result.key}.`);
+			if (result.pruned.length > 0) console.log(`Pruned ${result.pruned.join(', ')}.`);
+		} finally {
+			s3.destroy();
+		}
+		return 0;
+	}
+	if (!values.help && group === 'restore' && command) {
+		const target = runRestore({ dataDir, backupFile: command, confirm: values.confirm });
+		console.log(`Restored ${command} to ${target}. Start the app and check /healthz.`);
+		return 0;
+	}
 	if (values.help || group !== 'user' || !command) {
 		console.log(USAGE);
 		return values.help ? 0 : 1;
@@ -81,7 +113,7 @@ async function main(argv: string[]) {
 
 	const secret = process.env.BETTER_AUTH_SECRET;
 	if (!secret) throw new CliError('BETTER_AUTH_SECRET is not set.');
-	const db = openExistingDb(process.env.DATA_DIR || './data');
+	const db = openExistingDb(dataDir);
 	try {
 		const auth = createAuth(db, { secret, baseURL: process.env.ORIGIN || 'http://localhost' });
 		const ctx = { db, auth };

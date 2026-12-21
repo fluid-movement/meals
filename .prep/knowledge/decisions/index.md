@@ -154,3 +154,11 @@
 * [Schema copy via the existing generator](/decisions/01MACCMPFNFNVV0EHH1CFZEEMG.md) - `pnpm schema:generate` now writes both `static/meal-inspo.schema.json` and `skills/meal-import/schema.json` (prettier runs on both), so no separate sync script is needed.
 * [Test lives under src](/decisions/01MACCMPFNSG1DMPW75E2VD1ZZ.md) - The vitest `server` project only includes `src/**`, so the spec is in `src/lib/import-export/` and reads `skills/meal-import/examples/*.json`.
 * [ajv command](/decisions/01MACCMPFPQTY7YZJNG2XG8196.md) - The skill validates with `npx --yes -p ajv-cli@5 -p ajv-formats@2 ajv validate --spec=draft2020 -c ajv-formats --strict=false`.
+* [Backup copies with VACUUM INTO and checks integrity before upload](/decisions/01MACD1A4FFHGT8K2EJ4MJGNJ5.md) - This is the same mechanism the existing pre-migrate snapshot uses.
+* [Timestamp and S3 key format](/decisions/01MACD1A4G4YTTZJDPG5ZFRPBZ.md) - Local file: `DATA_DIR/backups/app-YYYYMMDDTHHMMSSZ.db.gz` (UTC, sortable).
+* [A failing ping counts as a failure](/decisions/01MACD1A4H8JZ89T85A25D3JQM.md) - The requirement says to exit non-zero on any failure.
+* [Local pruning goes by the timestamp in the file name, not by mtime](/decisions/01MACD1A4HGQHER6MJBBR401PB.md) - This keeps pruning deterministic when `now` is injected, so the test can cover it.
+* [S3 client uses forcePathStyle and is built only from env](/decisions/01MACD1A4J6BVBXTXJ1E72PGAX.md) - Path-style requests work with every S3-compatible provider (MinIO, Garage, R2, Hetzner).
+* [backup and restore are dispatched before the BETTER_AUTH_SECRET check](/decisions/01MACD1A4JJ1P7VHA8NWB67GN1.md) - Neither command needs auth.
+* [Restore writes a temp file next to app.db and renames it into place](/decisions/01MACD1A4K0VKGXVSV6TXPJ2E9.md) - The temp file sits in the same directory, so the rename is atomic.
+* [Dockerfile HEALTHCHECK runs on node](/decisions/01MACD1A4KQ7BACVCVRA2C5794.md) - `node:24-bookworm-slim` has neither curl nor wget, and Coolify's generated healthcheck depends on one of them.

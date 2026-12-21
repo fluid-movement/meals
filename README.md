@@ -55,6 +55,11 @@ You can preview the production build with `npm run preview`.
 
 > To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
 
+## Deployment and backups
+
+See [docs/deploy.md](docs/deploy.md) for the Coolify checklist, the nightly `cli backup` to S3 and
+the restore runbook. `docker compose up --build` runs the production image locally.
+
 ## Managing users
 
 Users and the household are managed only through the CLI; there is no in-app path. The bundle is

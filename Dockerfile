@@ -46,5 +46,9 @@ RUN printf '#!/bin/sh\nexec node /app/dist/cli.js "$@"\n' > /usr/local/bin/cli &
 # A named volume mounted at /data inherits this ownership on first use (no VOLUME directive).
 RUN mkdir -p /data && chown node:node /data
 EXPOSE 3000
+# The slim image has no curl/wget, so the healthcheck uses node. Coolify uses a Dockerfile
+# HEALTHCHECK when one is present.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+	CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 USER node
 CMD ["node", "build"]
