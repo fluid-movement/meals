@@ -39,3 +39,5 @@
 * [Both planner loaders changed](/findings/01MACCA8RX4AW5T8100M2Y3PW0.md) - The planner loader changes touch both `/plan` and `/plan/[date]`, since the strip appears in the slot picker on both pages.
 * [375px check was on the empty state only](/findings/01MACCG6A26PKKSE4RYABBB6QJ.md) - I ran a temporary Playwright spec (since deleted) against the built app with the seeded e2e DB.
 * [Checks run](/findings/01MACCG6A2DGKRPF45W904MY0B.md) - `pnpm exec vitest run` on the two new spec files: 11 tests pass.
+* [Checks run](/findings/01MACCMPFPBT63XY1RS7NPX3E6.md) - `vitest --project server src/lib/import-export` passed (7 tests).
+* [npx fails inside the repo](/findings/01MACCMPFPHC82G5NFX6G2Q2A3.md) - `npx` run from the repo root errors with EBADDEVENGINES because devEngines requires pnpm.

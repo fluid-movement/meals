@@ -26,7 +26,7 @@
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
 		"auth:schema": "auth generate --config src/lib/server/auth.cli.ts --output src/lib/server/db/auth.schema.ts --yes && node scripts/patch-auth-schema.js && prettier --write src/lib/server/db/auth.schema.ts",
-		"schema:generate": "tsx scripts/generate-import-schema.ts && prettier --write static/meal-inspo.schema.json"
+		"schema:generate": "tsx scripts/generate-import-schema.ts && prettier --write static/meal-inspo.schema.json skills/meal-import/schema.json"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

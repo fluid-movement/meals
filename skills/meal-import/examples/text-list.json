@@ -1,0 +1,18 @@
+{
+	"format": "meal-inspo",
+	"version": 1,
+	"meals": [
+		{
+			"name": "Spaghetti Carbonara",
+			"effort": 1,
+			"cook_minutes": 20,
+			"tags": ["Nudeln", { "name": "Italienisch", "category": "Küche" }]
+		},
+		{
+			"name": "Linsensuppe",
+			"effort": 1,
+			"notes": "Mit Würstchen",
+			"tags": ["Suppe"]
+		}
+	]
+}

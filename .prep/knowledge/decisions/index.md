@@ -151,3 +151,6 @@
 * [Charts are plain CSS bars](/decisions/01MACCG6A0NTESXX10RWCWM4G2.md) - Horizontal bars use the existing `--chart-*` theme colours, with long labels truncated.
 * [Wiederentdecken strip posts to the stats page](/decisions/01MACCG6A1STJGXB68TDFS7Y8Q.md) - The page reuses `RediscoverStrip` with `loadSuggestions(...).scored.slice(0, 4)`.
 * [Library counts and forgotten favourites skip archived meals](/decisions/01MACCG6A2SKDR0965AX9322B7.md) - Archived meals count in most-eaten, tag breakdown and variety, but not in forgotten favourites or library counts.
+* [Schema copy via the existing generator](/decisions/01MACCMPFNFNVV0EHH1CFZEEMG.md) - `pnpm schema:generate` now writes both `static/meal-inspo.schema.json` and `skills/meal-import/schema.json` (prettier runs on both), so no separate sync script is needed.
+* [Test lives under src](/decisions/01MACCMPFNSG1DMPW75E2VD1ZZ.md) - The vitest `server` project only includes `src/**`, so the spec is in `src/lib/import-export/` and reads `skills/meal-import/examples/*.json`.
+* [ajv command](/decisions/01MACCMPFPQTY7YZJNG2XG8196.md) - The skill validates with `npx --yes -p ajv-cli@5 -p ajv-formats@2 ajv validate --spec=draft2020 -c ajv-formats --strict=false`.

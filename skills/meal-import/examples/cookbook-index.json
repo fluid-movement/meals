@@ -1,0 +1,26 @@
+{
+	"format": "meal-inspo",
+	"version": 1,
+	"meals": [
+		{
+			"name": "Käsespätzle",
+			"book_title": "Schwäbische Hausmannskost",
+			"book_page": "58",
+			"effort": 2,
+			"prep_minutes": 20,
+			"cook_minutes": 25,
+			"servings": 4,
+			"tags": ["Vegetarisch", { "name": "Deutsch", "category": "Küche" }],
+			"external_id": "schwaebisch-58"
+		},
+		{
+			"name": "Rinderrouladen",
+			"book_title": "Schwäbische Hausmannskost",
+			"book_page": "112",
+			"effort": 3,
+			"cook_minutes": 120,
+			"tags": ["Fleisch", { "name": "Deutsch", "category": "Küche" }],
+			"external_id": "schwaebisch-112"
+		}
+	]
+}

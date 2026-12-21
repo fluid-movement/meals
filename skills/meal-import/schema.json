@@ -1,0 +1,343 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"oneOf": [
+		{
+			"type": "object",
+			"properties": {
+				"format": {
+					"type": "string",
+					"const": "meal-inspo"
+				},
+				"version": {
+					"type": "number",
+					"const": 1
+				},
+				"kind": {
+					"type": "string",
+					"const": "backup"
+				},
+				"exported_at": {
+					"type": "string",
+					"format": "date-time",
+					"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+				},
+				"categories": {
+					"default": [],
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string",
+								"minLength": 1
+							},
+							"name": {
+								"type": "string",
+								"minLength": 1
+							}
+						},
+						"required": ["id", "name"]
+					}
+				},
+				"tags": {
+					"default": [],
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string",
+								"minLength": 1
+							},
+							"name": {
+								"type": "string",
+								"minLength": 1
+							},
+							"category_id": {
+								"anyOf": [
+									{
+										"type": "string",
+										"minLength": 1
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"aliases": {
+								"default": [],
+								"type": "array",
+								"items": {
+									"type": "string",
+									"minLength": 1
+								}
+							}
+						},
+						"required": ["id", "name"]
+					}
+				},
+				"meals": {
+					"maxItems": 2000,
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string",
+								"minLength": 1
+							},
+							"urls": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"format": "uri"
+								}
+							},
+							"book_title": {
+								"type": "string"
+							},
+							"book_page": {
+								"type": "string"
+							},
+							"notes": {
+								"type": "string"
+							},
+							"effort": {
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 3
+							},
+							"prep_minutes": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"cook_minutes": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"servings": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"image": {
+								"type": "string",
+								"format": "uri"
+							},
+							"external_id": {
+								"description": "Stable id from the source; the first dedupe key on import.",
+								"type": "string",
+								"minLength": 1
+							},
+							"id": {
+								"type": "string",
+								"minLength": 1
+							},
+							"tag_ids": {
+								"default": [],
+								"type": "array",
+								"items": {
+									"type": "string",
+									"minLength": 1
+								}
+							},
+							"liked": {
+								"default": false,
+								"type": "boolean"
+							},
+							"archived_at": {
+								"anyOf": [
+									{
+										"type": "string",
+										"format": "date-time",
+										"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"created_at": {
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+							}
+						},
+						"required": ["name", "id"]
+					}
+				},
+				"requests": {
+					"default": [],
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"meal_id": {
+								"type": "string",
+								"minLength": 1
+							},
+							"note": {
+								"type": ["string", "null"]
+							},
+							"requested_at": {
+								"type": "string",
+								"format": "date-time",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+							}
+						},
+						"required": ["meal_id", "requested_at"]
+					}
+				},
+				"planned_items": {
+					"default": [],
+					"maxItems": 20000,
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"date": {
+								"type": "string",
+								"format": "date",
+								"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+							},
+							"slot": {
+								"type": "string",
+								"enum": ["breakfast", "lunch", "dinner", "snack"]
+							},
+							"meal_id": {
+								"type": "string",
+								"minLength": 1
+							},
+							"sort_order": {
+								"default": 0,
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"note": {
+								"type": ["string", "null"]
+							}
+						},
+						"required": ["date", "slot", "meal_id"]
+					}
+				}
+			},
+			"required": ["format", "version", "kind", "meals"]
+		},
+		{
+			"type": "object",
+			"properties": {
+				"format": {
+					"type": "string",
+					"const": "meal-inspo"
+				},
+				"version": {
+					"type": "number",
+					"const": 1
+				},
+				"kind": {
+					"type": "string",
+					"const": "meals"
+				},
+				"meals": {
+					"maxItems": 2000,
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": "string",
+								"minLength": 1
+							},
+							"urls": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"format": "uri"
+								}
+							},
+							"book_title": {
+								"type": "string"
+							},
+							"book_page": {
+								"type": "string"
+							},
+							"notes": {
+								"type": "string"
+							},
+							"effort": {
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 3
+							},
+							"prep_minutes": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"cook_minutes": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"servings": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"image": {
+								"type": "string",
+								"format": "uri"
+							},
+							"external_id": {
+								"description": "Stable id from the source; the first dedupe key on import.",
+								"type": "string",
+								"minLength": 1
+							},
+							"tags": {
+								"default": [],
+								"type": "array",
+								"items": {
+									"anyOf": [
+										{
+											"type": "string",
+											"minLength": 1
+										},
+										{
+											"type": "object",
+											"properties": {
+												"name": {
+													"type": "string",
+													"minLength": 1
+												},
+												"category": {
+													"anyOf": [
+														{
+															"type": "string",
+															"minLength": 1
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": ["name"],
+											"description": "A tag with an optional category; both are matched by name (aliases included)."
+										}
+									]
+								}
+							}
+						},
+						"required": ["name"]
+					}
+				}
+			},
+			"required": ["format", "version", "meals"]
+		}
+	],
+	"title": "meal-inspo import/export file",
+	"description": "Version 1. kind \"meals\" (or no kind): meals for agents and hand editing. kind \"backup\": full household backup with file-local ids."
+}

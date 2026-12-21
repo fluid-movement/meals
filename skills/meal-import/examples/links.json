@@ -1,0 +1,20 @@
+{
+	"format": "meal-inspo",
+	"version": 1,
+	"meals": [
+		{
+			"name": "Shakshuka",
+			"urls": ["https://example.com/rezepte/shakshuka"],
+			"image": "https://example.com/bilder/shakshuka.jpg",
+			"effort": 1,
+			"cook_minutes": 25,
+			"servings": 2,
+			"tags": ["Vegetarisch", "Schnell", { "name": "Orientalisch", "category": "Küche" }]
+		},
+		{
+			"name": "Ofengemüse mit Feta",
+			"urls": ["https://example.com/ofengemuese"],
+			"tags": ["Vegetarisch", "Ofen"]
+		}
+	]
+}
