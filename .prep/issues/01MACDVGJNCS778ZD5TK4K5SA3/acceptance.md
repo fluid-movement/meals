@@ -1,3 +1,3 @@
-- [ ] pnpm cli user list works locally with BETTER_AUTH_SECRET only in .env (verified by a real run against a temp DATA_DIR)
-- [ ] A variable already set in the process environment wins over .env, and .env is excluded from the Docker image (.dockerignore) so deployed behaviour is unchanged
-- [ ] README and the CLI error message say where the secret comes from; pnpm check, lint and test:unit --run pass
+- [x] pnpm cli user list works locally with BETTER_AUTH_SECRET only in .env (verified by a real run against a temp DATA_DIR)
+- [x] A variable already set in the process environment wins over .env, and .env is excluded from the Docker image (.dockerignore) so deployed behaviour is unchanged
+- [x] README and the CLI error message say where the secret comes from; pnpm check, lint and test:unit --run pass
