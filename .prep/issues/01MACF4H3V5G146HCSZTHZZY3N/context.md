@@ -1,0 +1,1 @@
+Read-only audit; see requirement. Key places: src/routes, src/lib/components (ui = shadcn), src/lib/i18n/de.ts, src/routes/layout.css, src/service-worker*, src/lib/sw/offline.ts, src/hooks.server.ts, .agents/skills/shadcn-svelte.

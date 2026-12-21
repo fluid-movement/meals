@@ -1,0 +1,1 @@
+src/lib/i18n/de.ts, src/routes/**, src/lib/components/**, static/manifest.webmanifest, src/app.html, offline fallback page in the service worker, skills/meal-import examples, e2e/ and *.spec.ts expectations, AGENTS.md Design section. Find emojis with a regex over \p{Extended_Pictographic} plus U+FE0F and U+200D.

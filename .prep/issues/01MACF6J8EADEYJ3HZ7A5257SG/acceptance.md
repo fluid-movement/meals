@@ -1,0 +1,4 @@
+- [ ] No emoji codepoints remain in user-visible UI strings, manifest, page titles or fallback pages; spacing and separators look right where they were removed (checked at 375px on /plan, /meals, the dashboard and /surprise)
+- [ ] User-entered data (meal names, notes, tags, imports) is not modified or stripped
+- [ ] A guard test scanning src for emoji codepoints (excluding specs and fixtures) exists and passes; affected tests/e2e are updated
+- [ ] AGENTS.md Design section no longer recommends emojis; pnpm check, lint and test:unit --run pass

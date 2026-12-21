@@ -1,0 +1,1 @@
+- 2026-12-21T14:12:38Z claude-code: orchestrate: research sonnet, no check, parallel read-only audit

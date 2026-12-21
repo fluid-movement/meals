@@ -1,0 +1,1 @@
+- [ ] A written report with file:line findings ranked by severity, reproductions where possible, and a prioritized list of suggested follow-up issues; no code changed
