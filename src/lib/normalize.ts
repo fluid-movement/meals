@@ -1,0 +1,75 @@
+// Pure normalizers shared by meals, tags and import. Used for duplicate detection and lookup,
+// never for display.
+
+const GERMAN_FOLDING: Record<string, string> = { ä: 'a', ö: 'o', ü: 'u', ß: 'ss' };
+
+/**
+ * Lowercase, trim, collapse whitespace, fold German umlauts (ä->a, ö->o, ü->u, ß->ss), then
+ * strip any remaining diacritics ("Crème Brûlée" -> "creme brulee").
+ */
+export function normalizeName(value: string): string {
+	return value
+		.toLowerCase()
+		.trim()
+		.replace(/\s+/g, ' ')
+		.replace(/[äöüß]/g, (ch) => GERMAN_FOLDING[ch])
+		.normalize('NFD')
+		.replace(/\p{M}/gu, '')
+		.normalize('NFC');
+}
+
+/** Query parameters that only track the visitor and never change the page. */
+const TRACKING_PARAMS = new Set([
+	'fbclid',
+	'gclid',
+	'gclsrc',
+	'dclid',
+	'gbraid',
+	'wbraid',
+	'msclkid',
+	'yclid',
+	'twclid',
+	'ttclid',
+	'li_fat_id',
+	'igshid',
+	'mc_cid',
+	'mc_eid',
+	'mkt_tok',
+	'_ga',
+	'_gl',
+	'_hsenc',
+	'_hsmi',
+	'vero_id',
+	'oly_anon_id',
+	'oly_enc_id',
+	'wickedid',
+	'rb_clickid',
+	's_cid'
+]);
+
+function isTrackingParam(key: string): boolean {
+	const lower = key.toLowerCase();
+	return lower.startsWith('utm_') || TRACKING_PARAMS.has(lower);
+}
+
+/**
+ * Canonical form of a URL for duplicate detection: lowercase host without "www.", tracking
+ * parameters (utm_* and click ids) removed, no trailing slash. Unparseable input is returned
+ * trimmed, unchanged otherwise.
+ */
+export function normalizeUrl(value: string): string {
+	const trimmed = value.trim();
+	let url: URL;
+	try {
+		url = new URL(trimmed);
+	} catch {
+		return trimmed;
+	}
+	const host = url.host.toLowerCase().replace(/^www\./, '');
+	for (const key of [...url.searchParams.keys()]) {
+		if (isTrackingParam(key)) url.searchParams.delete(key);
+	}
+	const path = url.pathname.replace(/\/+$/, '');
+	const search = url.searchParams.size > 0 ? `?${url.searchParams.toString()}` : '';
+	return `${url.protocol}//${host}${path}${search}${url.hash}`;
+}

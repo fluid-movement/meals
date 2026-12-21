@@ -15,3 +15,6 @@
 * [shadcn `input.svelte` fails this repo's eslint as generated](/findings/01MAC3RK0RCD4FVCMYXR1N65GK.md) - It assigns `value = $bindable()` from an `any`-typed prop.
 * [The smoke e2e test changed meaning](/findings/01MAC3RK0RMWRPCR6X9NTX71QV.md) - `home page loads` would now land on `/login`.
 * [The `sveltekitCookies` plugin ignores handler calls](/findings/01MAC3RK0RXJ25YA1XMHQYR8GP.md) - It returns early when `ctx._flag === 'router'` (`better-auth/dist/integrations/svelte-kit.mjs`).
+* [`shadcn-svelte add` is interactive when a dependency already exists](/findings/01MAC48VKZ4FTNGZK5X0455DY6.md) - - `add dialog` wants to overwrite `button`.
+* [SvelteKit `?/action` replaces the page query](/findings/01MAC48VM01ZYM59SFNX3VD7HT.md) - - An action URL of `?/restore` on `/meals?archived=1` posts to `/meals?/restore`, and the page that renders afterwards has lost `archived=1`.
+* [eslint `svelte/no-navigation-without-resolve` ignores `<!-- eslint-disable-next-line -->` on multi-line `<a>`](/findings/01MAC48VM045AM89078X481JJY.md) - - An `eslint-disable` / `eslint-enable` block comment pair around the external recipe link works.

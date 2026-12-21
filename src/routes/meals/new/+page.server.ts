@@ -1,0 +1,40 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { getDb } from '#lib/server/app.ts';
+import { householdIdOf } from '#lib/server/household.ts';
+import { emptyMealForm, readMealForm, validateMealForm } from '#lib/server/meal-form.ts';
+import { createMeal, findByNormalizedName } from '#lib/server/meals.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+// ?url= and ?name= prefill the form (share target, planner quick-create).
+export const load: PageServerLoad = ({ url }) => {
+	return {
+		values: emptyMealForm({
+			name: url.searchParams.get('name'),
+			url: url.searchParams.get('url')
+		})
+	};
+};
+
+export const actions: Actions = {
+	default: async ({ locals, request }) => {
+		const householdId = householdIdOf(locals);
+		const form = await request.formData();
+		const values = readMealForm(form);
+		const result = validateMealForm(values);
+		if (!result.ok) return fail(400, { values, errors: result.errors, duplicates: [] });
+
+		const db = getDb();
+		// Duplicates are allowed, but only after the warning was shown ("trotzdem speichern").
+		if (form.get('force') !== '1') {
+			const duplicates = findByNormalizedName(db, householdId, result.data.name).map((m) => ({
+				id: m.id,
+				name: m.name,
+				archived: m.archived_at !== null
+			}));
+			if (duplicates.length > 0) return fail(409, { values, errors: {}, duplicates });
+		}
+
+		const id = createMeal(db, householdId, result.data);
+		redirect(303, `/meals/${id}`);
+	}
+};

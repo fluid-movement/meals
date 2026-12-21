@@ -1,0 +1,23 @@
+import { fail } from '@sveltejs/kit';
+import { getDb } from '#lib/server/app.ts';
+import { householdIdOf } from '#lib/server/household.ts';
+import { listMeals, restoreMeal } from '#lib/server/meals.ts';
+import { de } from '#lib/i18n/de.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load: PageServerLoad = ({ locals, url }) => {
+	const archived = url.searchParams.get('archived') === '1';
+	const query = (url.searchParams.get('q') ?? '').trim();
+	const meals = listMeals(getDb(), householdIdOf(locals), { archived, query });
+	return { meals, archived, query };
+};
+
+export const actions: Actions = {
+	restore: async ({ locals, request }) => {
+		const id = (await request.formData()).get('id');
+		if (typeof id !== 'string' || !restoreMeal(getDb(), householdIdOf(locals), id)) {
+			return fail(404, { error: de.meals.notFound });
+		}
+		return { restored: id };
+	}
+};
