@@ -32,3 +32,9 @@
 * [The `user.household_id` foreign key is added by a post-generate patch](/decisions/01MAC30MQGMC58CBZH9YX96836.md) - Better Auth's generator fails with "Model household not found in schema" if `references` names a table it does not own.
 * [Playwright: webServer runs the built app; global setup only ensures the schema](/decisions/01MAC30MQGQDPXWM9VVK5GDE04.md) - - The webServer command is `pnpm run build && node build` with `PORT=4173` and `ORIGIN=http://localhost:4173`.
 * [Node 24 is pinned via `devEngines.runtime` and the Docker base image](/decisions/01MAC30MQGT740A67MJYFF6649.md) - `package.json` has no `engines`, but it does have `devEngines.runtime` (^26.15.1, onFail download).
+* [Logout is a hidden form submitted from the menu item](/decisions/01MAC391AF23GMAJRDS7FTGVG8.md) - The dropdown item calls `requestSubmit()` on a hidden `<form method="POST" action="/logout">`.
+* [Theme](/decisions/01MAC391AF9AHR6HPX8TEEYDMN.md) - Warm cream background, tomato primary, mint secondary, sunny-yellow accent, purple-tinted dark mode that keeps the same hues.
+* [Timezone resolution lives in src/lib/server/timezone.ts](/decisions/01MAC391AFJHQ6T6FSNW2KF8Z5.md) - Valid tz cookie → else valid `APP_TIMEZONE` → else UTC.
+* [Nav routes are plain hrefs with an eslint disable](/decisions/01MAC391AFNPR27YXYJCXHCW8Q.md) - Nav targets (/plan, /meals, /search, /wishes, /stats, /surprise, /tags, /data) mostly do not exist yet, so typed `resolve()` would fail `pnpm check`.
+* [Dark mode via mode-watcher](/decisions/01MAC391AG0MJY070WRZX3A0XA.md) - `ModeWatcher` is mounted in the root layout.
+* [Date cookie format](/decisions/01MAC391AGE0ZWTG9FM7DMCNYS.md) - Cookie `tz` (URI-encoded zone), `path=/; max-age=31536000; SameSite=Lax`, not httpOnly, written in `onMount` only when it differs from the current value.

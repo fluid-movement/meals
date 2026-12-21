@@ -7,6 +7,8 @@ declare global {
 		interface Locals {
 			user?: User;
 			session?: Session;
+			/** Today's date (YYYY-MM-DD) in the client's time zone, set in hooks.server.ts. */
+			today: string;
 		}
 
 		// interface Error {}

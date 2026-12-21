@@ -38,6 +38,11 @@ export default defineConfig(
 		}
 	},
 	{
+		// Generated shadcn-svelte components render hrefs handed in by the app.
+		files: ['src/lib/components/ui/**'],
+		rules: { 'svelte/no-navigation-without-resolve': 'off' }
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}
