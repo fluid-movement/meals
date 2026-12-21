@@ -1,7 +1,7 @@
-- [ ] Several meals can be assigned to one slot and are listed in order; reorder, move, duplicate-to-day, remove, note and optional who-cooks work on a planned item
-- [ ] Only library meals can be planned; the picker searches non-archived meals and quick-creates a meal from the typed name and plans it in one step
-- [ ] meal_id and cook_user_id from another household are rejected (tested); cook may be left unset
-- [ ] Phone week view shows only slots with items plus an add button; breakfast/snack appear when used or toggled; desktop shows a 7-column grid
-- [ ] Week navigation and a today view work on mobile and desktop; today is highlighted from the client's date (tz cookie) using the shared date module
-- [ ] plan.ts and assign-sheet.svelte exist as shared pieces for requests, search and suggestions
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
+- [x] Several meals can be assigned to one slot and are listed in order; reorder, move, duplicate-to-day, remove, note and optional who-cooks work on a planned item
+- [x] Only library meals can be planned; the picker searches non-archived meals and quick-creates a meal from the typed name and plans it in one step
+- [x] meal_id and cook_user_id from another household are rejected (tested); cook may be left unset
+- [x] Phone week view shows only slots with items plus an add button; breakfast/snack appear when used or toggled; desktop shows a 7-column grid
+- [x] Week navigation and a today view work on mobile and desktop; today is highlighted from the client's date (tz cookie) using the shared date module
+- [x] plan.ts and assign-sheet.svelte exist as shared pieces for requests, search and suggestions
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass

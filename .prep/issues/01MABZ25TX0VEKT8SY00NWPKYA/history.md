@@ -11,3 +11,5 @@
 - 2026-12-21T11:21:25Z claude-code: Problems: - I added no Playwright e2e test for "plan it into a slot". AGENTS.md lists one among the handful of e2e tests, but this brief's test list asks only for vitest server tests. The flow was verified with a temporary smoke test, which I removed. - The home page (`src/routes/+page.svelte`) still says "Hier landet bald euer Wochenplan". I left it alone because changing it is outside this brief.
 
 - 2026-12-21T11:21:43Z claude-code: gate 0bd87f4a49da0b5e736291ed6881c0b3b0e77a66 covers 0bd87f4a49da0b5e736291ed6881c0b3b0e77a66: 0 check+lint+unit
+
+- 2026-12-21T11:22:09Z claude-code: Check failed: None blocking. The picker sheet and item sheet UI, and the phone/desktop layouts, were verified by reading code only, with no browser or e2e run.
