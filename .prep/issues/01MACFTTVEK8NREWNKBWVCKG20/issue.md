@@ -8,6 +8,7 @@ depends_on:
   - 01MACG9DCNRTREJD2JHVMMDQVF
   - 01MACF3WDS2QAQSMDATJ6AGNB7
   - 01MACFTT7Z79H87BZB5NSTRG7C
+  - 01MAD1CY7J0SC1CDC9X4DB8N0W
 tags:
   - ui
 ---
@@ -26,6 +27,6 @@ Page-level UX, part 1 (navigation and page frame): active "Mehr" state, start pa
 
 **6. Long-name-safe headers (H3, measured).** `app/page-header.svelte`: the title block has no `min-w-0` and no word breaking; a meal with a long unbroken name made the detail page 1166px wide at a 375px viewport. Expected: `min-w-0` and `[overflow-wrap:anywhere]` on the header text block so titles and subtitles wrap; header actions stay visible at 44px. Apply the same rule where a meal or tag name is printed in a heading (detail cards on `meals/[id]`, `plan/[date]` title, requests list, edit page subtitle). No visual change for normal-length names.
 
-German, informal "du"; mobile-first at 375px with 44px targets (use the touch button variants from 01MACFTT7Z79H87BZB5NSTRG7C); no emojis, lucide icons only; all strings in `de.ts`.
+German, informal "du"; mobile-first at 375px with 44px targets (use the touch button variants from 01MAD1CY7J0SC1CDC9X4DB8N0W); no emojis, lucide icons only; all strings in `de.ts`.
 
 ## Open questions

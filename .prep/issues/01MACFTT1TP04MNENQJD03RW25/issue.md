@@ -8,6 +8,7 @@ depends_on:
   - 01MACG9DCNRTREJD2JHVMMDQVF
   - 01MACF3WDS2QAQSMDATJ6AGNB7
   - 01MACFTT7Z79H87BZB5NSTRG7C
+  - 01MAD1CY7J0SC1CDC9X4DB8N0W
   - 01MACFTTVEK8NREWNKBWVCKG20
 tags:
   - ui
@@ -30,6 +31,6 @@ Expected: a row keeps at most like plus one primary action visible; secondary ac
 
 **5. Specific error messages (L1).** `meals/request-button.svelte` and `routes/meals/[id]/+page.svelte` show `de.meals.notFound` ("Dieses Gericht gibt es nicht (mehr)") for every failure. Expected: not-found (404) keeps that text; network failures and other errors (500/validation) get specific German toasts.
 
-German, informal "du", strings in `de.ts`; mobile-first at 375px; buttons use the touch variants from 01MACFTT7Z79H87BZB5NSTRG7C (44px); no emojis, lucide icons only.
+German, informal "du", strings in `de.ts`; mobile-first at 375px; buttons use the touch variants from 01MAD1CY7J0SC1CDC9X4DB8N0W (44px); no native selects (shadcn Select/Combobox only); no emojis, lucide icons only.
 
 ## Open questions
