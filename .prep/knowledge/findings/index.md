@@ -33,3 +33,5 @@
 * [The JSON Schema does not limit URLs to http and https](/findings/01MAC6G3P3ZMC91CSC14P3BDB1.md) - `z.toJSONSchema` renders the shared `httpUrl` as `format: uri` with no protocol restriction.
 * [Kit's CSRF check blocks POSTs without an Origin header](/findings/01MACBBMZH710XM8T561BSJ1DQ.md) - A Playwright `request.post('/logout')` without an `Origin` header got a response with no Clear-Site-Data.
 * [Chromium offline emulation also covers service worker fetches](/findings/01MACBBMZHGF38XSNQZASM436V.md) - `context.setOffline(true)` in Playwright was enough to exercise the worker's offline paths, so criterion 4 can be checked automatically.
+* [undici fetch with `redirect: 'manual'` returns the real 3xx response](/findings/01MACBYVZSPJRYPD4C257R20A2.md) - Unlike browsers, Node/undici give access to the status and `Location` header, so manual hop-by-hop validation works.
+* [Heredoc file writes through Bash can hang in this environment](/findings/01MACBYVZTN3CBW269B00CR6HG.md) - A Bash call that created the fixture files with `cat <<'EOF'` wrote all the files but never returned and had to be stopped.

@@ -131,3 +131,12 @@
 * ["Today" is shared state that the layout refreshes](/decisions/01MACBBMZFNFCWKGZASXXKBGNQ.md) - `clientToday()` now reads a module-level `$state` that `refreshDeviceToday()` sets.
 * [Logout response](/decisions/01MACBBMZG42D97REVFR4X9EDH.md) - `/logout` returns `logoutResponse()`, a 303 to `/login` with Clear-Site-Data, instead of a thrown redirect, so the header surely reaches the browser.
 * [Paste-URL button sits under the name field](/decisions/01MACBBMZGTJPG3BANBR3BFSVK.md) - It is only shown when `pasteUrl` is set, which only the new-meal form does.
+* [Raw-host check for numeric IPv4 literals](/decisions/01MACBYVZN0RR332TSAC289EFK.md) - The WHATWG URL parser turns `2130706433`, `0177.0.0.1` and `0x7f.1` into `127.0.0.1`.
+* [IPv6 allowlist instead of blocklist](/decisions/01MACBYVZP19PKR073TJQMN2AK.md) - `isAllowedAddress` allows IPv6 only in 2000::/3, minus 2001:db8::/32 (documentation), 2001::/32 (Teredo) and 2002::/16 (6to4).
+* [PinnedAgent exposes the vetted address](/decisions/01MACBYVZPSDCG0QHT42MQ760Q.md) - `PinnedAgent extends undici Agent` with `connect.lookup = pinnedLookup(address, family)`.
+* [Failures are results, not exceptions; endpoint answers 200 `{ ok: false, reason }`](/decisions/01MACBYVZQB7XA8RWYHQMW3QCX.md) - `fetchHtml`/`fetchMetadata` return `{ ok: false, reason }` for invalid_url, blocked, timeout, not_html, too_large, http_error, too_many_redirects, fetch_failed and parse_error.
+* [Extra injectable `timeoutMs`](/decisions/01MACBYVZQH3K8VEPQTKY6TE1R.md) - `FetchOptions` is `{ lookup, fetch, timeoutMs }`, and `timeoutMs` defaults to 8000.
+* ["Total time" mapped onto the existing prep/cook fields](/decisions/01MACBYVZR8FTDWDGEK3TDJ2VQ.md) - The meal has `prep_minutes` and `cook_minutes` but no total-time field.
+* [Prefill only fills empty fields](/decisions/01MACBYVZRQV8MJ3P4JA61AAH1.md) - Name, image, prep, cook and servings are now bound local state in `MealFields`.
+* [Parsing details](/decisions/01MACBYVZS8ZK396NATGTGBJ6H.md) - Lookup order: - **JSON-LD:** every `application/ld+json` block is read, and broken blocks are skipped.
+* [Suggestions resolved server-side, accepted client-side, created only on save](/decisions/01MACBYVZSP065NFQTYB5ENV40.md) - The endpoint maps cuisine, category and keyword names through `resolveTag` (household-scoped, aliases included).

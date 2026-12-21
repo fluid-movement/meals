@@ -8,11 +8,13 @@
 	import TagPicker from '#lib/components/meals/tag-picker.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { de } from '#lib/i18n/de.ts';
+	import type { TagSuggestion } from '#lib/server/metadata-tags.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	let submitting = $state(false);
+	let suggestions = $state<TagSuggestion[]>([]);
 
 	const values = $derived(form?.values ?? data.values);
 	const picked = $derived(form?.picked ?? []);
@@ -41,8 +43,19 @@
 	})}
 >
 	{#key values}
-		<MealFields {values} errors={form?.errors} pasteUrl />
-		<TagPicker selected={picked} tags={data.tags} categories={data.categories} />
+		<MealFields
+			{values}
+			errors={form?.errors}
+			pasteUrl
+			prefill
+			onsuggest={(tags: TagSuggestion[]) => (suggestions = tags)}
+		/>
+		<TagPicker
+			selected={picked}
+			tags={data.tags}
+			categories={data.categories}
+			suggested={suggestions}
+		/>
 	{/key}
 
 	{#if form?.errors && Object.keys(form.errors).length > 0}

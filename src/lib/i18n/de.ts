@@ -108,7 +108,10 @@ export const de = {
 			image: 'Bild-Link',
 			imageHint: 'Nur https-Links zu einem Bild.',
 			notes: 'Notizen',
-			notesPlaceholder: 'Tipps, Varianten, Einkaufshinweise …'
+			notesPlaceholder: 'Tipps, Varianten, Einkaufshinweise …',
+			prefillLoading: 'Ich schau mir den Link mal an …',
+			prefillDone: 'Infos vom Link übernommen. Schau kurz drüber!',
+			prefillFailed: 'Zum Link hab ich nichts gefunden. Du kannst trotzdem speichern.'
 		},
 		effort: {
 			1: 'Easy peasy',
@@ -154,7 +157,11 @@ export const de = {
 			noCategory: 'Ohne Kategorie',
 			add: 'Hinzufügen',
 			remove: '{name} entfernen',
-			uncategorized: 'Ohne Kategorie'
+			uncategorized: 'Ohne Kategorie',
+			suggested: 'Vorschläge vom Link',
+			suggestedHint: 'Tipp an, was passt. Nichts wird automatisch angelegt.',
+			accept: '{name} übernehmen',
+			dismiss: 'Vorschläge ausblenden'
 		},
 		emptyTitle: 'Noch keine Tags',
 		emptyText: 'Tags legst du direkt beim Bearbeiten eines Gerichts an.',

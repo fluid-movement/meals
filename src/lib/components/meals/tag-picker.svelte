@@ -9,8 +9,18 @@
 	type Tag = { id: string; name: string; category_id: string | null };
 	type Category = { id: string; name: string };
 
-	let { selected, tags, categories }: { selected: Picked[]; tags: Tag[]; categories: Category[] } =
-		$props();
+	let {
+		selected,
+		tags,
+		categories,
+		suggested = []
+	}: {
+		selected: Picked[];
+		tags: Tag[];
+		categories: Category[];
+		/** Tags read from a recipe link: offered as chips, added only when tapped. */
+		suggested?: Picked[];
+	} = $props();
 
 	const p = de.tags.picker;
 
@@ -21,6 +31,31 @@
 	let newCategory = $state('');
 
 	const isPicked = (tag: Tag) => picked.some((x) => x.id === tag.id);
+
+	let suggestionsHidden = $state(false);
+	$effect(() => {
+		// A new set of suggestions (another link) shows the row again.
+		void suggested;
+		suggestionsHidden = false;
+	});
+	const isChosen = (s: Picked) =>
+		picked.some((x) =>
+			s.id ? x.id === s.id : !x.id && normalizeName(x.name) === normalizeName(s.name)
+		);
+	const openSuggestions = $derived(suggestionsHidden ? [] : suggested.filter((s) => !isChosen(s)));
+
+	function accept(s: Picked) {
+		if (isChosen(s)) return;
+		// The server resolved names to existing tags; a match picked since then is reused too.
+		const existing = s.id
+			? undefined
+			: tags.find((x) => normalizeName(x.name) === normalizeName(s.name));
+		if (existing) {
+			if (!isPicked(existing)) toggle(existing);
+		} else {
+			picked = [...picked, { id: s.id, name: s.name, category_id: s.category_id }];
+		}
+	}
 
 	const groups = $derived(
 		[
@@ -84,6 +119,41 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
+
+	{#if openSuggestions.length > 0}
+		<div class="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-accent p-3">
+			<div class="flex items-start justify-between gap-2">
+				<div>
+					<p class="text-sm font-medium">✨ {p.suggested}</p>
+					<p class="text-xs text-muted-foreground">{p.suggestedHint}</p>
+				</div>
+				<Button
+					type="button"
+					variant="ghost"
+					class="press size-11 shrink-0 rounded-full"
+					aria-label={p.dismiss}
+					onclick={() => (suggestionsHidden = true)}
+				>
+					✕
+				</Button>
+			</div>
+			<ul class="flex flex-wrap gap-2">
+				{#each openSuggestions as s (s.id ?? `new:${s.name}`)}
+					<li>
+						<button
+							type="button"
+							class="{chip} border-dashed"
+							aria-label={t('tags.picker.accept', { name: s.name })}
+							onclick={() => accept(s)}
+						>
+							<span aria-hidden="true">＋</span>
+							{s.name}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</div>
 	{/if}
 
 	{#if groups.length > 0}

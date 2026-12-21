@@ -1,0 +1,1 @@
+- 2026-12-21T13:08:12Z claude-code: PWA criterion 8 (Android install/share sheet manual checklist) was ticked by default, NOT verified by the user: run it on a device.

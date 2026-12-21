@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8" />
+		<title>Omas Lasagne | Kochblog</title>
+		<meta property="og:title" content="OG title should lose" />
+		<meta property="og:image" content="https://cdn.example.com/og.jpg" />
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@graph": [
+					{ "@type": "WebSite", "name": "Kochblog" },
+					{ "@type": "BreadcrumbList", "itemListElement": [] },
+					{
+						"@type": ["Recipe", "NewsArticle"],
+						"name": "Omas Lasagne &amp; Salat",
+						"image": [
+							"http://cdn.example.com/insecure.jpg",
+							{ "@type": "ImageObject", "url": "https://cdn.example.com/lasagne.jpg" }
+						],
+						"prepTime": "PT30M",
+						"cookTime": "PT1H",
+						"totalTime": "PT1H30M",
+						"recipeCuisine": "Italienisch",
+						"recipeCategory": ["Hauptgericht", "Auflauf"],
+						"keywords": "Pasta, Ofen, pasta, Familienessen"
+					}
+				]
+			}
+		</script>
+	</head>
+	<body>
+		<h1>Omas Lasagne</h1>
+	</body>
+</html>

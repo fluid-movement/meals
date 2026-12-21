@@ -3,22 +3,31 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { firstHttpUrl } from '#lib/share.ts';
 	import type { MealFormErrors, MealFormValues } from '#lib/server/meal-form.ts';
+	import type { TagSuggestion } from '#lib/server/metadata-tags.ts';
 
 	let {
 		values,
 		errors = {},
 		detailsOpen = false,
-		pasteUrl = false
+		pasteUrl = false,
+		prefill = false,
+		onsuggest
 	}: {
 		values: MealFormValues;
 		errors?: MealFormErrors;
 		detailsOpen?: boolean;
 		/** Shows a button that adds the first link from the clipboard (new-meal form). */
 		pasteUrl?: boolean;
+		/** Fetches page metadata for a pasted or entered link and fills empty fields (new-meal form). */
+		prefill?: boolean;
+		/** Receives the tag suggestions of a prefilled link; they are only offered, never applied. */
+		onsuggest?: (tags: TagSuggestion[]) => void;
 	} = $props();
 
 	const f = de.meals.fields;
@@ -26,6 +35,20 @@
 	// The URL rows are local state: seeded from the values, then edited freely.
 	// svelte-ignore state_referenced_locally
 	let urls = $state(values.urls.length > 0 ? [...values.urls] : ['']);
+
+	// Fields a link prefill may fill: local state too, seeded from the values.
+	// svelte-ignore state_referenced_locally
+	let name = $state(values.name);
+	// svelte-ignore state_referenced_locally
+	let image = $state(values.image);
+	// Number inputs bind numbers; null is an empty field.
+	const toCount = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? null : Number(v));
+	// svelte-ignore state_referenced_locally
+	let counts = $state<Record<'prep_minutes' | 'cook_minutes' | 'servings', number | null>>({
+		prep_minutes: toCount(values.prep_minutes),
+		cook_minutes: toCount(values.cook_minutes),
+		servings: toCount(values.servings)
+	});
 
 	// svelte-ignore state_referenced_locally
 	let open = $state(
@@ -54,7 +77,67 @@
 		if (empty >= 0) urls[empty] = url;
 		else urls.push(url);
 		open = true;
+		void prefillFrom(url);
 	}
+
+	type Metadata = {
+		name?: string;
+		image?: string;
+		prepMinutes?: number;
+		cookMinutes?: number;
+		totalMinutes?: number;
+		suggestions: TagSuggestion[];
+	};
+
+	let prefilledUrl = '';
+	let prefilling = $state(false);
+
+	/**
+	 * Asks the server for the link's name, image and times and fills only fields that are still
+	 * empty. On any failure the link simply stays as it is and the meal can be saved anyway.
+	 */
+	async function prefillFrom(raw: string) {
+		const url = raw.trim();
+		if (!prefill || prefilling || url === prefilledUrl || !/^https?:\/\//i.test(url)) return;
+		prefilledUrl = url;
+		prefilling = true;
+		const loading = toast.loading(f.prefillLoading);
+		try {
+			const res = await fetch(resolve('/api/metadata'), {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ url })
+			});
+			const data = (await res.json()) as { ok: boolean; metadata?: Metadata };
+			if (!res.ok || !data.ok || !data.metadata) throw new Error('no metadata');
+			apply(data.metadata);
+			toast.success(f.prefillDone, { id: loading });
+		} catch {
+			toast.info(f.prefillFailed, { id: loading });
+		} finally {
+			prefilling = false;
+		}
+	}
+
+	function apply(meta: Metadata) {
+		if (!name.trim() && meta.name) name = meta.name;
+		if (!image.trim() && meta.image) image = meta.image;
+		// Only a total time: it goes into the cook time, minus a known prep time.
+		const cook =
+			meta.cookMinutes ??
+			(meta.totalMinutes !== undefined
+				? meta.totalMinutes - (meta.prepMinutes ?? 0) || undefined
+				: undefined);
+		if (counts.prep_minutes == null && meta.prepMinutes) counts.prep_minutes = meta.prepMinutes;
+		if (counts.cook_minutes == null && cook && cook > 0) counts.cook_minutes = cook;
+		if (meta.image || meta.prepMinutes || cook) open = true;
+		onsuggest?.(meta.suggestions);
+	}
+
+	// Shared links (/share -> /meals/new?url=) arrive with the link already filled in.
+	onMount(() => {
+		if (prefill && !name.trim() && urls[0]) void prefillFrom(urls[0]);
+	});
 
 	const efforts = [
 		{ value: '', label: f.effortNone, emoji: '🤷' },
@@ -76,7 +159,7 @@
 		id="meal-name"
 		name="name"
 		required
-		value={values.name}
+		bind:value={name}
 		placeholder={f.namePlaceholder}
 		autocomplete="off"
 		aria-invalid={errors.name ? true : undefined}
@@ -117,6 +200,8 @@
 						type="url"
 						inputmode="url"
 						bind:value={urls[i]}
+						onchange={() => prefillFrom(urls[i])}
+						onpaste={() => setTimeout(() => void prefillFrom(urls[i]))}
 						placeholder={f.urlPlaceholder}
 						autocomplete="off"
 						aria-invalid={errors.urls ? true : undefined}
@@ -205,7 +290,7 @@
 						inputmode="numeric"
 						min="0"
 						step="1"
-						value={values[field.key]}
+						bind:value={counts[field.key]}
 						aria-invalid={errors[field.key] ? true : undefined}
 						class={inputClass}
 					/>
@@ -221,7 +306,7 @@
 				name="image"
 				type="url"
 				inputmode="url"
-				value={values.image}
+				bind:value={image}
 				placeholder={f.urlPlaceholder}
 				autocomplete="off"
 				aria-invalid={errors.image ? true : undefined}
