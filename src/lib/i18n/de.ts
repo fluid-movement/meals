@@ -325,6 +325,37 @@ export const de = {
 		maxMinutes: 'Höchstens so lange (Min.)',
 		effort: 'Aufwand'
 	},
+	stats: {
+		title: 'Statistik',
+		subtitle: 'Was habt ihr eigentlich so gegessen?',
+		times: '{count}×',
+		mostEatenTitle: 'Eure Dauerbrenner',
+		mostEatenAll: 'Insgesamt',
+		mostEaten30: 'Letzte 30 Tage',
+		mostEatenEmpty: 'Noch nichts gegessen. Plane ein Gericht, dann taucht es hier auf.',
+		tagsTitle: 'Was kommt auf den Tisch?',
+		tagsHint: 'Gegessene Gerichte der letzten 90 Tage, nach Tags.',
+		tagsOther: 'Ohne Kategorie',
+		tagsEmpty:
+			'In den letzten 90 Tagen gab es nichts mit Tags. Vergib Tags, dann siehst du hier die Verteilung.',
+		varietyTitle: 'Abwechslung',
+		variety30: 'Letzte 30 Tage',
+		variety90: 'Letzte 90 Tage',
+		varietyDetail: '{distinct} verschiedene Gerichte bei {total} Mahlzeiten',
+		varietyEmpty: 'Noch keine Mahlzeiten in diesem Zeitraum.',
+		forgottenTitle: 'Vergessene Lieblinge',
+		forgottenHint: 'Lieblinge, die ihr seit 90 Tagen oder länger nicht hattet.',
+		forgottenNever: 'noch nie gegessen',
+		forgottenLast: 'zuletzt {when}',
+		forgottenEmpty:
+			'Keine vergessenen Lieblinge. Entweder esst ihr sie alle regelmäßig, oder es gibt noch keine.',
+		libraryTitle: 'Eure Sammlung',
+		libraryActive: 'Gerichte',
+		libraryNever: 'noch nie gegessen',
+		libraryLiked: 'Lieblinge',
+		libraryEmpty: 'Noch keine Gerichte. Leg das erste an!',
+		libraryCta: 'Gericht anlegen'
+	},
 	search: {
 		title: 'Suche',
 		subtitle: 'Finde genau das, worauf ihr Lust habt.',

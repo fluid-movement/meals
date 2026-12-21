@@ -145,3 +145,9 @@
 * [Strip empty state](/decisions/01MACCA8RV5FMZ7M2YWECVBET5.md) - With no candidates the strip shows a short empty state linking to /meals/new ("Gericht anlegen") and /settings/data ("Importieren").
 * [Strip shows scored meals only](/decisions/01MACCA8RVM097NKFF1DVQCD0X.md) - The planner loaders pass the top 4 scored meals, not requested ones, because the picker already has a Wünsche section above the strip.
 * [Surprise page](/decisions/01MACCA8RVZRYC6QA54779HW49.md) - The pool is the scored list.
+* [Window semantics](/decisions/01MACCG69ZYC3R88677732DC71.md) - "Last N days" means the N days ending today, today included (age 0..N-1).
+* [Tag breakdown is grouped by category](/decisions/01MACCG6A0FX0BC6ZPE8NRY7SP.md) - Eaten items in the last 90 days are counted per tag, once for each of the meal's tags.
+* [Helpers live in src/lib/stats.ts, queries in server/stats.ts](/decisions/01MACCG6A0H4S4SXHCA3C20DBM.md) - The helpers are pure and take fixture rows plus an injected `today`.
+* [Charts are plain CSS bars](/decisions/01MACCG6A0NTESXX10RWCWM4G2.md) - Horizontal bars use the existing `--chart-*` theme colours, with long labels truncated.
+* [Wiederentdecken strip posts to the stats page](/decisions/01MACCG6A1STJGXB68TDFS7Y8Q.md) - The page reuses `RediscoverStrip` with `loadSuggestions(...).scored.slice(0, 4)`.
+* [Library counts and forgotten favourites skip archived meals](/decisions/01MACCG6A2SKDR0965AX9322B7.md) - Archived meals count in most-eaten, tag breakdown and variety, but not in forgotten favourites or library counts.
