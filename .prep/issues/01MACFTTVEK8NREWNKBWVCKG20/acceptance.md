@@ -1,5 +1,8 @@
-- [ ] Playwright at 375px and 1280px: on `/stats`, `/surprise`, `/tags` and `/settings/data` the "Mehr" trigger has the active style and an accessible current indicator.
-- [ ] Playwright: after login the URL is `/plan`; requesting `/` redirects to `/plan`.
-- [ ] Playwright: `/stats` has a German document title different from the fallback "Meal Inspo".
-- [ ] Playwright at 375px: `/meals/new` and `/meals/<id>/edit` show a back link and an "Abbrechen" button (each at least 44px) that return to the previous list/detail page; "Mehr" label baseline equals the other nav labels (±1px).
-- [ ] pnpm check, lint and test:unit --run pass.
+- [ ] Checker script (not committed) at 375px and 1280px: on /stats, /surprise, /tags and /settings/data the 'Mehr' trigger has the active style and the active entry has aria-current="page"; at 375px the 'Mehr' label baseline equals the other nav labels (±1px)
+- [ ] Committed: the existing login-redirect e2e expects /plan after login, and requesting / redirects to /plan; `rg 'de.home' src` returns nothing
+- [ ] Every page has a German document title; /stats has one different from the fallback 'Meal Inspo' (checker)
+- [ ] Checker script (not committed) at 375px: /meals/new and /meals/<id>/edit show a header back link and an 'Abbrechen' button (each at least 44px) linking to /meals and /meals/<id>; /plan/<date> does not repeat the date in the day card
+- [ ] One committed 404 case in e2e/smoke.e2e.ts: /definitely-missing shows the styled page with the German 404 heading and a 'Zum Plan' button that navigates to /plan; checker confirms /plan/not-a-date and /meals/<bad-id> render the same styled page
+- [ ] A client component test shows the 5xx variant with 'Nochmal versuchen' and a wording different from 404; all error-page strings come from de.ts and none are English
+- [ ] Checker script (not committed) at 375px with a meal named by a 100-character unbroken string: on /meals/<id> and /meals/<id>/edit document.documentElement.scrollWidth equals the viewport width, the full name wraps visibly and header buttons stay at least 44px
+- [ ] pnpm check, lint and test:unit --run pass, and pnpm test:e2e passes

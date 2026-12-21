@@ -1,5 +1,8 @@
-- [ ] Vitest `server` test for the moved formatters: a fixed `requested_at` near midnight UTC formats to the same German date regardless of `process.env.TZ` (inject the date, no clock).
-- [ ] `rg -n '\b(ihr|euch|euer|eure)\b' src/lib/i18n/de.ts` returns nothing and `rg "Intl\.|toLocale" src/routes src/lib/components` returns nothing outside `format.ts`.
-- [ ] Playwright at 375px with an English browser locale: `/settings/data` shows "Datei auswählen" and no "Choose File" text; selecting a file shows its name and the import still works.
-- [ ] Each removed string has no remaining reference (`pnpm check` passes).
-- [ ] pnpm check, lint and test:unit --run pass.
+- [ ] Vitest server tests cover the formatters moved into format.ts (meal detail date, percent) with injected values and no clock; `rg "Intl\.|toLocale" src/routes src/lib/components` returns nothing outside format.ts
+- [ ] `rg -nw 'ihr|euch|euer|eure|euren|eurem|eurer' src/lib/i18n/de.ts` returns nothing, strings address the user as singular 'du', and 'Easy peasy' is replaced by German text
+- [ ] Every removed de.ts key had no reference, none of the audit's unused-string candidates remain unreferenced, and pnpm check passes
+- [ ] Checker script (not committed) at 375px with an English browser locale: /settings/data shows 'Datei auswählen' and no 'Choose File'; selecting a file shows its name and an import dry run still works
+- [ ] The built app's / HTML contains rel="apple-touch-icon", apple-mobile-web-app-capable, apple-mobile-web-app-status-bar-style and apple-mobile-web-app-title; /apple-touch-icon.png returns 200 and is a 180x180 PNG with an opaque background
+- [ ] The Toaster's offset/mobileOffset (or its CSS variable) uses max(1rem, env(safe-area-inset-top)) (grep or computed style string)
+- [ ] USER CHECK (manual, not for the checker): installing on an iPhone home screen shows the app icon and the German title
+- [ ] pnpm check, lint and test:unit --run pass, and pnpm test:e2e passes

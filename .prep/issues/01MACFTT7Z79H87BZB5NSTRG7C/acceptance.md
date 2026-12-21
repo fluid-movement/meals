@@ -1,5 +1,8 @@
-- [ ] `rg '<select' src` and `rg '<details' src` return nothing; `src/lib/components/ui/` contains select, radio-group, toggle(-group), badge, alert, collapsible.
-- [ ] Playwright at 375px: creating a tag with a category in the tag picker, renaming a tag's category and merging two tags/categories on `/tags` all succeed and persist after reload.
-- [ ] Playwright at 375px: choosing effort in the meal form, slot in the assign sheet and cook in cook-choice still saves the chosen value; every chip/select trigger is at least 44px tall.
-- [ ] Existing client tests for tag filter chips pass unchanged in behaviour (keyboard toggling and `aria-pressed`/state announced).
-- [ ] pnpm check, lint and test:unit --run pass.
+- [ ] `rg '<select' src` and `rg '<details' src` return nothing; src/lib/components/ui contains select, radio-group, toggle, toggle-group, badge, alert and collapsible added via the shadcn-svelte CLI with lucide icons
+- [ ] Checker script (not committed) at 375px: creating a tag with a category in the tag picker, renaming a tag's category, and merging two tags and two categories on /tags succeed and persist after reload
+- [ ] Checker script (not committed): effort in the meal form, slot in the assign sheet, cook in cook-choice and the import mode on /settings/data post and save the chosen value
+- [ ] search/tag-chip.svelte keeps its three-state behaviour; the existing client tests for the tag filter chips pass (keyboard toggling, state announced)
+- [ ] Badge replaces the status pills and Alert the inline alerts listed in the requirement; rediscover-strip uses Button href; no page-level banner is reintroduced on /tags
+- [ ] Checker script (not committed) at 375px on /plan, /plan/<today>, an open sheet and an open dialog: every visible button and link has a box of at least 44x44px, except inline text links inside paragraphs and sonner toasts
+- [ ] `rg 'h-12 rounded-full px-6 text-base' src` returns at most a handful of intentional exceptions; buttons use the touch variants; Input, Textarea and the Select trigger have the same computed border-radius (checker)
+- [ ] pnpm check, lint and test:unit --run pass, and pnpm test:e2e passes

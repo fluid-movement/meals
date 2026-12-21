@@ -1,5 +1,6 @@
-- [ ] Playwright at 375px and 1280px: day card, meal list item and tags row computed `border-radius` is at most 2.5x their padding, and the "Heute" badge box lies fully inside the card's padding box.
-- [ ] Playwright at 1024, 1280, 1440 and 1920px on `/plan`: no slot heading has `scrollWidth > clientWidth`, and each item name's text box is at least 140px wide.
-- [ ] Reorder (up/down) still works from the new location and the change persists after reload (Playwright).
-- [ ] No `rounded-3xl` remains on dense cards listed above (grep), only on hero/empty-state surfaces.
-- [ ] pnpm check, lint and test:unit --run pass.
+- [ ] Checker script (not committed) at 375px and 1280px: day card, meal list item and tags row have computed border-radius at most 2.5x their padding and the 'Heute' badge lies inside the card's padding box; buttons and inputs keep their pill radius; `rg rounded-3xl src` only matches hero/empty-state surfaces
+- [ ] Checker script (not committed) at 1024, 1280, 1440 and 1920px on /plan: no slot heading has scrollWidth > clientWidth and each item name's text box is at least 140px wide; the empty-day rediscover strip is not a nested rounded card
+- [ ] The day card has no reorder buttons; the committed 'plan a meal' e2e flow plans a meal into a slot and reorders it from the item sheet, and the order persists after reload
+- [ ] A Vitest server test computes contrast from the layout.css tokens: empty-slot marker/muted text >= 4.5:1, primary button hover >= 4.5:1, input and card borders vs background >= 3:1 (light), destructive text on its tint and the destructive button >= 4.5:1 (dark)
+- [ ] The 'Mehr' menu offers Hell / Dunkel / System (lucide Sun/Moon/Monitor, 44px items, German labels); checker script: 'Dunkel' sets the dark class on <html> and persists after reload, 'System' follows prefers-color-scheme emulation; checker visual check at 375px in light and dark of /plan and /meals/new (input borders visible, empty-slot marker readable)
+- [ ] pnpm check, lint and test:unit --run pass, and pnpm test:e2e passes

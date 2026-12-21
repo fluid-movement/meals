@@ -1,3 +1,7 @@
-- Read first: `src/routes/+layout.svelte`, `src/lib/components/app/nav-items.ts`, `more-menu.svelte`, `src/routes/login/+page.server.ts`, the login/redirect e2e test, `static/manifest.webmanifest`.
-- Touch: `+layout.svelte`, `more-menu.svelte`, `src/routes/+page.svelte` (+ new `+page.server.ts` redirect), login server action, `stats/+page.svelte`, `meals/new/+page.svelte`, `meals/[id]/edit/+page.svelte`, `plan/[date]/+page.svelte`, `src/lib/i18n/de.ts`.
-- Update the existing login-redirect e2e test to expect `/plan`.
+Run after 01MACFTT7Z79H87BZB5NSTRG7C (button variants, Badge/Alert), 01MACF3WDS2QAQSMDATJ6AGNB7 (card surface; theme switch in the "Mehr" menu), 01MACG9DCNRTREJD2JHVMMDQVF (meals/new|edit form keying), 01MACF6J8EADEYJ3HZ7A5257SG (EmptyState icon, nav icons) and 01MACFJ63VBZSEYC7GYBDP0K1Z. Runs before 01MACFTT1TP04MNENQJD03RW25 and the final German tidy-up 01MACFTVFNSF79V5M6J90Z48G9.
+
+Merged in: 01MACFTSNEBEE8EZRYQ2P7GWPD (styled error page), 01MACFTSVNTZ5SSRCZ9D43C6EV (long-name headers).
+
+Read first: `src/routes/+layout.svelte`, `app/nav-items.ts`, `app/more-menu.svelte`, `app/page-header.svelte`, `app/empty-state.svelte`, `src/routes/login/+page.server.ts`, `e2e/auth.e2e.ts`, `e2e/smoke.e2e.ts`, `static/manifest.webmanifest`, `src/hooks.server.ts` (error handling), SvelteKit `+error.svelte` / `page.error` / `page.status` docs. Run `prep knowledge find ui`.
+
+Committed e2e (budget): update the existing login-redirect test in `e2e/auth.e2e.ts` to expect `/plan` and add an assertion that `/` redirects to `/plan`; add one 404 check (styled page + "Zum Plan" navigates to `/plan`) as a case in `e2e/smoke.e2e.ts`. The 500 variant is covered by a client component test of `+error.svelte` (or the component it renders) with a stubbed `page` state. Everything else (Mehr active style, baselines, titles, back links, header overflow) is verified by the checker with throwaway Playwright scripts.

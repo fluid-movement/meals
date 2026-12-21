@@ -1,5 +1,8 @@
-- [ ] Playwright at 375px on `/search` with seeded meals: each row's name element width is at least 60% of the row width.
-- [ ] Playwright: request and assign still work from the overflow menu (wish appears on `/requests`, meal appears in the chosen plan slot).
-- [ ] Playwright at 375px: all visible action buttons in a search row and a `/meals` row have the same vertical center (±2px) and are at least 44x44px.
-- [ ] Playwright at 375px on `/tags`: every tag row with a 30-character name keeps its action buttons on the first line (row height equals a short-name row).
-- [ ] pnpm check, lint and test:unit --run pass.
+- [ ] Checker script (not committed) at 375px: on /search each row's name element is at least 60% of the row width; visible action buttons in /search and /meals rows share one vertical center (±2px), sit inside the card and are at least 44x44px; on /tags a 30-character tag name keeps its actions on the first line
+- [ ] Checker script (not committed): request and assign from the row overflow menu work (wish appears on /requests, meal appears in the chosen plan slot)
+- [ ] One committed e2e test: removing a planner item shows a toast with 'Rückgängig'; clicking it restores the item in the same slot and position after reload; checker script confirms the same for removing a wish
+- [ ] A Vitest server test covers restore for a planner item (same date, slot, position, note, cook) and a wish (same meal and requested_at), including a household-scoping case
+- [ ] Checker script (not committed): with overwrite mode, or a backup file, the import button opens a confirm dialog; 'Abbrechen' changes nothing and confirming runs the import; a warning text shows next to the button while overwrite is selected; dry runs need no confirmation
+- [ ] Checker script (not committed): submitting the meal form with an invalid URL and an empty name shows German inline messages without a native bubble (forms have novalidate), and each invalid input's aria-describedby contains its error id; with a coarse pointer (hasTouch) opening the meal picker sheet leaves focus outside the search input
+- [ ] A client test of request-button with stubbed action results shows de.meals.notFound for 404 and a different German message for 500 and network failure
+- [ ] pnpm check, lint and test:unit --run pass, and pnpm test:e2e passes

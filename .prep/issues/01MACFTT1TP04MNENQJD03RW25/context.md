@@ -1,3 +1,7 @@
-- Read first: `.agents/skills/shadcn-svelte/rules/composition.md`, `src/lib/components/ui/dropdown-menu/`, `src/lib/components/meals/meal-list-item.svelte`, `request-button.svelte`, `like-button.svelte`, the assign sheet (`assign-sheet.svelte`).
-- Touch: `src/routes/search/+page.svelte`, `src/routes/meals/+page.svelte`, `src/routes/tags/+page.svelte`, `meal-list-item.svelte`, `request-button.svelte`.
-- Depends on: 01 (shared card radius/padding for the row surface).
+Run after 01MACFTTVEK8NREWNKBWVCKG20 (page frame; same meal pages), 01MACFTT7Z79H87BZB5NSTRG7C (DropdownMenu/RadioGroup for import mode, button variants), 01MACF3WDS2QAQSMDATJ6AGNB7 (card surface; reorder in item sheet), 01MACG9DCNRTREJD2JHVMMDQVF (LikeButton, item-sheet seed logic, search debounce), 01MACF6J8EADEYJ3HZ7A5257SG and 01MACFJ63VBZSEYC7GYBDP0K1Z. Runs before the final German tidy-up 01MACFTVFNSF79V5M6J90Z48G9.
+
+Merged in: 01MACFTTMR877EGMHKZ4MAA83K (confirm or undo destructive actions), 01MACFTV2TJMJQ268MGHZTWTQ7 (form accessibility and validation UX).
+
+Read first: `.agents/skills/shadcn-svelte/rules/composition.md`, `rules/forms.md`, `ui/dropdown-menu/`, `ui/sonner/`, `meals/meal-list-item.svelte`, `request-button.svelte`, `like-button.svelte`, `assign-sheet.svelte`, `item-sheet.svelte`, `meal-picker-sheet.svelte`, `meal-fields.svelte`, `plan-form.ts`, the plan and requests data modules under `src/lib/server/`, the archive confirm dialog in `routes/meals/[id]/+page.svelte` and the tag delete dialog in `routes/tags/+page.svelte` (reference patterns), bits-ui Dialog `onOpenAutoFocus` docs. Run `prep knowledge find plan`, `import`, `requests`.
+
+Committed e2e (budget): exactly one new undo test (remove a planner item, click "Rückgängig", item is back in the same slot after reload) using the shared e2e fixture's planned item. Everything else (row widths/alignment, overflow-menu request/assign flow, wish undo, overwrite confirm, form messages, picker focus) is verified by the checker with throwaway Playwright scripts.

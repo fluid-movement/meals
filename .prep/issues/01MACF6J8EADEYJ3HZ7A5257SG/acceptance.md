@@ -1,5 +1,7 @@
-- [ ] No emoji codepoints remain in user-visible UI strings, manifest, page titles or fallback pages; spacing and separators look right where they were removed (checked at 375px on /plan, /meals, the dashboard and /surprise)
+- [ ] `@lucide/svelte` is a dependency, components.json has "iconLibrary": "lucide", and `rg -i hugeicons src package.json components.json` returns nothing (all 10 former Hugeicons files, including ui/sheet, ui/dialog, ui/dropdown-menu and ui/sonner, use lucide)
+- [ ] No emoji codepoints remain in user-visible UI strings, the manifest, page titles, the offline fallback page or src/lib/sw/offline.ts; the checker confirms at 375px with an ad-hoc script on /plan, /meals, /surprise and /settings/data that spacing and separators look right where emojis were removed (not committed)
+- [ ] Where an emoji or text glyph carried meaning (slot types, nav, empty states, suggestions, badges, row actions, reorder, week navigation, back link, URL add/remove, details toggle) a consistent lucide icon replaces it (aria-hidden when decorative, German aria-label on icon-only buttons); purely decorative emojis are removed without substitute; EmptyState takes a lucide icon
+- [ ] One shared EffortIndicator component (repeated lucide Flame, German accessible label such as 'Aufwand 2 von 3') renders effort everywhere; `rg '🔥' src` returns nothing
 - [ ] User-entered data (meal names, notes, tags, imports) is not modified or stripped
-- [ ] A guard test scanning src for emoji codepoints (excluding specs and fixtures) exists and passes; affected tests/e2e are updated
-- [ ] AGENTS.md Design section no longer recommends emojis; pnpm check, lint and test:unit --run pass
-- [ ] Where an emoji carried meaning (slot types, nav, empty states, suggestions, dashboard, badges) a consistent lucide icon replaces it (aria-hidden when decorative, labelled when alone); purely decorative emojis are simply removed
+- [ ] A guard test in the server project scanning src for emoji codepoints (excluding specs and fixtures) exists, fails with file:line on a planted emoji, and passes; affected tests/e2e are updated
+- [ ] AGENTS.md Design section no longer recommends emojis (icons are lucide); pnpm check, lint and test:unit --run pass
