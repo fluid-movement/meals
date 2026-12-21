@@ -1,3 +1,3 @@
 - [x] README.md has no sv boilerplate; it covers pitch, features, key design decisions, stack, local quickstart (dev, .env, user creation, scripts), user management, testing approach, deployment pointer, project layout and work tracking in roughly 80-130 lines
-- [ ] Every command, script name, feature and decision in the README is verified against the code, package.json and docs (a checker confirms each, e.g. each script exists and each listed feature has a route)
+- [x] Every command, script name, feature and decision in the README is verified against the code, package.json and docs (a checker confirms each, e.g. each script exists and each listed feature has a route)
 - [x] pnpm lint (prettier) passes
