@@ -115,7 +115,10 @@ async function main(argv: string[]) {
 	}
 
 	const secret = process.env.BETTER_AUTH_SECRET;
-	if (!secret) throw new CliError('BETTER_AUTH_SECRET is not set.');
+	if (!secret)
+		throw new CliError(
+			'BETTER_AUTH_SECRET is not set. Set it in the environment: locally in .env (loaded by `pnpm cli`, or run `node --env-file-if-exists=.env dist/cli.js`), when deployed in the container environment variables.'
+		);
 	const db = openExistingDb(dataDir);
 	try {
 		const auth = createAuth(db, { secret, baseURL: process.env.ORIGIN || 'http://localhost' });

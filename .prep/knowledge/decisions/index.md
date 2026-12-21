@@ -171,3 +171,5 @@
 * [The login action maps 422 to the "wrong credentials" message](/decisions/01MACDHSQJKHAZPGK5JZYXARP9.md) - The plugin's `/sign-in/username` returns 422 for a username that breaks the format rules, before it looks the user up.
 * [Login form field](/decisions/01MACDHSQJW3REJ90DYBFT28WM.md) - - **Field:** `name="username"`, `type="text"`, `autocomplete="username"`, `autocapitalize="none"`, `autocorrect="off"`, `spellcheck=false`.
 * [CLI usage and lookups](/decisions/01MACDHSQK8RHCRR8ZGND21XRM.md) - - **Lookup:** users are found with a drizzle query on `user.username` (no internal-adapter call), so every command except `list` takes the username and normalizes and validates it first.
+* [Flag passed through tsx, no NODE_OPTIONS](/decisions/01MACDZE2X13ZQFDK04XE7N9X9.md) - `tsx --env-file-if-exists=.env src/cli/index.ts` works on Node 24.24.
+* [build:cli and the Docker image left unchanged](/decisions/01MACDZE2YHHGEDCF49JCVMNX3.md) - `build:cli` only bundles.

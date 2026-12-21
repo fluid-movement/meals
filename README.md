@@ -82,6 +82,10 @@ docker exec <container> cli user link ben --household <id>
 - `delete` keeps all household data (planned items, history); references to the user become empty.
 - `link` moves only the user to another household; their data stays with the old one, and their
   sessions are deleted.
+- `BETTER_AUTH_SECRET` (user commands) comes from `.env` locally: `pnpm cli` and
+  `node --env-file-if-exists=.env dist/cli.js` load it, and variables already set in the process
+  environment win over `.env`. When deployed it comes from the container's environment variables;
+  `.env` is never copied into the image (`.dockerignore`).
 - The CLI never runs migrations and never creates the database: it exits with an error if
   `DATA_DIR/app.db` is missing or not migrated.
 
@@ -93,7 +97,8 @@ Run the CLI one-off against the data volume:
 docker run --rm -v <volume>:/data -e DATA_DIR=/data -e BETTER_AUTH_SECRET=... <image> cli user list
 ```
 
-In development use `pnpm cli user list` (tsx) or `pnpm build:cli && node dist/cli.js user list`.
+In development use `pnpm cli user list` (tsx) or
+`pnpm build:cli && node --env-file-if-exists=.env dist/cli.js user list`.
 
 ### Local databases after the username change
 

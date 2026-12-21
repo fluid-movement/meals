@@ -48,3 +48,6 @@
 * [The username plugin's create hook also validates and checks uniqueness on `internalAdapter.createUser`](/findings/01MACDHSQMQQC72XE3FEBF969C.md) - In `better-auth/dist/plugins/username/index.mjs`, `databaseHooks.user.create.before` runs `validateUsername` (format and uniqueness) for any path other than `/sign-up/email` and `/update-user`, which includes CLI calls with no path.
 * [The existing local `./data/app.db` is stale](/findings/01MACDHSQN5Q9TMR95DJ44EYXG.md) - `./data/app.db` was built from the old migrations.
 * [docs/deploy.md still mentions "email" once, as a Coolify notification channel](/findings/01MACDHSQNG5K3CMYQB4AWNYJR.md) - Line 54 reads "enable a channel (email, Telegram, ...)".
+* [Process env wins over the env file](/findings/01MACDZE2YYBSAK134AEKBXZAX.md) - `BETTER_AUTH_SECRET=zzz tsx --env-file-if-exists=.env -e 'console.log(process.env.BETTER_AUTH_SECRET)'` printed `zzz`, although the temp `.env` held a different value.
+* [Checks](/findings/01MACDZE2Z87HFMNSY0MX5Q2QH.md) - `pnpm check` passes.
+* [Missing .env prints a notice](/findings/01MACDZE2ZX9NFB5NAAJPENNY7.md) - With `--env-file-if-exists` and no `.env` file, tsx prints ".env not found.

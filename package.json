@@ -20,7 +20,7 @@
 		"test": "pnpm run test:unit --run && pnpm run test:e2e",
 		"test:e2e": "playwright install && playwright test",
 		"build:cli": "esbuild src/cli/index.ts --bundle --platform=node --format=esm --target=node24 --packages=external --outfile=dist/cli.js",
-		"cli": "tsx src/cli/index.ts",
+		"cli": "tsx --env-file-if-exists=.env src/cli/index.ts",
 		"db:push": "drizzle-kit push",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
