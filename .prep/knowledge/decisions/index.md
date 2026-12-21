@@ -210,3 +210,17 @@
 * [Playwright: a project-level webServer, so global setup runs first](/decisions/01MACXFD3KCBDJ83RAGYZ8HZS5.md) - - **Ordering:** a top-level `webServer` starts before `globalSetup`, as recorded in an earlier finding.
 * [Compose: postgres:18.7 on 127.0.0.1:54329; app profile on 127.0.0.1:3300](/decisions/01MACXFD3MRG0YQCW7HKV9N6MW.md) - - **Version:** the current stable major is 18, so the image is pinned to 18.7.
 * [Perf spec analyzes after its bulk load](/decisions/01MACXFD3PXZCPSA9Z7YHVGKP1.md) - "2000 meals within 100 ms" failed at 150–250 ms.
+* [Driver is `pg` (node-postgres) with drizzle-orm/node-postgres, not postgres.js](/decisions/01MAD0AWRF0EEGVWZW7HBFXC06.md) - The current postgres.js release is 4.x.
+* [`Db` type is "db or transaction"; `AppDb` owns the pool](/decisions/01MAD0AWRG82K282AT9E4PX67N.md) - `Db = PgDatabase<NodePgQueryResultHKT, Schema>` accepts both the root db and a `tx`.
+* [Timestamps are timestamptz mapped to `Date`, with an app-side default](/decisions/01MAD0AWRHCNFQWWSVS49P2ABC.md) - - **App tables:** every timestamp is `timestamp({ withTimezone: true, mode: 'date' })` with both `.defaultNow()` (for raw SQL) and `$defaultFn(() => new Date())`.
+* [pg_trgm in the first migration, fuzzy match via `<%` with a connection-level threshold](/decisions/01MAD0AWRJCPMWA1Q32BH1F9H9.md) - - **Migration:** `0000_init.sql` was regenerated, then `CREATE EXTENSION IF NOT EXISTS pg_trgm` was prepended by hand.
+* [Fuzzy matching only for folded queries of 4+ characters](/decisions/01MAD0AWRK8TAAY242WQRWFV7K.md) - With threshold 0.3, a 2–3 letter query fuzzy-matches nearly every word that starts with the same letter.
+* [German folding changed to ae/oe/ue/ss](/decisions/01MAD0AWRMF2NC3Y5BT2P1PYQ9.md) - `normalizeName` composes to NFC first, so a decomposed "a + ◌̈" also becomes "ae".
+* [The meal list and the search share one name-matching rule](/decisions/01MAD0AWRMHC0Y8S9AE07AXV82.md) - - **`listMeals({ query })`** (meal list and planner picker): matches folded substring OR fuzzy.
+* [Row locks and an import lock replace SQLite's serialized writers](/decisions/01MAD0AWRNJBVNGVVQVXH9JZFK.md) - SQLite serialized all write transactions; Postgres READ COMMITTED does not.
+* [Startup: migrate under an advisory lock in `init`; `getDb()` is lazy and connects on first query](/decisions/01MAD0AWRPW5H5RXBV795S2PBV.md) - - **`init`** is async: it validates env, then `await migrateAppDb()`.
+* [Vitest: template per run, a cloned DB per file, truncation before each test](/decisions/01MAD0AWRQDYC2JGK6KBAJDDZ4.md) - - **Global setup** (server project only): creates `mi_tpl_<run>`, migrates it, closes its connection and provides its name.
+* [Playwright: a project-level webServer, so global setup runs first](/decisions/01MAD0AWRRH97QK7E5BHEDPCS9.md) - - **Ordering:** a top-level `webServer` starts before `globalSetup`, as recorded in an earlier finding.
+* [Compose: postgres:18.7 on 127.0.0.1:54329; app profile on 127.0.0.1:3300](/decisions/01MAD0AWRS45FHXWHFPMWFPJDK.md) - - **Version:** the current stable major is 18, so the image is pinned to 18.7.
+* [Perf spec analyzes after its bulk load](/decisions/01MAD0AWRTK8DE5SM1TCZ7KATN.md) - "2000 meals within 100 ms" failed at 150–250 ms.
+* [Test speed: durability off in the compose db, clones dropped at teardown, worker cap, longer hook timeouts](/decisions/01MAD0AWRVGMJNBQP4N8Y9P96Z.md) - - **What I profiled:** the gate's 625 s run used only about 4% CPU, so the suite was waiting, not computing.

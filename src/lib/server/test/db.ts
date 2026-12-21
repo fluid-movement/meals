@@ -1,16 +1,9 @@
 // Real Postgres for data module tests, never mocked. Each test file gets its own database cloned
 // from the run's migrated template (CREATE DATABASE ... TEMPLATE), and every test starts from
-// empty tables. Call useTestDb() once at the top level of a spec file.
+// empty tables. The global setup's teardown drops the clones. Call useTestDb() once at the top level of a spec file.
 import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
 import { createDb, type AppDb } from '../db/index';
-import {
-	connectAdmin,
-	databaseUrl,
-	dropDatabase,
-	quoteIdent,
-	randomSuffix,
-	testServerUrl
-} from './pg';
+import { connectAdmin, databaseUrl, quoteIdent, randomSuffix, testServerUrl } from './pg';
 
 export type TestDb = {
 	/** The test file's database; valid inside tests and hooks. */
@@ -22,13 +15,12 @@ export type TestDb = {
 export function useTestDb(): TestDb {
 	let db: AppDb | undefined;
 	let url: string | undefined;
-	let name: string | undefined;
 	let truncate: string | undefined;
 	let fresh = true;
 
 	beforeAll(async () => {
 		const serverUrl = testServerUrl();
-		name = `${inject('testDbPrefix')}${randomSuffix()}`;
+		const name = `${inject('testDbPrefix')}${randomSuffix()}`;
 		const admin = await connectAdmin(serverUrl);
 		try {
 			await admin.query(
@@ -53,15 +45,10 @@ export function useTestDb(): TestDb {
 		await db!.$client.query(truncate!);
 	});
 
+	// Only the pool is closed here: the global teardown drops this run's databases in one go.
+	// Dropping per file forces a checkpoint each time, which serializes the workers.
 	afterAll(async () => {
 		await db?.$client.end();
-		if (!name) return;
-		const admin = await connectAdmin();
-		try {
-			await dropDatabase(admin, name);
-		} finally {
-			await admin.end();
-		}
 	});
 
 	return {

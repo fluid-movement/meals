@@ -1,3 +1,4 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import tailwindcss from '@tailwindcss/vite';
@@ -31,6 +32,9 @@ export default defineConfig({
 	],
 	test: {
 		expect: { requireAssertions: true },
+		// Each server worker clones a database and holds a small pool; more workers than this mostly
+		// add contention on Postgres.
+		maxWorkers: Math.max(2, Math.min(6, availableParallelism() - 1)),
 		projects: [
 			{
 				extends: './vite.config.ts',
@@ -53,6 +57,9 @@ export default defineConfig({
 					environment: 'node',
 					// Real Postgres (`pnpm db:up`): one migrated template per run, cloned per test file.
 					globalSetup: ['src/lib/server/test/global-setup.ts'],
+					// Generous for hooks that create databases and for password hashing on a busy machine.
+					hookTimeout: 60_000,
+					testTimeout: 30_000,
 					include: ['src/**/*.{test,spec}.{js,ts}'],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
 				}

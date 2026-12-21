@@ -76,3 +76,7 @@
 * [Drizzle wraps Postgres errors](/findings/01MACXFD3RRRDQG1NX5EXXZJS8.md) - How I know: the converted meals spec.
 * [TRUNCATE does not remove triggers or functions a spec creates](/findings/01MACXFD3TZCQT653TPNMJ2ZE4.md) - How I know: the converted meals and requests specs.
 * [Without statistics, the Postgres planner picks badly on bulk-loaded test tables](/findings/01MACXFD3V7XPX58KQEQ4XPQD6.md) - How I know: EXPLAIN ANALYZE on a scratch db (see the perf spec decision).
+* [The knowledge base still holds SQLite-era decisions that this change supersedes](/findings/01MAD0AWRWD3H42S2XK68DCAX5.md) - I did not edit `.prep` (the brief forbids it), so the knowledge updates are left to you.
+* [Drizzle wraps Postgres errors](/findings/01MAD0AWRWE8PVEB23MFQA4M6Y.md) - How I know: the converted meals spec.
+* [TRUNCATE does not remove triggers or functions a spec creates](/findings/01MAD0AWRXHJVK2FMKH0ZFG1BB.md) - How I know: the converted meals and requests specs.
+* [Without statistics, the Postgres planner picks badly on bulk-loaded test tables](/findings/01MAD0AWRYDBFA0CKPXTWYJJYK.md) - How I know: EXPLAIN ANALYZE on a scratch db (see the perf spec decision).

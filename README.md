@@ -92,7 +92,9 @@ docker exec <container> cli user link ben --household <id>
 ## Testing
 
 `pnpm db:up` must be running for `pnpm test:unit` (server project) and `pnpm test:e2e`. Both use
-the Postgres server in `TEST_DATABASE_URL` (default: the compose database).
+the Postgres server in `TEST_DATABASE_URL` (default: the compose database). The compose `db` service runs with
+`fsync`, `synchronous_commit` and `full_page_writes` off (local dev and tests only), so creating and
+dropping test databases stays fast; production uses Coolify's normal settings.
 
 - **Vitest `server` project:** logic and data modules against real Postgres, never mocked. A global
   setup migrates one template database per run; each spec file calls `useTestDb()`
