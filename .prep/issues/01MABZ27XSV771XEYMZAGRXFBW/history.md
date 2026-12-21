@@ -7,3 +7,5 @@
 - 2026-12-21T13:35:41Z claude-code: Problems: - Criterion 5 is manual and was not done: deploy on Coolify, confirm data survives a redeploy, run the scheduled backup against real S3, and restore once from a real backup. These steps are listed under "Verification after setup (manual)" in docs/deploy.md. The Coolify settings and S3 bucket setup in the checklist are also yours to do. - The Docker build pulled the `node:24.24.0-bookworm-slim` base image from Docker Hub, which the Dockerfile requires. No other external calls were made.
 
 - 2026-12-21T13:36:08Z claude-code: gate 834cd6c7670e445fa19deb2a01e10f8fa3ab0fbd covers 834cd6c7670e445fa19deb2a01e10f8fa3ab0fbd: 0 check+lint+unit
+
+- 2026-12-21T13:36:53Z claude-code: Check failed: criterion 5 not met: not verified: needs Coolify/S3 access (user-run); - The Dockerfile HEALTHCHECK and the docker run restore command were not exercised (no Docker run). The restore logic was covered by the unit tests only. - Rolling-updates-off guidance ("Consistent Container Name") is the implementer's best guess for Coolify and is flagged in the doc as version-dependent. I could not verify it.

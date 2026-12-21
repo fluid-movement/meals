@@ -1,6 +1,6 @@
-- [ ] cli backup writes a consistent gzipped copy, uploads it via @aws-sdk/client-s3 and prunes local copies older than 7 days; a test with a fake S3 client verifies the decompressed copy passes integrity_check and contains the data
-- [ ] A failing backup exits non-zero; BACKUP_PING_URL is called only on success (tested)
-- [ ] Restore test: restoring a backup into a temp DATA_DIR replaces app.db, removes -wal/-shm and the DB opens with the expected rows
-- [ ] docs/deploy.md contains the restore runbook and the Coolify checklist (DATA_DIR storage, ALLOW_EMPTY_DB on first deploy only, rolling updates off, /healthz healthcheck, ORIGIN exact https URL, runtime-only secrets, scheduled backup with failure notification, S3 lifecycle, encryption and least-privilege credentials)
+- [x] cli backup writes a consistent gzipped copy, uploads it via @aws-sdk/client-s3 and prunes local copies older than 7 days; a test with a fake S3 client verifies the decompressed copy passes integrity_check and contains the data
+- [x] A failing backup exits non-zero; BACKUP_PING_URL is called only on success (tested)
+- [x] Restore test: restoring a backup into a temp DATA_DIR replaces app.db, removes -wal/-shm and the DB opens with the expected rows
+- [x] docs/deploy.md contains the restore runbook and the Coolify checklist (DATA_DIR storage, ALLOW_EMPTY_DB on first deploy only, rolling updates off, /healthz healthcheck, ORIGIN exact https URL, runtime-only secrets, scheduled backup with failure notification, S3 lifecycle, encryption and least-privilege credentials)
 - [ ] Manual (user, needs Coolify/S3 access): app deployed with persistent data surviving a redeploy, scheduled backup ran and uploaded, one restore performed from a real backup
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass
