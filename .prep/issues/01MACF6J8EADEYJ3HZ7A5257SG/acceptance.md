@@ -2,3 +2,4 @@
 - [ ] User-entered data (meal names, notes, tags, imports) is not modified or stripped
 - [ ] A guard test scanning src for emoji codepoints (excluding specs and fixtures) exists and passes; affected tests/e2e are updated
 - [ ] AGENTS.md Design section no longer recommends emojis; pnpm check, lint and test:unit --run pass
+- [ ] Where an emoji carried meaning (slot types, nav, empty states, suggestions, dashboard, badges) a consistent lucide icon replaces it (aria-hidden when decorative, labelled when alone); purely decorative emojis are simply removed
