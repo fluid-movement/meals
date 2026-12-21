@@ -1,0 +1,135 @@
+<!-- Actions on one planned item: note and who cooks, move, duplicate, remove. -->
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { de } from '#lib/i18n/de.ts';
+	import { formatLongDate } from '#lib/i18n/format.ts';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import CookChoice from './cook-choice.svelte';
+	import { planForm } from './plan-form.ts';
+	import type { PlanCook, PlanItem } from './types.ts';
+
+	let {
+		open = $bindable(false),
+		item,
+		cooks,
+		actionPrefix,
+		onmove,
+		onduplicate
+	}: {
+		open?: boolean;
+		item: PlanItem | null;
+		cooks: PlanCook[];
+		actionPrefix: string;
+		onmove: (item: PlanItem) => void;
+		onduplicate: (item: PlanItem) => void;
+	} = $props();
+
+	let note = $state('');
+	let cookId = $state('');
+	let busy = $state(false);
+
+	$effect(() => {
+		if (!open || !item) return;
+		note = item.note ?? '';
+		cookId = item.cook_user_id ?? '';
+	});
+
+	const close = () => (open = false);
+	const onbusy = (b: boolean) => (busy = b);
+</script>
+
+<Sheet.Root bind:open>
+	<Sheet.Content
+		side="bottom"
+		class="mx-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
+	>
+		{#if item}
+			<Sheet.Header>
+				<Sheet.Title class="pr-8 font-display text-xl break-words">
+					<span aria-hidden="true">{de.plan.slotEmoji[item.slot]}</span>
+					{item.meal.name}
+				</Sheet.Title>
+				<Sheet.Description>
+					{de.plan.slots[item.slot]} · {formatLongDate(item.date)}
+				</Sheet.Description>
+			</Sheet.Header>
+
+			<div class="flex flex-col gap-5 px-6 pb-6">
+				<form
+					method="POST"
+					action="{actionPrefix}/update"
+					class="flex flex-col gap-4"
+					{@attach planForm({ success: de.plan.toast.saved, onbusy, onsuccess: close })}
+				>
+					<input type="hidden" name="id" value={item.id} />
+					<div class="flex flex-col gap-2">
+						<Label for="plan-item-note" class="text-base">📝 {de.plan.item.note}</Label>
+						<Textarea
+							id="plan-item-note"
+							name="note"
+							bind:value={note}
+							rows={2}
+							placeholder={de.plan.item.notePlaceholder}
+							class="text-base"
+						/>
+					</div>
+					<CookChoice {cooks} bind:value={cookId} />
+					<Button type="submit" disabled={busy} class="press h-12 rounded-full px-6 text-base">
+						{de.plan.item.save}
+					</Button>
+				</form>
+
+				<div class="grid grid-cols-2 gap-2">
+					<Button
+						type="button"
+						variant="secondary"
+						class="press h-12 rounded-full text-base"
+						onclick={() => {
+							close();
+							onmove(item);
+						}}
+					>
+						↪️ {de.plan.item.move}
+					</Button>
+					<Button
+						type="button"
+						variant="secondary"
+						class="press h-12 rounded-full text-base"
+						onclick={() => {
+							close();
+							onduplicate(item);
+						}}
+					>
+						⧉ {de.plan.item.duplicate}
+					</Button>
+					<Button
+						href={resolve('/meals/[id]', { id: item.meal.id })}
+						variant="outline"
+						class="press h-12 rounded-full text-base"
+					>
+						🍽️ {de.plan.item.showMeal}
+					</Button>
+					<form
+						method="POST"
+						action="{actionPrefix}/remove"
+						class="flex"
+						{@attach planForm({ success: de.plan.toast.removed, onbusy, onsuccess: close })}
+					>
+						<input type="hidden" name="id" value={item.id} />
+						<Button
+							type="submit"
+							variant="destructive"
+							disabled={busy}
+							class="press h-12 w-full rounded-full text-base"
+						>
+							🗑️ {de.plan.item.remove}
+						</Button>
+					</form>
+				</div>
+			</div>
+		{/if}
+	</Sheet.Content>
+</Sheet.Root>

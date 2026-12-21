@@ -19,3 +19,23 @@ function parse(date: string): Date {
 export const formatDate = (date: string) => dateFmt.format(parse(date));
 export const formatLongDate = (date: string) => longDateFmt.format(parse(date));
 export const formatNumber = (n: number) => numberFmt.format(n);
+
+const dayShortFmt = new Intl.DateTimeFormat(LOCALE, {
+	weekday: 'short',
+	day: 'numeric',
+	month: 'numeric',
+	timeZone: 'UTC'
+});
+const weekdayShortFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'UTC' });
+const dayMonthFmt = new Intl.DateTimeFormat(LOCALE, {
+	day: 'numeric',
+	month: 'numeric',
+	timeZone: 'UTC'
+});
+
+/** e.g. "Mo., 21.12." */
+export const formatDayShort = (date: string) => dayShortFmt.format(parse(date));
+/** e.g. "Mo." */
+export const formatWeekdayShort = (date: string) => weekdayShortFmt.format(parse(date));
+/** e.g. "21.12." */
+export const formatDayMonth = (date: string) => dayMonthFmt.format(parse(date));

@@ -78,3 +78,14 @@
 * [Categories are created on the tags page, not in the picker](/decisions/01MAC4TP4EW8RRXHE802BZHZDP.md) - The picker only chooses an existing category for a new tag.
 * [Duplicate suggestions](/decisions/01MAC4TP4F7C46VQ7B5DC8Q5K0.md) - The plural stem strips one of `en`, `er`, `n`, `e`, `s`, and only when at least 3 characters remain.
 * [Merge dialog](/decisions/01MAC4TP4FR54CBVRJGDMBA35V.md) - Opened from a tag row or from a duplicate suggestion.
+* [plan.ts returns result objects, not booleans or exceptions](/decisions/01MAC5BF11XMAMP67KB633V7PY.md) - Every write returns `{ ok: true, id } | { ok: false, reason: 'not_found' | 'invalid_target' | 'invalid_meal' | 'invalid_cook' }`.
+* [Quick-create validates before creating the meal](/decisions/01MAC5BF121M2M86HAHXGB7G98.md) - `quickCreateAndPlan` checks the target, the name (through `mealSchema`) and the cook first.
+* [sort_order is renumbered to 0..n-1 after every write](/decisions/01MAC5BF123JHCSDK0SBVGXKAY.md) - New, moved and duplicated items go to the end of the target (date, slot).
+* [New items must use a non-archived meal; existing items keep theirs](/decisions/01MAC5BF12QBZPPB1WC7BC9YQ0.md) - `createPlannedItem` rejects archived meals (`invalid_meal`), which matches the picker.
+* [Collapsed phone day and the lg grid](/decisions/01MAC5BF13E8XZFA2N5BMVYNXA.md) - The rule is a pure function, `collapsedDay(filled, extrasOn)`: - Slots with items are shown.
+* [The client's today overrides the server's value after mount](/decisions/01MAC5BF13H84SCJFKA3VXZVP9.md) - Pages start with `locals.today` and switch to `today(<device zone>)` from `#lib/date.ts` on mount.
+* [assign-sheet.svelte is form-based](/decisions/01MAC5BF13XGXB70JN7GTX45VR.md) - Props: `action` (form action URL), hidden `fields`, `today`, initial `date`/`slot`, and optional `cooks` with an initial `cook`.
+* [Picker loads all non-archived meals and filters on the client](/decisions/01MAC5BF13XY6GGRF6G1PVE5S8.md) - `listPickerMeals` (which uses `listMeals`, so non-archived only) is sent with the page data.
+* [Sheet component added through the shadcn-svelte CLI](/decisions/01MAC5BF14432F9Z6GPY4387DP.md) - The CLI also wanted to overwrite `ui/button`; I reverted that so the existing button stays unchanged.
+* [Form actions keep the selected week](/decisions/01MAC5BF144F4WB7RR1XQ9Z019.md) - Actions are posted to `?week=<monday>&/<action>` (on the day view, `?/<action>`).
+* [Slot list duplicated in a client-safe module, guarded by a test](/decisions/01MAC5BF14VCNJEK02KKVTKJMJ.md) - Client code cannot import `$lib/server/db/schema`, so `SLOTS` lives in `plan-view.ts`.

@@ -183,6 +183,86 @@ export const de = {
 			generic: 'Das hat nicht geklappt.'
 		}
 	},
+	plan: {
+		title: 'Wochenplan',
+		subtitle: 'Was kommt diese Woche auf den Tisch?',
+		dayTitle: 'Tagesplan',
+		slots: {
+			breakfast: 'Frühstück',
+			lunch: 'Mittagessen',
+			dinner: 'Abendessen',
+			snack: 'Snack'
+		},
+		slotEmoji: {
+			breakfast: '🥐',
+			lunch: '🥗',
+			dinner: '🍝',
+			snack: '🍪'
+		},
+		prevWeek: 'Vorherige Woche',
+		nextWeek: 'Nächste Woche',
+		thisWeek: 'Diese Woche',
+		prevDay: 'Vorheriger Tag',
+		nextDay: 'Nächster Tag',
+		todayView: 'Heute',
+		weekView: 'Zur Woche',
+		weekOf: 'Woche vom {date}',
+		today: 'Heute',
+		dayEmpty: 'Noch nichts geplant.',
+		addTo: 'Zu {slot} hinzufügen',
+		showExtras: 'Frühstück & Snack',
+		hideExtras: 'Weniger anzeigen',
+		archivedMeal: 'archiviert',
+		cooks: '{name} kocht',
+		moveUp: 'Nach oben',
+		moveDown: 'Nach unten',
+		openItem: '{name} bearbeiten',
+		picker: {
+			title: '{slot} am {date}',
+			description: 'Such dir ein Gericht aus oder leg schnell ein neues an.',
+			searchLabel: 'Gericht suchen',
+			searchPlaceholder: 'Wonach ist euch?',
+			quickCreate: '„{name}“ neu anlegen',
+			empty: 'Noch keine Gerichte da. Tipp oben einen Namen ein und leg los!',
+			noMatch: 'Kein Gericht gefunden.',
+			mealsHeading: 'Gerichte'
+		},
+		item: {
+			note: 'Notiz',
+			notePlaceholder: 'z. B. doppelte Portion, Reste für morgen …',
+			cook: 'Wer kocht?',
+			cookNone: 'Offen',
+			save: 'Speichern',
+			move: 'Verschieben',
+			duplicate: 'Duplizieren',
+			remove: 'Entfernen',
+			showMeal: 'Zum Gericht'
+		},
+		assign: {
+			date: 'Tag',
+			otherDate: 'Anderer Tag',
+			slot: 'Mahlzeit',
+			moveTitle: 'Wohin verschieben?',
+			duplicateTitle: 'Wohin kopieren?',
+			moveSubmit: 'Verschieben',
+			duplicateSubmit: 'Kopieren'
+		},
+		toast: {
+			planned: 'Eingeplant. Mahlzeit!',
+			created: 'Neues Gericht angelegt und eingeplant.',
+			moved: 'Verschoben.',
+			duplicated: 'Kopiert.',
+			saved: 'Gespeichert.',
+			removed: 'Entfernt.'
+		},
+		errors: {
+			not_found: 'Diesen Eintrag gibt es nicht (mehr).',
+			invalid_target: 'Bitte wähl einen gültigen Tag und eine Mahlzeit.',
+			invalid_meal: 'Dieses Gericht kann nicht eingeplant werden.',
+			invalid_cook: 'Diese Person gehört nicht zu eurem Haushalt.',
+			nameRequired: 'Gib dem Gericht einen Namen.'
+		}
+	},
 	empty: {
 		title: 'Hier ist noch nichts',
 		text: 'Der Teller ist leer. Zeit für ein bisschen Inspiration!'

@@ -1,0 +1,115 @@
+<!-- The planner surface shared by the week and day pages: day cards plus the planner sheets. -->
+<script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
+	import AssignSheet from '#lib/components/assign-sheet.svelte';
+	import { de } from '#lib/i18n/de.ts';
+	import type { PlanSlot } from '#lib/plan-view.ts';
+	import { cn } from '#lib/utils.js';
+	import DayCard from './day-card.svelte';
+	import ItemSheet from './item-sheet.svelte';
+	import MealPickerSheet from './meal-picker-sheet.svelte';
+	import type { PlanCook, PlanItem, PlanMeal } from './types.ts';
+
+	let {
+		dates,
+		items,
+		meals,
+		cooks,
+		today,
+		actionPrefix,
+		variant
+	}: {
+		dates: string[];
+		items: PlanItem[];
+		meals: PlanMeal[];
+		cooks: PlanCook[];
+		today: string;
+		actionPrefix: string;
+		/** week: collapsed cards on phones, 7 columns from lg; day: one card with all slots. */
+		variant: 'week' | 'day';
+	} = $props();
+
+	// Tailwind's lg breakpoint: the week shows every slot in a 7-column grid from here.
+	const desktop = new MediaQuery('min-width: 64rem', false);
+	const full = $derived(variant === 'day' || desktop.current);
+
+	let pickerOpen = $state(false);
+	let pickerTarget = $state<{ date: string; slot: PlanSlot }>({ date: '', slot: 'dinner' });
+
+	let itemOpen = $state(false);
+	let activeId = $state<string | null>(null);
+	// Look the item up in fresh data so the sheet reflects saved changes.
+	const activeItem = $derived(items.find((i) => i.id === activeId) ?? null);
+
+	let assignOpen = $state(false);
+	let assignMode = $state<'move' | 'duplicate'>('move');
+	let assignItem = $state<PlanItem | null>(null);
+
+	function openPicker(date: string, slot: PlanSlot) {
+		pickerTarget = { date, slot };
+		pickerOpen = true;
+	}
+
+	function openItem(item: PlanItem) {
+		activeId = item.id;
+		itemOpen = true;
+	}
+
+	function openAssign(item: PlanItem, mode: 'move' | 'duplicate') {
+		assignItem = item;
+		assignMode = mode;
+		assignOpen = true;
+	}
+</script>
+
+<div
+	class={cn(
+		'grid gap-3',
+		variant === 'week' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 lg:gap-2' : 'grid-cols-1'
+	)}
+>
+	{#each dates as date (date)}
+		<DayCard
+			{date}
+			items={items.filter((i) => i.date === date)}
+			{today}
+			{full}
+			{actionPrefix}
+			showDayLink={variant === 'week'}
+			onadd={(slot: PlanSlot) => openPicker(date, slot)}
+			onopen={openItem}
+		/>
+	{/each}
+</div>
+
+<MealPickerSheet
+	bind:open={pickerOpen}
+	date={pickerTarget.date || today}
+	slot={pickerTarget.slot}
+	{meals}
+	{actionPrefix}
+/>
+
+<ItemSheet
+	bind:open={itemOpen}
+	item={activeItem}
+	{cooks}
+	{actionPrefix}
+	onmove={(item: PlanItem) => openAssign(item, 'move')}
+	onduplicate={(item: PlanItem) => openAssign(item, 'duplicate')}
+/>
+
+{#if assignItem}
+	<AssignSheet
+		bind:open={assignOpen}
+		title={assignMode === 'move' ? de.plan.assign.moveTitle : de.plan.assign.duplicateTitle}
+		description={assignItem.meal.name}
+		submitLabel={assignMode === 'move' ? de.plan.assign.moveSubmit : de.plan.assign.duplicateSubmit}
+		action="{actionPrefix}/{assignMode}"
+		fields={{ id: assignItem.id }}
+		{today}
+		date={assignItem.date}
+		slot={assignItem.slot}
+		success={assignMode === 'move' ? de.plan.toast.moved : de.plan.toast.duplicated}
+	/>
+{/if}

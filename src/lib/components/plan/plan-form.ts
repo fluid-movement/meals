@@ -1,0 +1,31 @@
+// Progressive enhancement for planner forms: toast the outcome, then refresh the page data.
+import { enhance } from '$app/forms';
+import { fromAction } from 'svelte/attachments';
+import { toast } from 'svelte-sonner';
+import { de } from '#lib/i18n/de.ts';
+
+export type PlanFormOptions = {
+	/** Toast shown on success; omit for silent actions such as reordering. */
+	success?: string;
+	onsuccess?: () => void;
+	onbusy?: (busy: boolean) => void;
+};
+
+export function planForm({ success, onsuccess, onbusy }: PlanFormOptions = {}) {
+	return fromAction(enhance, () => () => {
+		onbusy?.(true);
+		return async ({ result, update }) => {
+			onbusy?.(false);
+			if (result.type === 'success') {
+				if (success) toast.success(success);
+				onsuccess?.();
+			} else if (result.type === 'failure') {
+				const message = result.data?.error;
+				toast.error(typeof message === 'string' ? message : de.errors.generic);
+			} else if (result.type === 'error') {
+				toast.error(de.errors.generic);
+			}
+			await update({ reset: false });
+		};
+	});
+}

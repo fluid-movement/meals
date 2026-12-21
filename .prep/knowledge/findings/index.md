@@ -23,3 +23,5 @@
 * [The runtime image previously had no better-auth](/findings/01MAC4H5K49W5S8JYTHF470P78.md) - Before this change, better-auth and drizzle-orm were devDependencies bundled into the SvelteKit build, so the prod `deps` stage did not contain them.
 * [Category merge cannot produce same-name tag duplicates](/findings/01MAC4TP4F7F2VPV7NYCTNNNW4.md) - The brief says category merge "merges resulting same-name duplicates".
 * [Käse/Kase cannot coexist as two stored tags](/findings/01MAC4TP4FSC25EJBR1A6G7S8F.md) - Both normalize to `kase`, so `createTag` returns the existing tag.
+* [ESLint flags untyped inline callback params passed to typed component props](/findings/01MAC5BF154KHAWV4JYC78SBEJ.md) - `@typescript-eslint/no-unsafe-argument` fired on `onadd={(slot) => ...}` in a `.svelte` template.
+* [`shadcn-svelte add` overwrites existing components when run with `--overwrite`](/findings/01MAC5BF15FZBJVCY1HY89YCG7.md) - It has no flag to skip files that already exist.
