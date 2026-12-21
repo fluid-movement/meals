@@ -183,9 +183,9 @@
 	</Button>
 {/if}
 
-<details bind:open class="group rounded-3xl border bg-card">
+<details bind:open class="group rounded-card border bg-card">
 	<summary
-		class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-3xl px-4 py-3 font-medium select-none"
+		class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-card px-4 py-3 font-medium select-none"
 	>
 		<span>{f.moreDetails}</span>
 		<icons.expand
@@ -269,7 +269,7 @@
 			<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
 				{#each efforts as option (option.value)}
 					<label
-						class="press flex min-h-12 cursor-pointer items-center justify-center gap-1 rounded-2xl border px-2 text-center text-sm has-checked:border-primary has-checked:bg-primary/15 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+						class="press flex min-h-12 cursor-pointer items-center justify-center gap-1 rounded-card-inner border px-2 text-center text-sm has-checked:border-primary has-checked:bg-primary/15 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
 					>
 						<input
 							type="radio"

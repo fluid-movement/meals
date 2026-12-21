@@ -38,7 +38,7 @@
 		<icons.suggestion aria-hidden="true" class="size-4 shrink-0" />{de.suggest.stripHeading}
 	</h3>
 	{#if shown.length === 0}
-		<div class="flex flex-col gap-2 rounded-2xl bg-muted/60 p-3 text-sm">
+		<div class="flex flex-col gap-2 text-sm">
 			<p class="text-muted-foreground">{de.suggest.emptyText}</p>
 			<div class="flex flex-wrap gap-2">
 				<a
@@ -71,7 +71,7 @@
 					name="meal_id"
 					value={meal.id}
 					disabled={busy}
-					class="press flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-base transition-colors hover:bg-muted disabled:opacity-50"
+					class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted disabled:opacity-50"
 				>
 					{#if isHttpsUrl(meal.image)}
 						<img

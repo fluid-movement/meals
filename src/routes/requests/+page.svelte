@@ -38,7 +38,7 @@
 {:else}
 	<ul class="flex flex-col gap-3">
 		{#each data.requests as r (r.id)}
-			<li class="flex flex-col gap-3 rounded-3xl border bg-card p-3">
+			<li class="flex flex-col gap-3 card-surface">
 				<div class="flex items-center gap-3">
 					{#if isHttpsUrl(r.meal.image)}
 						<img
@@ -46,12 +46,12 @@
 							alt=""
 							loading="lazy"
 							referrerpolicy="no-referrer"
-							class="size-12 shrink-0 rounded-2xl object-cover"
+							class="size-12 shrink-0 rounded-card-inner object-cover"
 						/>
 					{:else}
 						<span
 							aria-hidden="true"
-							class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground"
+							class="flex size-12 shrink-0 items-center justify-center rounded-card-inner bg-accent text-accent-foreground"
 						>
 							<icons.meal aria-hidden="true" class="size-6 shrink-0" />
 						</span>
@@ -80,7 +80,7 @@
 					</div>
 				</div>
 				{#if r.note}
-					<p class="rounded-2xl bg-muted px-3 py-2 break-words">{r.note}</p>
+					<p class="rounded-card-inner bg-muted px-3 py-2 break-words">{r.note}</p>
 				{/if}
 				<div class="flex gap-2">
 					<Button

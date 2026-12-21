@@ -19,7 +19,7 @@
 </svelte:head>
 
 <div class="flex min-h-dvh items-center justify-center px-4 py-10">
-	<Card.Root class="w-full max-w-sm rounded-3xl">
+	<Card.Root class="w-full max-w-sm">
 		<Card.Header class="text-center">
 			<div aria-hidden="true" class="wobble mb-2 flex justify-center text-primary">
 				<icons.brand aria-hidden="true" class="size-16 shrink-0" />
@@ -66,7 +66,10 @@
 					/>
 				</div>
 				{#if form?.error}
-					<p role="alert" class="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+					<p
+						role="alert"
+						class="rounded-card-inner bg-destructive/10 px-4 py-3 text-sm text-destructive"
+					>
 						{form.error}
 					</p>
 				{/if}

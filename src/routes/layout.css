@@ -15,6 +15,8 @@
 	--popover-foreground: oklch(0.26 0.045 30);
 	--primary: oklch(0.54 0.2 29);
 	--primary-foreground: oklch(0.99 0.01 85);
+	/* Hover is a darker tomato, not an opacity: white text keeps its contrast. */
+	--primary-hover: oklch(0.48 0.19 29);
 	--secondary: oklch(0.91 0.08 175);
 	--secondary-foreground: oklch(0.3 0.07 190);
 	--muted: oklch(0.955 0.03 85);
@@ -22,8 +24,9 @@
 	--accent: oklch(0.9 0.14 92);
 	--accent-foreground: oklch(0.3 0.06 60);
 	--destructive: oklch(0.5 0.22 25);
-	--border: oklch(0.89 0.04 70);
-	--input: oklch(0.87 0.05 70);
+	/* Borders and field outlines reach 3:1 on the cream background (WCAG 1.4.11). */
+	--border: oklch(0.63 0.06 60);
+	--input: oklch(0.6 0.07 60);
 	--ring: oklch(0.62 0.2 29);
 	--chart-1: oklch(0.65 0.2 29);
 	--chart-2: oklch(0.7 0.14 175);
@@ -37,7 +40,7 @@
 	--sidebar-primary-foreground: oklch(0.99 0.01 85);
 	--sidebar-accent: oklch(0.91 0.08 175);
 	--sidebar-accent-foreground: oklch(0.3 0.07 190);
-	--sidebar-border: oklch(0.89 0.04 70);
+	--sidebar-border: oklch(0.63 0.06 60);
 	--sidebar-ring: oklch(0.62 0.2 29);
 }
 
@@ -50,15 +53,17 @@
 	--popover-foreground: oklch(0.96 0.02 85);
 	--primary: oklch(0.74 0.17 35);
 	--primary-foreground: oklch(0.22 0.05 30);
+	--primary-hover: oklch(0.8 0.15 35);
 	--secondary: oklch(0.36 0.07 190);
 	--secondary-foreground: oklch(0.93 0.07 175);
 	--muted: oklch(0.29 0.05 300);
 	--muted-foreground: oklch(0.76 0.04 85);
 	--accent: oklch(0.84 0.15 92);
 	--accent-foreground: oklch(0.25 0.05 60);
-	--destructive: oklch(0.72 0.17 22);
+	/* Light enough for 4.5:1 on its own /10-/20 tints. */
+	--destructive: oklch(0.78 0.14 22);
 	--border: oklch(1 0 0 / 14%);
-	--input: oklch(1 0 0 / 20%);
+	--input: oklch(1 0 0 / 40%);
 	--ring: oklch(0.74 0.17 35);
 	--chart-1: oklch(0.74 0.17 35);
 	--chart-2: oklch(0.78 0.13 175);
@@ -103,6 +108,7 @@
 	--color-secondary: var(--secondary);
 	--color-primary-foreground: var(--primary-foreground);
 	--color-primary: var(--primary);
+	--color-primary-hover: var(--primary-hover);
 	--color-popover-foreground: var(--popover-foreground);
 	--color-popover: var(--popover);
 	--color-card-foreground: var(--card-foreground);
@@ -116,6 +122,10 @@
 	--radius-2xl: calc(var(--radius) * 1.8);
 	--radius-3xl: calc(var(--radius) * 2.2);
 	--radius-4xl: calc(var(--radius) * 2.6);
+	/* Cards and panels: smaller than the pill-shaped controls so text clears the corners. Rows
+	   inside a card use the inner radius. Hero and empty-state surfaces keep rounded-3xl. */
+	--radius-card: 1.5rem;
+	--radius-card-inner: 1rem;
 }
 
 @layer base {
@@ -139,6 +149,15 @@
 	html {
 		-webkit-tap-highlight-color: transparent;
 	}
+}
+
+/* The shared card surface: radius, border, background and padding of every card and panel. */
+@utility card-surface {
+	border-radius: var(--radius-card);
+	border-width: 1px;
+	background-color: var(--color-card);
+	color: var(--color-card-foreground);
+	padding: calc(var(--spacing) * 4);
 }
 
 @layer components {

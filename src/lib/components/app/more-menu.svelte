@@ -4,7 +4,8 @@
 	import { de } from '#lib/i18n/de.ts';
 	import { CLEAR_DATA_CACHES, type AppMessage } from '#lib/sw/messages.ts';
 	import { cn } from '#lib/utils.js';
-	import { moreIcon, moreNav, logoutIcon } from './nav-items.ts';
+	import { setMode, userPrefersMode } from 'mode-watcher';
+	import { moreIcon, moreNav, logoutIcon, themeChoices } from './nav-items.ts';
 
 	let { class: className, side = 'top' }: { class?: string; side?: 'top' | 'right' } = $props();
 
@@ -37,6 +38,21 @@
 				{/snippet}
 			</DropdownMenu.Item>
 		{/each}
+		<DropdownMenu.Separator />
+		<DropdownMenu.Group>
+			<DropdownMenu.GroupHeading>{de.nav.theme}</DropdownMenu.GroupHeading>
+			<DropdownMenu.RadioGroup
+				value={userPrefersMode.current}
+				onValueChange={(value) => setMode(value as (typeof themeChoices)[number]['value'])}
+			>
+				{#each themeChoices as choice (choice.value)}
+					<DropdownMenu.RadioItem value={choice.value} class="min-h-11 text-base">
+						<choice.icon aria-hidden="true" />
+						{choice.label}
+					</DropdownMenu.RadioItem>
+				{/each}
+			</DropdownMenu.RadioGroup>
+		</DropdownMenu.Group>
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item variant="destructive" class="min-h-11 text-base" onSelect={logout}>
 			<LogoutIcon aria-hidden="true" />

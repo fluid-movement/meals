@@ -18,3 +18,10 @@ export const moreNav = [
 ] as const;
 
 export const logoutIcon = icons.logout;
+
+/** The theme choice in the "Mehr" menu; mode-watcher stores it. */
+export const themeChoices = [
+	{ value: 'light', label: de.nav.themeLight, icon: icons.themeLight },
+	{ value: 'dark', label: de.nav.themeDark, icon: icons.themeDark },
+	{ value: 'system', label: de.nav.themeSystem, icon: icons.themeSystem }
+] as const;

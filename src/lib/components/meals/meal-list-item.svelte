@@ -23,7 +23,7 @@
 
 <a
 	href={resolve('/meals/[id]', { id: meal.id })}
-	class="press flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-3xl border bg-card p-3 transition-colors hover:bg-muted"
+	class="press flex min-h-16 min-w-0 flex-1 items-center gap-3 card-surface transition-colors hover:bg-muted"
 >
 	{#if isHttpsUrl(meal.image)}
 		<img
@@ -31,12 +31,12 @@
 			alt=""
 			loading="lazy"
 			referrerpolicy="no-referrer"
-			class="size-12 shrink-0 rounded-2xl object-cover"
+			class="size-12 shrink-0 rounded-card-inner object-cover"
 		/>
 	{:else}
 		<span
 			aria-hidden="true"
-			class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-foreground"
+			class="flex size-12 shrink-0 items-center justify-center rounded-card-inner bg-accent text-accent-foreground"
 		>
 			<icons.meal aria-hidden="true" class="size-6 shrink-0" />
 		</span>

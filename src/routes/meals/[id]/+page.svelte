@@ -82,7 +82,7 @@
 {#if meal.archived_at}
 	<div
 		role="status"
-		class="mb-4 flex flex-col gap-3 rounded-3xl border-2 border-dashed bg-muted p-4 sm:flex-row sm:items-center sm:justify-between"
+		class="mb-4 flex flex-col gap-3 rounded-card border-2 border-dashed bg-muted p-4 sm:flex-row sm:items-center sm:justify-between"
 	>
 		<p class="flex items-center gap-2">
 			<icons.archive aria-hidden="true" class="size-5 shrink-0" />{de.meals.archivedNotice}
@@ -153,7 +153,7 @@
 	{/if}
 
 	{#if meal.urls.length > 0 || meal.book_title || meal.book_page}
-		<Card.Root class="rounded-3xl">
+		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 font-display text-lg">
 					<icons.book aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.meals.detail
@@ -191,7 +191,7 @@
 		</Card.Root>
 	{/if}
 
-	<Card.Root class="rounded-3xl">
+	<Card.Root>
 		<Card.Header>
 			<Card.Title class="flex items-center gap-2 font-display text-lg">
 				<icons.history aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.meals.history
@@ -231,7 +231,7 @@
 	</Card.Root>
 
 	{#if meal.notes}
-		<Card.Root class="rounded-3xl">
+		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 font-display text-lg">
 					<icons.note aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.meals.detail

@@ -92,3 +92,6 @@
 * [/meals/new and edit pages are not refreshed on focus](/findings/01MAD4576E5MVXGZ7CVNF0V76X.md) - `isCacheableRequest` excludes them, so focus revalidation never reloads their data.
 * [Throwaway checks run (file deleted)](/findings/01MAD4576GG1NG6CFZZ1Q15R0X.md) - With the service worker blocked: typing in /search or /surprise and then clicking the Plan nav link gave no pageerror, and the URL stayed on /plan after 1s.
 * [First unit run after idle failed on a Postgres connect timeout](/findings/01MAD4576JS5ZFD1Z6KF2HXVPQ.md) - `pnpm test:unit --run` hit "Tests need Postgres ...
+* [Contrast helper and measured values](/findings/01MAD5M1M4HJK2NW8B5C7R10SJ.md) - `src/lib/server/test/contrast.ts` parses the `:root` and `.dark` blocks of `layout.css`, converts oklch to sRGB with the CSS Color 4 matrices (clamped to gamut), and alpha-composites tints in sRGB.
+* [Theme class switches after hydration](/findings/01MAD5M1M6MDM1ZS4Z2SH09PTM.md) - If the "Mehr" menu is clicked before hydration finishes, nothing opens.
+* [Plural "eure" in the strip's empty text](/findings/01MAD5M1M88QP7XSMAR9JXM9KK.md) - `de.suggest.emptyText` says "importiere eure Sammlung", which breaks the singular-du decision.

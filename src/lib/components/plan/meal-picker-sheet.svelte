@@ -53,7 +53,7 @@
 		planForm({ success, onbusy: (b) => (busy = b), onsuccess: close });
 
 	const row =
-		'press flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-base transition-colors hover:bg-muted disabled:opacity-50';
+		'press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted disabled:opacity-50';
 </script>
 
 <Sheet.Root bind:open>

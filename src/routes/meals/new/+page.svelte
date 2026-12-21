@@ -61,7 +61,7 @@
 	{/key}
 
 	{#if form?.errors && Object.keys(form.errors).length > 0}
-		<p role="alert" class="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+		<p role="alert" class="rounded-card-inner bg-destructive/10 px-4 py-3 text-sm text-destructive">
 			{de.meals.errors.form}
 		</p>
 	{/if}
@@ -69,7 +69,7 @@
 	{#if duplicates.length > 0}
 		<div
 			role="alert"
-			class="flex flex-col gap-3 rounded-3xl border-2 border-accent bg-accent/30 p-4"
+			class="flex flex-col gap-3 rounded-card border-2 border-accent bg-accent/30 p-4"
 		>
 			<p class="font-display text-lg font-semibold">{de.meals.duplicateTitle}</p>
 			<p>{de.meals.duplicateText}</p>

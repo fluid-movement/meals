@@ -267,3 +267,9 @@
 * [Timestamp formatter and zone via root layout data](/decisions/01MAD45768D64CY08XCMB3HCNZ.md) - `formatTimestamp(at, timeZone)` caches one `Intl.DateTimeFormat` per zone.
 * [New search e2e does not compare to an exact unfiltered count](/decisions/01MAD4576AJJTVKVE2P82F6XXA.md) - All spec files share one e2e database and run in parallel, and golden-path creates a meal.
 * [Focus-refresh e2e runs without the service worker](/decisions/01MAD4576C2N1GETZ26Q52V6WR.md) - The new case sits in `test.describe` with `serviceWorkers: 'block'`.
+* [Card radius token plus a `card-surface` utility, not Card.Root everywhere](/decisions/01MAD5M1KR1HC14KFCE955PPJ2.md) - `@theme inline` defines `--radius-card: 1.5rem` (24px, used as `rounded-card`) and `--radius-card-inner: 1rem` (`rounded-card-inner`).
+* [Week grid columns are at least 12.5rem, not 11rem](/decisions/01MAD5M1KT3N6Y2A94ZFJ5F6CE.md) - From `lg` the grid is `repeat(auto-fit, minmax(12.5rem, 1fr))`.
+* [Reorder lives in the item sheet and keeps the sheet open](/decisions/01MAD5M1KWB08NPEBF8AS4M6X4.md) - `plan-board` works out the open item's `position` ({index, count}) from the fresh `items` and passes it to the sheet.
+* [Contrast token values](/decisions/01MAD5M1KYP020HB7YAXQSKEV3.md) - - **Light borders:** `--border` is oklch(0.63 0.06 60), about 3.3:1; `--input` and `--sidebar-border` are oklch(0.6 0.07 60), about 3.8:1.
+* [Theme choice uses mode-watcher's setMode/userPrefersMode in a radio group](/decisions/01MAD5M1M0XGYVC4RZGMSKG11A.md) - The choices are a `DropdownMenu.RadioGroup` under the heading "Darstellung", with items Hell / Dunkel / System (lucide Sun/Moon/Monitor, `min-h-11`).
+* [Plan flow e2e is a new file, not part of the golden path](/decisions/01MAD5M1M2DQACGE2EJVRNWMHZ.md) - The golden path deliberately never reloads, and this criterion needs a reload.

@@ -45,7 +45,7 @@
 	{/key}
 
 	{#if form?.errors && Object.keys(form.errors).length > 0}
-		<p role="alert" class="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+		<p role="alert" class="rounded-card-inner bg-destructive/10 px-4 py-3 text-sm text-destructive">
 			{de.meals.errors.form}
 		</p>
 	{/if}

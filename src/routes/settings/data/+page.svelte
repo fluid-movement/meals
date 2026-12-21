@@ -109,7 +109,7 @@
 
 <PageHeader title={s.title} subtitle={s.subtitle} />
 
-<section class="mb-6 flex flex-col gap-3 rounded-3xl border bg-card p-4">
+<section class="mb-6 flex flex-col gap-3 card-surface">
 	<h2 class="flex items-center gap-2 font-display text-xl font-semibold">
 		<icons.download aria-hidden="true" class="size-5 shrink-0 text-primary" />{s.exportTitle}
 	</h2>
@@ -120,7 +120,7 @@
 				href={exportUrl(item.kind)}
 				download
 				data-sveltekit-reload
-				class="press flex min-h-11 flex-col gap-1 rounded-2xl border-2 bg-background p-3 hover:bg-accent"
+				class="press flex min-h-11 flex-col gap-1 rounded-card-inner border-2 bg-background p-3 hover:bg-accent"
 			>
 				<span class="flex items-center gap-2 font-semibold">
 					<item.icon aria-hidden="true" class="size-5 shrink-0 text-primary" />{item.label}
@@ -131,7 +131,7 @@
 	</div>
 </section>
 
-<section class="flex flex-col gap-4 rounded-3xl border bg-card p-4">
+<section class="flex flex-col gap-4 card-surface">
 	<h2 class="flex items-center gap-2 font-display text-xl font-semibold">
 		<icons.upload aria-hidden="true" class="size-5 shrink-0 text-primary" />{s.importTitle}
 	</h2>
@@ -145,7 +145,7 @@
 			type="file"
 			accept="application/json,.json"
 			onchange={onFile}
-			class="min-h-11 rounded-2xl border border-input bg-background p-2 text-base file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-primary-foreground"
+			class="min-h-11 rounded-card-inner border border-input bg-background p-2 text-base file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-primary-foreground"
 		/>
 	</div>
 
@@ -153,7 +153,7 @@
 		<legend class="mb-2 text-sm font-medium">{s.mode}</legend>
 		{#each modes as m (m)}
 			<label
-				class="flex min-h-11 items-center gap-3 rounded-2xl border px-3 has-checked:border-primary"
+				class="flex min-h-11 items-center gap-3 rounded-card-inner border px-3 has-checked:border-primary"
 			>
 				<input
 					type="radio"
@@ -172,10 +172,10 @@
 		<div class="flex flex-col gap-3" aria-live="polite">
 			<h3 class="font-display text-lg font-semibold">{s.preview}</h3>
 			{#if report.error}
-				<p class="rounded-2xl bg-destructive/15 p-3 text-destructive">{report.error}</p>
+				<p class="rounded-card-inner bg-destructive/15 p-3 text-destructive">{report.error}</p>
 			{/if}
 			{#if report.kind === 'backup'}
-				<p class="rounded-2xl bg-accent p-3 text-accent-foreground">{s.backupNotice}</p>
+				<p class="rounded-card-inner bg-accent p-3 text-accent-foreground">{s.backupNotice}</p>
 				{#if report.backup}
 					<p class="text-sm text-muted-foreground">
 						{t('data.backupCounts', {
@@ -197,7 +197,7 @@
 				</p>
 			{/if}
 			{#if report.errors.length > 0}
-				<div class="rounded-2xl border-2 border-destructive/40 p-3">
+				<div class="rounded-card-inner border-2 border-destructive/40 p-3">
 					<p class="font-semibold text-destructive">{s.errorsTitle}</p>
 					<p class="mb-2 text-sm text-muted-foreground">{s.errorsText}</p>
 					<ul class="flex flex-col gap-1 text-sm">
@@ -210,7 +210,7 @@
 			{#if report.rows.length > 0}
 				<ul class="flex max-h-96 flex-col gap-2 overflow-y-auto">
 					{#each report.rows as row (row.index)}
-						<li class="flex flex-wrap items-center gap-2 rounded-2xl border p-2">
+						<li class="flex flex-wrap items-center gap-2 rounded-card-inner border p-2">
 							<span class="rounded-full px-3 py-0.5 text-sm {statusClass[row.status]}">
 								{s.status[row.status]}
 							</span>

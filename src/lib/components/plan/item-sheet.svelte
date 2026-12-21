@@ -1,4 +1,4 @@
-<!-- Actions on one planned item: note and who cooks, move, duplicate, remove. -->
+<!-- Actions on one planned item: order in its slot, note and who cooks, move, duplicate, remove. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -17,6 +17,7 @@
 	let {
 		open = $bindable(false),
 		item,
+		position,
 		cooks,
 		actionPrefix,
 		onmove,
@@ -24,6 +25,8 @@
 	}: {
 		open?: boolean;
 		item: PlanItem | null;
+		/** The item's place among the items of its day and slot (0-based index). */
+		position: { index: number; count: number };
 		cooks: PlanCook[];
 		actionPrefix: string;
 		onmove: (item: PlanItem) => void;
@@ -67,6 +70,31 @@
 			</Sheet.Header>
 
 			<div class="flex flex-col gap-5 px-6 pb-6">
+				{#if position.count > 1}
+					<!-- Reordering keeps the sheet open, so an item can move several places. -->
+					<div class="grid grid-cols-2 gap-2" role="group" aria-label={de.plan.item.order}>
+						{#each [{ dir: 'up', label: de.plan.moveUp, icon: icons.moveUp, off: position.index <= 0 }, { dir: 'down', label: de.plan.moveDown, icon: icons.moveDown, off: position.index >= position.count - 1 }] as btn (btn.dir)}
+							<form
+								method="POST"
+								action="{actionPrefix}/reorder"
+								class="flex"
+								{@attach planForm({ onbusy })}
+							>
+								<input type="hidden" name="id" value={item.id} />
+								<input type="hidden" name="direction" value={btn.dir} />
+								<Button
+									type="submit"
+									variant="outline"
+									disabled={busy || btn.off}
+									class="press h-11 w-full rounded-full text-base"
+								>
+									<btn.icon data-icon="inline-start" aria-hidden="true" />
+									{btn.label}
+								</Button>
+							</form>
+						{/each}
+					</div>
+				{/if}
 				<form
 					method="POST"
 					action="{actionPrefix}/update"

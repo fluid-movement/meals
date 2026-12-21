@@ -6,7 +6,6 @@
 	import { formatDayMonth, formatWeekdayShort, formatLongDate } from '#lib/i18n/format.ts';
 	import { collapsedDay, SLOTS, type PlanSlot } from '#lib/plan-view.ts';
 	import { cn } from '#lib/utils.js';
-	import { planForm } from './plan-form.ts';
 	import type { PlanItem } from './types.ts';
 
 	let {
@@ -14,7 +13,6 @@
 		items,
 		today,
 		full,
-		actionPrefix,
 		showDayLink = true,
 		onadd,
 		onopen
@@ -25,8 +23,6 @@
 		today: string;
 		/** true: all four slots (desktop grid, day view); false: collapsed phone view. */
 		full: boolean;
-		/** Query prefix for form actions, e.g. "?week=2026-12-21&". */
-		actionPrefix: string;
 		showDayLink?: boolean;
 		onadd: (slot: PlanSlot) => void;
 		onopen: (item: PlanItem) => void;
@@ -46,13 +42,13 @@
 	const shownSlots = $derived(full ? SLOTS : collapsed.shown);
 
 	const iconBtn =
-		'press flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted disabled:opacity-30 lg:size-8';
+		'press flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted lg:size-8';
 </script>
 
 <section
 	aria-label={formatLongDate(date)}
 	class={cn(
-		'flex min-w-0 flex-col gap-3 rounded-3xl border bg-card p-3',
+		'flex min-w-0 flex-col gap-3 card-surface',
 		isToday && 'border-2 border-primary shadow-md'
 	)}
 >
@@ -79,7 +75,7 @@
 			<div class="flex items-center justify-between gap-1">
 				<h3 class="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-muted-foreground">
 					<SlotIcon of={slot} />
-					<span class="truncate">{de.plan.slots[slot]}</span>
+					<span class="min-w-0 break-words">{de.plan.slots[slot]}</span>
 				</h3>
 				<button
 					type="button"
@@ -92,11 +88,11 @@
 			</div>
 			{#if bySlot[slot].length > 0}
 				<ul class="flex flex-col gap-1.5">
-					{#each bySlot[slot] as item, i (item.id)}
-						<li class="flex items-stretch gap-1 rounded-2xl bg-muted/60">
+					{#each bySlot[slot] as item (item.id)}
+						<li class="flex rounded-card-inner bg-muted/60">
 							<button
 								type="button"
-								class="press flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-2xl px-3 py-2 text-left transition-colors hover:bg-muted"
+								class="press flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-card-inner px-3 py-2 text-left transition-colors hover:bg-muted"
 								aria-label={t('plan.openItem', { name: item.meal.name })}
 								onclick={() => onopen(item)}
 							>
@@ -124,29 +120,11 @@
 									</span>
 								{/if}
 							</button>
-							{#if bySlot[slot].length > 1}
-								<div class="flex shrink-0 flex-col justify-center">
-									{#each [{ dir: 'up', label: de.plan.moveUp, icon: icons.moveUp, off: i === 0 }, { dir: 'down', label: de.plan.moveDown, icon: icons.moveDown, off: i === bySlot[slot].length - 1 }] as btn (btn.dir)}
-										<form method="POST" action="{actionPrefix}/reorder" {@attach planForm()}>
-											<input type="hidden" name="id" value={item.id} />
-											<input type="hidden" name="direction" value={btn.dir} />
-											<button
-												type="submit"
-												class={iconBtn}
-												aria-label={btn.label}
-												disabled={btn.off}
-											>
-												<btn.icon aria-hidden="true" class="size-4" />
-											</button>
-										</form>
-									{/each}
-								</div>
-							{/if}
 						</li>
 					{/each}
 				</ul>
 			{:else}
-				<p class="text-muted-foreground/70">
+				<p class="text-muted-foreground">
 					<icons.empty aria-hidden="true" class="size-4" />
 				</p>
 			{/if}

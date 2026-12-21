@@ -96,7 +96,7 @@
 		'press inline-flex min-h-11 items-center gap-1 rounded-full border px-4 text-base transition-colors';
 </script>
 
-<fieldset class="flex min-w-0 flex-col gap-3 rounded-3xl border bg-card p-4">
+<fieldset class="flex min-w-0 flex-col gap-3 card-surface">
 	<legend class="inline-flex items-center gap-1.5 px-1 font-medium">
 		<icons.tag aria-hidden="true" class="size-4 shrink-0" />{p.label}
 	</legend>
@@ -126,7 +126,7 @@
 	{/if}
 
 	{#if openSuggestions.length > 0}
-		<div class="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-accent p-3">
+		<div class="flex flex-col gap-2 rounded-card-inner border-2 border-dashed border-accent p-3">
 			<div class="flex items-start justify-between gap-2">
 				<div>
 					<p class="flex items-center gap-1.5 text-sm font-medium">

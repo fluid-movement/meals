@@ -41,6 +41,8 @@ import LinkIcon from '@lucide/svelte/icons/link';
 import LogOutIcon from '@lucide/svelte/icons/log-out';
 import MergeIcon from '@lucide/svelte/icons/merge';
 import MinusIcon from '@lucide/svelte/icons/minus';
+import MonitorIcon from '@lucide/svelte/icons/monitor';
+import MoonIcon from '@lucide/svelte/icons/moon';
 import PencilIcon from '@lucide/svelte/icons/pencil';
 import PlusIcon from '@lucide/svelte/icons/plus';
 import SaladIcon from '@lucide/svelte/icons/salad';
@@ -76,6 +78,10 @@ export const icons = {
 	data: DatabaseIcon,
 	backup: DatabaseBackupIcon,
 	logout: LogOutIcon,
+	// Theme choice
+	themeLight: SunIcon,
+	themeDark: MoonIcon,
+	themeSystem: MonitorIcon,
 	brand: ChefHatIcon,
 	suggestion: SparklesIcon,
 	// Meal facts

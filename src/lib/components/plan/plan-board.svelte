@@ -35,11 +35,11 @@
 		suggestions?: PlanMeal[];
 		today: string;
 		actionPrefix: string;
-		/** week: collapsed cards on phones, 7 columns from lg; day: one card with all slots. */
+		/** week: collapsed cards on phones, full cards from lg; day: one card with all slots. */
 		variant: 'week' | 'day';
 	} = $props();
 
-	// Tailwind's lg breakpoint: the week shows every slot in a 7-column grid from here.
+	// Tailwind's lg breakpoint: the week shows every slot from here, in as many columns as fit.
 	const desktop = new MediaQuery('min-width: 64rem', false);
 	const full = $derived(variant === 'day' || desktop.current);
 
@@ -50,6 +50,14 @@
 	let activeId = $state<string | null>(null);
 	// Look the item up in fresh data so the sheet reflects saved changes.
 	const activeItem = $derived(items.find((i) => i.id === activeId) ?? null);
+	// Its place among the items of the same day and slot, for the sheet's reorder buttons.
+	const activeSiblings = $derived(
+		activeItem ? items.filter((i) => i.date === activeItem.date && i.slot === activeItem.slot) : []
+	);
+	const activePosition = $derived({
+		index: activeSiblings.findIndex((i) => i.id === activeId),
+		count: activeSiblings.length
+	});
 
 	let assignOpen = $state(false);
 	let assignMode = $state<'move' | 'duplicate'>('move');
@@ -72,10 +80,14 @@
 	}
 </script>
 
+<!-- From lg every column is at least 12.5rem, so item names keep about 140px: seven columns only
+	fit on wide screens (about 1900px with the sidebar), fewer below. -->
 <div
 	class={cn(
 		'grid gap-3',
-		variant === 'week' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 lg:gap-2' : 'grid-cols-1'
+		variant === 'week'
+			? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] lg:gap-2'
+			: 'grid-cols-1'
 	)}
 >
 	{#each dates as date (date)}
@@ -84,7 +96,6 @@
 			items={items.filter((i) => i.date === date)}
 			{today}
 			{full}
-			{actionPrefix}
 			showDayLink={variant === 'week'}
 			onadd={(slot: PlanSlot) => openPicker(date, slot)}
 			onopen={openItem}
@@ -93,7 +104,7 @@
 </div>
 
 {#if variant === 'day' && items.length === 0}
-	<div class="mt-4 rounded-3xl border bg-card p-3">
+	<div class="mt-4 card-surface">
 		<RediscoverStrip
 			meals={suggestions}
 			action="{actionPrefix}/plan"
@@ -129,7 +140,7 @@
 							type="submit"
 							name="id"
 							value={r.id}
-							class="press flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left text-base transition-colors hover:bg-muted"
+							class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted"
 						>
 							{#if isHttpsUrl(r.meal.image)}
 								<img
@@ -165,6 +176,7 @@
 <ItemSheet
 	bind:open={itemOpen}
 	item={activeItem}
+	position={activePosition}
 	{cooks}
 	{actionPrefix}
 	onmove={(item: PlanItem) => openAssign(item, 'move')}

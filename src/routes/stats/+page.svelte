@@ -40,14 +40,14 @@
 <PageHeader title={de.stats.title} subtitle={de.stats.subtitle} />
 
 <div class="flex flex-col gap-4">
-	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-library">
+	<section class="card-surface" aria-labelledby="stats-library">
 		<h2 id="stats-library" class="flex items-center gap-2 font-display text-xl font-semibold">
 			<icons.meal aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats.libraryTitle}
 		</h2>
 		{#if hasMeals}
 			<dl class="mt-3 grid grid-cols-3 gap-2 text-center">
 				{#each [{ n: data.library.active, label: de.stats.libraryActive }, { n: data.library.neverEaten, label: de.stats.libraryNever }, { n: data.library.liked, label: de.stats.libraryLiked }] as stat (stat.label)}
-					<div class="flex flex-col rounded-2xl bg-muted/60 p-2">
+					<div class="flex flex-col rounded-card-inner bg-muted/60 p-2">
 						<dd class="font-display text-3xl font-semibold tabular-nums">
 							{formatNumber(stat.n)}
 						</dd>
@@ -63,7 +63,7 @@
 		{/if}
 	</section>
 
-	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-most">
+	<section class="card-surface" aria-labelledby="stats-most">
 		<h2 id="stats-most" class="flex items-center gap-2 font-display text-xl font-semibold">
 			<icons.mostEaten aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats
 				.mostEatenTitle}
@@ -98,7 +98,7 @@
 		{/if}
 	</section>
 
-	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-tags">
+	<section class="card-surface" aria-labelledby="stats-tags">
 		<h2 id="stats-tags" class="flex items-center gap-2 font-display text-xl font-semibold">
 			<icons.tag aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats.tagsTitle}
 		</h2>
@@ -122,7 +122,7 @@
 		{/if}
 	</section>
 
-	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-variety">
+	<section class="card-surface" aria-labelledby="stats-variety">
 		<h2 id="stats-variety" class="flex items-center gap-2 font-display text-xl font-semibold">
 			<icons.variety aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats
 				.varietyTitle}
@@ -153,7 +153,7 @@
 		{/if}
 	</section>
 
-	<section class="rounded-3xl border bg-card p-4" aria-labelledby="stats-forgotten">
+	<section class="card-surface" aria-labelledby="stats-forgotten">
 		<h2 id="stats-forgotten" class="flex items-center gap-2 font-display text-xl font-semibold">
 			<icons.forgotten aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.stats
 				.forgottenTitle}
@@ -167,7 +167,7 @@
 					<li>
 						<a
 							href={resolve('/meals/[id]', { id: m.id })}
-							class="press flex min-h-12 flex-col justify-center rounded-2xl px-3 py-2 hover:bg-muted"
+							class="press flex min-h-12 flex-col justify-center rounded-card-inner px-3 py-2 hover:bg-muted"
 						>
 							<span class="truncate text-base">{m.name}</span>
 							<span class="text-sm text-muted-foreground">
@@ -182,7 +182,7 @@
 		{/if}
 	</section>
 
-	<section class="rounded-3xl border bg-card p-3">
+	<section class="card-surface">
 		<RediscoverStrip
 			meals={data.rediscover}
 			action="?/plan"

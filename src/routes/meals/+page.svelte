@@ -100,7 +100,7 @@
 						<Button
 							type="submit"
 							variant="secondary"
-							class="press h-full min-h-12 rounded-3xl px-4 text-base"
+							class="press h-full min-h-12 rounded-full px-4 text-base"
 						>
 							<icons.restore aria-hidden="true" class="size-5" />
 							<span class="sr-only sm:not-sr-only">{de.meals.restore}</span>

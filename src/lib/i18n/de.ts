@@ -18,7 +18,11 @@ export const de = {
 		surprise: 'Überrasch uns',
 		tags: 'Tags',
 		data: 'Daten',
-		logout: 'Abmelden'
+		logout: 'Abmelden',
+		theme: 'Darstellung',
+		themeLight: 'Hell',
+		themeDark: 'Dunkel',
+		themeSystem: 'System'
 	},
 	common: {
 		save: 'Speichern',
@@ -248,7 +252,8 @@ export const de = {
 			move: 'Verschieben',
 			duplicate: 'Duplizieren',
 			remove: 'Entfernen',
-			showMeal: 'Zum Gericht'
+			showMeal: 'Zum Gericht',
+			order: 'Reihenfolge'
 		},
 		assign: {
 			date: 'Tag',

@@ -92,7 +92,7 @@
 <PageHeader title={s.title} subtitle={s.subtitle} />
 
 {#if data.suggestions.length > 0}
-	<section class="mb-6 flex flex-col gap-3 rounded-3xl border-2 border-accent bg-accent/30 p-4">
+	<section class="mb-6 flex flex-col gap-3 rounded-card border-2 border-accent bg-accent/30 p-4">
 		<h2 class="flex items-center gap-2 font-display text-lg font-semibold">
 			<icons.suggestion
 				aria-hidden="true"
@@ -124,7 +124,7 @@
 {:else}
 	<ul class="flex flex-col gap-2">
 		{#each data.tags as tag (tag.id)}
-			<li class="flex flex-col gap-2 rounded-3xl border bg-card p-3">
+			<li class="flex flex-col gap-2 card-surface">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<div class="min-w-0">
 						<p class="font-display text-lg font-semibold break-words">{tag.name}</p>
@@ -185,7 +185,7 @@
 	<p class="text-muted-foreground">{s.categoriesText}</p>
 	<ul class="flex flex-col gap-2">
 		{#each data.categories as category (category.id)}
-			<li class="flex items-center justify-between gap-2 rounded-3xl border bg-card p-3">
+			<li class="flex items-center justify-between gap-2 card-surface">
 				<span class="min-w-0 font-medium break-words">{category.name}</span>
 				<span class="flex gap-1">
 					<Button
@@ -236,7 +236,7 @@
 
 {#snippet errorLine(action: string)}
 	{#if dialogError?.action === action}
-		<p role="alert" class="rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+		<p role="alert" class="rounded-card-inner bg-destructive/10 px-4 py-3 text-sm text-destructive">
 			{dialogError.text}
 		</p>
 	{/if}
@@ -324,7 +324,7 @@
 						{s.mergeSwap}
 					</Button>
 				</div>
-				<p class="rounded-2xl bg-muted px-4 py-3 font-medium">
+				<p class="rounded-card-inner bg-muted px-4 py-3 font-medium">
 					{t('tags.mergeAffected', { n: mergeSource.meal_count })}
 				</p>
 				{@render errorLine('mergeTags')}
