@@ -11,3 +11,5 @@
 - 2026-12-21T11:41:26Z claude-code: Problems: - The agent skill that ships the schema plus examples is named in the decision but not in this brief's requirement, so I did not build it. - The JSON Schema is in `static/`, but `/meal-inspo.schema.json` is not on the route guard's public-file list, so it is only served to signed-in users. That is enough for "published in the repo"; making it public is a separate choice.
 
 - 2026-12-21T11:41:47Z claude-code: gate ccb8973422787df6396bdf1743f91e84d778288a covers ccb8973422787df6396bdf1743f91e84d778288a: 0 check+lint+unit
+
+- 2026-12-21T11:42:12Z claude-code: Check failed: None. I did not run the Playwright e2e tests, because no criterion requires them. I did not review the UI page beyond the diff stat.
