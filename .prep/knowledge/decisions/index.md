@@ -108,3 +108,15 @@
 * [Filters apply via `goto(..., { replace: true, reset: false })`](/decisions/01MAC5WQY26JN98AZVW1E2GEP0.md) - Tag, effort and liked changes apply at once.
 * [Results capped at 200](/decisions/01MAC5WQY2PZ6VB3FNE3FN2WP5.md) - `SEARCH_LIMIT` is 200, and the page shows a hint when the cap is hit.
 * [Card actions post to the search page with the current query string preserved](/decisions/01MAC5WQY3FYPRVT0VEJN4AD5B.md) - Actions are `?<current query>&/toggleLike`, `/request` and `/plan`, the same pattern as the meals page, so the filters survive the invalidate.
+* [Field names follow the shared meal schema, not the short names in the brief](/decisions/01MAC6G3NY5YQ93N0CYT1ZWQTZ.md) - Meal rows reuse `mealSchema` as it is: `book_title`, `book_page`, `prep_minutes`, `cook_minutes`, `servings` and `image`, plus `external_id` (snake_case) and `tags`.
+* [Per-row validation instead of one parse of the whole file](/decisions/01MAC6G3NZK46B8G9VHCC98A1X.md) - `parseImport` checks the following in order and refuses the file with a German message at the first failure: 1.
+* [Backup shape: file-local ids](/decisions/01MAC6G3NZPE77X1M00Y8E5MC5.md) - A backup holds `categories[{id,name}]` and `tags[{id,name,category_id,aliases[]}]`.
+* [File kinds are told apart by an optional `kind`](/decisions/01MAC6G3NZV8N4HCPDXK80F9PQ.md) - `kind: "backup"` marks a full backup.
+* [What overwrite replaces](/decisions/01MAC6G3P04ED1TVEXGNE7X8DP.md) - Overwrite replaces the name, all scalar fields (fields missing from the file become NULL), the URLs and the tags with the file's values.
+* [What counts as a duplicate and what counts as a conflict](/decisions/01MAC6G3P08QB1TH9Q5F4KB6BS.md) - Matching follows the dedupe order: `external_id`, else normalized name, else any normalized URL.
+* [How tags are resolved](/decisions/01MAC6G3P0C5BMXCK2QNJ93HCZ.md) - Tags go through `resolveTag`, so aliases count.
+* [Import endpoint takes the raw file as the body](/decisions/01MAC6G3P1630NF7S63R3A7MTJ.md) - The request is a POST of the file as `application/json`, with `?mode=skip|merge|overwrite&dry=0|1` (dry run is the default).
+* [How a restore handles existing rows](/decisions/01MAC6G3P1TDM7EQZMS8KPXR2F.md) - The restore check counts meals only, archived ones included.
+* [Daten page lives at /settings/data](/decisions/01MAC6G3P2NDKX2X8HR48BTG25.md) - I used the path from the brief and pointed the Mehr-menu link (previously `/data`, a route that did not exist) there.
+* [The agent export leaves out archived meals](/decisions/01MAC6G3P2XKWVP94W27PM6B5S.md) - The agent file is for editing and for agents, so archived meals would only be noise.
+* [The JSON Schema is generated and checked by a test](/decisions/01MAC6G3P2ZCNAK6JHEG7TPKXN.md) - `pnpm schema:generate` writes the file with `z.toJSONSchema(…, {io:'input'})` and then runs prettier on it.

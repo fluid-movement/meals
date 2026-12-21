@@ -28,8 +28,11 @@ RUN pnpm run build:cli
 
 # ---- runtime ----
 FROM ${NODE_IMAGE} AS runtime
+# BODY_SIZE_LIMIT: adapter-node's request body cap (default 512K) must sit above the 5 MB
+# import limit, which the import endpoint enforces itself.
 ENV NODE_ENV=production \
 	PORT=3000 \
+	BODY_SIZE_LIMIT=6M \
 	DATA_DIR=/data \
 	MIGRATIONS_DIR=/app/drizzle
 WORKDIR /app

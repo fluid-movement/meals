@@ -1,0 +1,25 @@
+{
+	"format": "meal-inspo",
+	"version": 1,
+	"meals": [
+		{
+			"name": "Omas Lasagne",
+			"urls": ["https://example.com/lasagne?utm_source=newsletter"],
+			"book_title": "Omas Kochbuch",
+			"book_page": "42",
+			"notes": "Mit extra Käse",
+			"effort": 3,
+			"prep_minutes": 30,
+			"cook_minutes": 60,
+			"servings": 4,
+			"tags": ["Nudeln", { "name": "Italienisch", "category": "Küche" }],
+			"external_id": "agent-1"
+		},
+		{
+			"name": "Linsensuppe",
+			"urls": ["https://example.com/linsen"],
+			"effort": 1,
+			"tags": ["Suppe"]
+		}
+	]
+}

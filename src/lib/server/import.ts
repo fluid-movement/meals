@@ -1,0 +1,845 @@
+// Import of meal-inspo JSON files (see #lib/import-export/schema.ts). Every function takes
+// (db, householdId, ...): householdId always comes from locals, and every read and write is scoped
+// to it. An import is parse -> plan (the dry run) -> apply; apply runs in the same transaction as
+// the plan, and a file with any error writes nothing.
+import { and, asc, count, eq } from 'drizzle-orm';
+import type { z } from 'zod';
+import { de, t } from '#lib/i18n/de.ts';
+import {
+	agentMealSchema,
+	backupCategorySchema,
+	backupMealSchema,
+	backupPlannedItemSchema,
+	backupRequestSchema,
+	backupTagSchema,
+	FORMAT,
+	MAX_IMPORT_BYTES,
+	MAX_MEALS,
+	MAX_PLANNED_ITEMS,
+	VERSION,
+	type AgentMeal,
+	type BackupFile,
+	type TagRef
+} from '#lib/import-export/schema.ts';
+import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
+import type { Db } from './db/index';
+import {
+	meal,
+	mealTag,
+	mealUrl,
+	plannedItem,
+	requestedMeal,
+	tag,
+	tagAlias,
+	tagCategory
+} from './db/schema';
+import { resolveTag } from './tags';
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+const e = de.data.errors;
+
+export const importModes = ['skip', 'merge', 'overwrite'] as const;
+export type ImportMode = (typeof importModes)[number];
+
+export function isImportMode(value: unknown): value is ImportMode {
+	return typeof value === 'string' && (importModes as readonly string[]).includes(value);
+}
+
+export type ImportKind = 'meals' | 'backup';
+export type ImportSection = 'file' | 'meals' | 'categories' | 'tags' | 'requests' | 'planned_items';
+export type RowStatus = 'new' | 'duplicate' | 'conflict' | 'error';
+export type RowAction = 'create' | 'skip' | 'merge' | 'overwrite' | 'none';
+
+export type RowError = {
+	section: ImportSection;
+	/** 0-based index in the section's array; null for file-level problems. */
+	index: number | null;
+	label: string | null;
+	messages: string[];
+};
+
+export type MealRowReport = {
+	index: number;
+	name: string;
+	status: RowStatus;
+	/** What confirming would do with this row in the chosen mode. */
+	action: RowAction;
+	match: { kind: 'existing'; id: string; name: string } | { kind: 'file'; index: number } | null;
+	/** Fields where both the file and the existing meal have a different non-empty value. */
+	conflicts: string[];
+};
+
+export type ImportReport = {
+	/** False when the file is refused or has errors: then nothing is (or would be) written. */
+	ok: boolean;
+	kind: ImportKind | null;
+	mode: ImportMode;
+	dryRun: boolean;
+	applied: boolean;
+	/** File-level refusal (German). */
+	error: string | null;
+	errors: RowError[];
+	rows: MealRowReport[];
+	counts: Record<RowStatus, number>;
+	/** Tags that the import would create (dry run) or created. */
+	newTags: string[];
+	backup: {
+		categories: number;
+		tags: number;
+		aliases: number;
+		requests: number;
+		planned_items: number;
+	} | null;
+	result: { created: number; updated: number; skipped: number } | null;
+};
+
+// ---------- parse ----------
+
+type ParsedAgent = { kind: 'meals'; meals: (AgentMeal | null)[]; names: string[] };
+type ParsedBackup = { kind: 'backup'; file: BackupFile | null; names: string[] };
+type Parsed = (ParsedAgent | ParsedBackup) & { errors: RowError[] };
+type ParseResult = { ok: false; error: string } | ({ ok: true } & Parsed);
+
+/** Marks issues without a German message of their own, so they get the generic one. */
+const NO_MESSAGE = '\u0000';
+
+function issueMessages(error: z.ZodError): string[] {
+	return error.issues.map((issue) =>
+		issue.message === NO_MESSAGE
+			? t('data.errors.invalidValue', { path: issue.path.join('.') || '?' })
+			: issue.message
+	);
+}
+
+function labelOf(row: unknown): string | null {
+	if (row && typeof row === 'object' && 'name' in row && typeof row.name === 'string') {
+		return row.name.trim() || null;
+	}
+	return null;
+}
+
+function parseRows<S extends z.ZodType>(
+	schema: S,
+	rows: unknown[],
+	section: ImportSection,
+	errors: RowError[]
+): (z.output<S> | null)[] {
+	return rows.map((row, index) => {
+		const result = schema.safeParse(row, { error: () => NO_MESSAGE });
+		if (result.success) return result.data;
+		errors.push({ section, index, label: labelOf(row), messages: issueMessages(result.error) });
+		return null;
+	});
+}
+
+function byteLength(input: string | Uint8Array): number {
+	return typeof input === 'string' ? Buffer.byteLength(input, 'utf8') : input.byteLength;
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+	!!value && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * Checks size, JSON, envelope and limits, then validates every row on its own so each bad row
+ * gets its own errors. A file-level problem returns { ok: false, error }.
+ */
+export function parseImport(input: string | Uint8Array): ParseResult {
+	if (byteLength(input) > MAX_IMPORT_BYTES) return { ok: false, error: e.tooLarge };
+	let data: unknown;
+	try {
+		data = JSON.parse(typeof input === 'string' ? input : new TextDecoder().decode(input));
+	} catch {
+		return { ok: false, error: e.invalidJson };
+	}
+	if (!isObject(data) || data.format !== FORMAT) return { ok: false, error: e.wrongFormat };
+	if (data.version !== VERSION) return { ok: false, error: e.version };
+	const kind = data.kind ?? 'meals';
+	if (kind !== 'meals' && kind !== 'backup') return { ok: false, error: e.kind };
+
+	const list = (field: string, required: boolean): unknown[] | string => {
+		const value = data[field];
+		if (value === undefined && !required) return [];
+		return Array.isArray(value) ? value : t('data.errors.structure', { field });
+	};
+	const meals = list('meals', true);
+	if (typeof meals === 'string') return { ok: false, error: meals };
+	if (meals.length > MAX_MEALS) {
+		return { ok: false, error: t('data.errors.tooManyMeals', { max: MAX_MEALS }) };
+	}
+	const names = meals.map((row, i) => labelOf(row) ?? t('data.row', { n: i + 1 }));
+	const errors: RowError[] = [];
+
+	if (kind === 'meals') {
+		return {
+			ok: true,
+			kind,
+			names,
+			errors,
+			meals: parseRows(agentMealSchema, meals, 'meals', errors)
+		};
+	}
+
+	const sections = {
+		categories: list('categories', false),
+		tags: list('tags', false),
+		requests: list('requests', false),
+		planned_items: list('planned_items', false)
+	};
+	for (const value of Object.values(sections)) {
+		if (typeof value === 'string') return { ok: false, error: value };
+	}
+	const planned = sections.planned_items as unknown[];
+	if (planned.length > MAX_PLANNED_ITEMS) {
+		return { ok: false, error: t('data.errors.tooManyPlanned', { max: MAX_PLANNED_ITEMS }) };
+	}
+	const file = {
+		format: FORMAT,
+		version: VERSION,
+		kind: 'backup',
+		categories: parseRows(
+			backupCategorySchema,
+			sections.categories as unknown[],
+			'categories',
+			errors
+		),
+		tags: parseRows(backupTagSchema, sections.tags as unknown[], 'tags', errors),
+		meals: parseRows(backupMealSchema, meals, 'meals', errors),
+		requests: parseRows(backupRequestSchema, sections.requests as unknown[], 'requests', errors),
+		planned_items: parseRows(backupPlannedItemSchema, planned, 'planned_items', errors)
+	};
+	checkReferences(file, errors);
+	if (errors.length > 0) return { ok: true, kind, names, errors, file: null };
+	return { ok: true, kind, names, errors, file: file as BackupFile };
+}
+
+type MaybeBackup = {
+	categories: (BackupFile['categories'][number] | null)[];
+	tags: (BackupFile['tags'][number] | null)[];
+	meals: (BackupFile['meals'][number] | null)[];
+	requests: (BackupFile['requests'][number] | null)[];
+	planned_items: (BackupFile['planned_items'][number] | null)[];
+};
+
+/** Unique ids per section, unique external ids, and every reference points into the file. */
+function checkReferences(file: MaybeBackup, errors: RowError[]) {
+	const add = (section: ImportSection, index: number, label: string | null, message: string) =>
+		errors.push({ section, index, label, messages: [message] });
+
+	const idsOf = (section: 'categories' | 'tags' | 'meals') => {
+		const ids = new Set<string>();
+		file[section].forEach((row, index) => {
+			if (!row) return;
+			if (ids.has(row.id))
+				add(section, index, row.name, t('data.errors.duplicateId', { id: row.id }));
+			ids.add(row.id);
+		});
+		return ids;
+	};
+	const categoryIds = idsOf('categories');
+	const tagIds = idsOf('tags');
+	const mealIds = idsOf('meals');
+
+	file.tags.forEach((row, index) => {
+		if (row?.category_id && !categoryIds.has(row.category_id)) {
+			add(
+				'tags',
+				index,
+				row.name,
+				t('data.errors.unknownRef', { path: 'category_id', id: row.category_id })
+			);
+		}
+	});
+	const externalIds = new Set<string>();
+	file.meals.forEach((row, index) => {
+		if (!row) return;
+		for (const id of row.tag_ids) {
+			if (!tagIds.has(id))
+				add('meals', index, row.name, t('data.errors.unknownRef', { path: 'tag_ids', id }));
+		}
+		if (row.external_id) {
+			if (externalIds.has(row.external_id)) {
+				add(
+					'meals',
+					index,
+					row.name,
+					t('data.errors.duplicateExternalId', { id: row.external_id })
+				);
+			}
+			externalIds.add(row.external_id);
+		}
+	});
+	const requested = new Set<string>();
+	file.requests.forEach((row, index) => {
+		if (!row) return;
+		if (!mealIds.has(row.meal_id)) {
+			add(
+				'requests',
+				index,
+				null,
+				t('data.errors.unknownRef', { path: 'meal_id', id: row.meal_id })
+			);
+		} else if (requested.has(row.meal_id)) {
+			add('requests', index, null, e.duplicateRequest);
+		}
+		requested.add(row.meal_id);
+	});
+	file.planned_items.forEach((row, index) => {
+		if (row && !mealIds.has(row.meal_id)) {
+			add(
+				'planned_items',
+				index,
+				null,
+				t('data.errors.unknownRef', { path: 'meal_id', id: row.meal_id })
+			);
+		}
+	});
+}
+
+// ---------- shared write helpers ----------
+
+const cleanName = (value: string) => value.trim().replace(/\s+/g, ' ');
+
+function ensureCategory(tx: Tx, householdId: string, name: string): string {
+	const trimmed = cleanName(name);
+	const normalized = normalizeName(trimmed);
+	const existing = tx
+		.select({ id: tagCategory.id })
+		.from(tagCategory)
+		.where(and(eq(tagCategory.household_id, householdId), eq(tagCategory.normalized, normalized)))
+		.get();
+	if (existing) return existing.id;
+	return tx
+		.insert(tagCategory)
+		.values({ household_id: householdId, name: trimmed, normalized })
+		.returning({ id: tagCategory.id })
+		.all()[0].id;
+}
+
+/** The tag a name resolves to (aliases included), created with its category when missing. */
+function ensureTag(tx: Tx, householdId: string, name: string, category?: string | null): string {
+	const trimmed = cleanName(name);
+	const existing = resolveTag(tx, householdId, trimmed);
+	if (existing) return existing.id;
+	return tx
+		.insert(tag)
+		.values({
+			household_id: householdId,
+			name: trimmed,
+			normalized: normalizeName(trimmed),
+			category_id: category ? ensureCategory(tx, householdId, category) : null
+		})
+		.returning({ id: tag.id })
+		.all()[0].id;
+}
+
+const tagRefName = (ref: TagRef) => (typeof ref === 'string' ? ref : ref.name);
+const tagRefCategory = (ref: TagRef) => (typeof ref === 'string' ? null : (ref.category ?? null));
+
+/** Distinct URLs of a row, first occurrence wins (compared normalized). */
+function distinctUrls(urls: string[]): string[] {
+	const seen = new Set<string>();
+	return urls.filter((url) => {
+		const key = normalizeUrl(url);
+		if (seen.has(key)) return false;
+		seen.add(key);
+		return true;
+	});
+}
+
+function insertUrls(tx: Tx, householdId: string, mealId: string, urls: string[], start = 0) {
+	if (urls.length === 0) return;
+	tx.insert(mealUrl)
+		.values(
+			urls.map((url, i) => ({
+				household_id: householdId,
+				meal_id: mealId,
+				url,
+				url_normalized: normalizeUrl(url),
+				sort_order: start + i
+			}))
+		)
+		.run();
+}
+
+function linkTags(tx: Tx, householdId: string, mealId: string, tagIds: string[]) {
+	const ids = [...new Set(tagIds)];
+	if (ids.length === 0) return;
+	tx.insert(mealTag)
+		.values(ids.map((tag_id) => ({ household_id: householdId, meal_id: mealId, tag_id })))
+		.onConflictDoNothing()
+		.run();
+}
+
+/** Inserts in chunks so large files stay below SQLite's bound-parameter limit. */
+function chunked<T>(rows: T[], size = 500): T[][] {
+	const out: T[][] = [];
+	for (let i = 0; i < rows.length; i += size) out.push(rows.slice(i, i + size));
+	return out;
+}
+
+/** The meal scalar fields an import reads and writes (name handled separately). */
+const FIELDS = [
+	'book_title',
+	'book_page',
+	'notes',
+	'effort',
+	'prep_minutes',
+	'cook_minutes',
+	'servings',
+	'image'
+] as const;
+
+const isBlank = (value: unknown) => value === null || value === undefined || value === '';
+
+function mealValues(row: AgentMeal | BackupFile['meals'][number]) {
+	return {
+		name: row.name,
+		name_normalized: normalizeName(row.name),
+		book_title: row.book_title ?? null,
+		book_page: row.book_page ?? null,
+		notes: row.notes ?? null,
+		effort: row.effort ?? null,
+		prep_minutes: row.prep_minutes ?? null,
+		cook_minutes: row.cook_minutes ?? null,
+		servings: row.servings ?? null,
+		image: row.image ?? null
+	};
+}
+
+// ---------- agent format: plan and apply ----------
+
+type ExistingMeal = typeof meal.$inferSelect;
+
+type Index = {
+	byExternal: Map<string, ExistingMeal>;
+	byName: Map<string, ExistingMeal>;
+	byUrl: Map<string, ExistingMeal>;
+};
+
+/** All meals of the household (archived too), oldest first, keyed by the three dedupe keys. */
+function loadIndex(tx: Tx, householdId: string): Index {
+	const meals = tx
+		.select()
+		.from(meal)
+		.where(eq(meal.household_id, householdId))
+		.orderBy(asc(meal.created_at), asc(meal.id))
+		.all();
+	const index: Index = {
+		byExternal: new Map(),
+		byName: new Map(),
+		byUrl: new Map()
+	};
+	for (const m of meals) {
+		if (m.external_id && !index.byExternal.has(m.external_id))
+			index.byExternal.set(m.external_id, m);
+		if (!index.byName.has(m.name_normalized)) index.byName.set(m.name_normalized, m);
+	}
+	const urls = tx
+		.select({ meal_id: mealUrl.meal_id, url_normalized: mealUrl.url_normalized })
+		.from(mealUrl)
+		.where(eq(mealUrl.household_id, householdId))
+		.orderBy(asc(mealUrl.sort_order))
+		.all();
+	const urlsByMeal = new Map<string, string[]>();
+	for (const u of urls)
+		urlsByMeal.set(u.meal_id, [...(urlsByMeal.get(u.meal_id) ?? []), u.url_normalized]);
+	for (const m of meals) {
+		for (const u of urlsByMeal.get(m.id) ?? []) if (!index.byUrl.has(u)) index.byUrl.set(u, m);
+	}
+	return index;
+}
+
+/** Dedupe key order: external id, else normalized name, else any normalized URL. */
+function findMatch<T>(
+	row: AgentMeal,
+	byExternal: Map<string, T>,
+	byName: Map<string, T>,
+	byUrl: Map<string, T>
+): T | undefined {
+	if (row.external_id) {
+		const hit = byExternal.get(row.external_id);
+		if (hit !== undefined) return hit;
+	}
+	const hit = byName.get(normalizeName(row.name));
+	if (hit !== undefined) return hit;
+	for (const url of row.urls) {
+		const byUrlHit = byUrl.get(normalizeUrl(url));
+		if (byUrlHit !== undefined) return byUrlHit;
+	}
+	return undefined;
+}
+
+function conflictsOf(row: AgentMeal, existing: ExistingMeal): string[] {
+	const out: string[] = [];
+	if (normalizeName(row.name) !== existing.name_normalized) out.push('name');
+	for (const field of FIELDS) {
+		const incoming = row[field];
+		const current = existing[field];
+		if (!isBlank(incoming) && !isBlank(current) && incoming !== current) out.push(field);
+	}
+	if (row.external_id && existing.external_id && row.external_id !== existing.external_id) {
+		out.push('external_id');
+	}
+	return out;
+}
+
+type AgentPlan = {
+	rows: MealRowReport[];
+	newTags: string[];
+};
+
+function planAgent(
+	tx: Tx,
+	householdId: string,
+	parsed: ParsedAgent,
+	mode: ImportMode,
+	index: Index
+): AgentPlan {
+	const fileExternal = new Map<string, number>();
+	const fileName = new Map<string, number>();
+	const fileUrl = new Map<string, number>();
+	const newTags = new Map<string, string>();
+
+	const rows = parsed.meals.map((row, i): MealRowReport => {
+		const name = parsed.names[i];
+		if (!row) {
+			return { index: i, name, status: 'error', action: 'none', match: null, conflicts: [] };
+		}
+		// A row that repeats an earlier row of the same file is skipped in every mode.
+		const earlier = findMatch(row, fileExternal, fileName, fileUrl);
+		if (row.external_id && !fileExternal.has(row.external_id)) fileExternal.set(row.external_id, i);
+		if (!fileName.has(normalizeName(row.name))) fileName.set(normalizeName(row.name), i);
+		for (const url of row.urls)
+			if (!fileUrl.has(normalizeUrl(url))) fileUrl.set(normalizeUrl(url), i);
+		if (earlier !== undefined) {
+			return {
+				index: i,
+				name,
+				status: 'duplicate',
+				action: 'skip',
+				match: { kind: 'file', index: earlier },
+				conflicts: []
+			};
+		}
+
+		const existing = findMatch(row, index.byExternal, index.byName, index.byUrl);
+		const action: RowAction = existing ? mode : 'create';
+		if (action !== 'skip') {
+			for (const ref of row.tags) {
+				const tagName = cleanName(tagRefName(ref));
+				const key = normalizeName(tagName);
+				if (!newTags.has(key) && !resolveTag(tx, householdId, tagName)) newTags.set(key, tagName);
+			}
+		}
+		if (!existing) {
+			return { index: i, name, status: 'new', action, match: null, conflicts: [] };
+		}
+		const conflicts = conflictsOf(row, existing);
+		return {
+			index: i,
+			name,
+			status: conflicts.length > 0 ? 'conflict' : 'duplicate',
+			action,
+			match: { kind: 'existing', id: existing.id, name: existing.name },
+			conflicts
+		};
+	});
+	return { rows, newTags: [...newTags.values()] };
+}
+
+function createFromRow(tx: Tx, householdId: string, row: AgentMeal) {
+	const [created] = tx
+		.insert(meal)
+		.values({ household_id: householdId, ...mealValues(row), external_id: row.external_id ?? null })
+		.returning({ id: meal.id })
+		.all();
+	insertUrls(tx, householdId, created.id, distinctUrls(row.urls));
+	linkTags(
+		tx,
+		householdId,
+		created.id,
+		row.tags.map((ref) => ensureTag(tx, householdId, tagRefName(ref), tagRefCategory(ref)))
+	);
+}
+
+const mealIn = (householdId: string, id: string) =>
+	and(eq(meal.id, id), eq(meal.household_id, householdId));
+
+/** Fills blank fields only, adds missing URLs and tags; never overwrites a non-empty value. */
+function mergeIntoMeal(tx: Tx, householdId: string, id: string, row: AgentMeal) {
+	const current = tx.select().from(meal).where(mealIn(householdId, id)).get();
+	if (!current) return;
+	const patch: Partial<typeof meal.$inferInsert> = {};
+	for (const field of FIELDS) {
+		if (isBlank(current[field]) && !isBlank(row[field])) {
+			(patch as Record<string, unknown>)[field] = row[field];
+		}
+	}
+	if (!current.external_id && row.external_id) patch.external_id = row.external_id;
+	if (Object.keys(patch).length > 0)
+		tx.update(meal).set(patch).where(mealIn(householdId, id)).run();
+
+	const existingUrls = tx
+		.select({ url_normalized: mealUrl.url_normalized, sort_order: mealUrl.sort_order })
+		.from(mealUrl)
+		.where(and(eq(mealUrl.meal_id, id), eq(mealUrl.household_id, householdId)))
+		.all();
+	const known = new Set(existingUrls.map((u) => u.url_normalized));
+	const start = existingUrls.reduce((max, u) => Math.max(max, u.sort_order + 1), 0);
+	insertUrls(
+		tx,
+		householdId,
+		id,
+		distinctUrls(row.urls).filter((url) => !known.has(normalizeUrl(url))),
+		start
+	);
+	linkTags(
+		tx,
+		householdId,
+		id,
+		row.tags.map((ref) => ensureTag(tx, householdId, tagRefName(ref), tagRefCategory(ref)))
+	);
+}
+
+/** Replaces name, fields, URLs and tags with the file's; keeps liked, archive state and history. */
+function overwriteMeal(tx: Tx, householdId: string, id: string, row: AgentMeal) {
+	tx.update(meal)
+		.set({ ...mealValues(row), ...(row.external_id ? { external_id: row.external_id } : {}) })
+		.where(mealIn(householdId, id))
+		.run();
+	tx.delete(mealUrl)
+		.where(and(eq(mealUrl.meal_id, id), eq(mealUrl.household_id, householdId)))
+		.run();
+	insertUrls(tx, householdId, id, distinctUrls(row.urls));
+	tx.delete(mealTag)
+		.where(and(eq(mealTag.meal_id, id), eq(mealTag.household_id, householdId)))
+		.run();
+	linkTags(
+		tx,
+		householdId,
+		id,
+		row.tags.map((ref) => ensureTag(tx, householdId, tagRefName(ref), tagRefCategory(ref)))
+	);
+}
+
+function applyAgent(tx: Tx, householdId: string, parsed: ParsedAgent, plan: AgentPlan) {
+	const result = { created: 0, updated: 0, skipped: 0 };
+	for (const report of plan.rows) {
+		const row = parsed.meals[report.index];
+		if (!row) continue;
+		const targetId = report.match?.kind === 'existing' ? report.match.id : null;
+		if (report.action === 'create') {
+			createFromRow(tx, householdId, row);
+			result.created++;
+		} else if (report.action === 'merge' && targetId) {
+			mergeIntoMeal(tx, householdId, targetId, row);
+			result.updated++;
+		} else if (report.action === 'overwrite' && targetId) {
+			overwriteMeal(tx, householdId, targetId, row);
+			result.updated++;
+		} else {
+			result.skipped++;
+		}
+	}
+	return result;
+}
+
+// ---------- backup format: restore into an empty household ----------
+
+function householdHasMeals(tx: Tx, householdId: string): boolean {
+	const row = tx.select({ n: count() }).from(meal).where(eq(meal.household_id, householdId)).get();
+	return (row?.n ?? 0) > 0;
+}
+
+function backupCounts(file: BackupFile) {
+	return {
+		categories: file.categories.length,
+		tags: file.tags.length,
+		aliases: file.tags.reduce((n, t) => n + t.aliases.length, 0),
+		requests: file.requests.length,
+		planned_items: file.planned_items.length
+	};
+}
+
+/**
+ * Restores a backup: ignores the file's ids and household, creates new ids and remaps every
+ * reference. Requester and cook are not in the file and stay NULL. Tags and categories whose
+ * name already exists in the household are reused.
+ */
+function applyBackup(tx: Tx, householdId: string, file: BackupFile) {
+	const categoryIds = new Map<string, string>();
+	for (const c of file.categories) categoryIds.set(c.id, ensureCategory(tx, householdId, c.name));
+
+	const tagIds = new Map<string, string>();
+	for (const t of file.tags) {
+		const id = ensureTag(tx, householdId, t.name);
+		if (t.category_id) {
+			tx.update(tag)
+				.set({ category_id: categoryIds.get(t.category_id) })
+				.where(and(eq(tag.id, id), eq(tag.household_id, householdId)))
+				.run();
+		}
+		tagIds.set(t.id, id);
+	}
+	for (const t of file.tags) {
+		for (const alias of t.aliases) {
+			const trimmed = cleanName(alias);
+			if (resolveTag(tx, householdId, trimmed)) continue;
+			tx.insert(tagAlias)
+				.values({
+					household_id: householdId,
+					tag_id: tagIds.get(t.id)!,
+					name: trimmed,
+					normalized: normalizeName(trimmed)
+				})
+				.onConflictDoNothing()
+				.run();
+		}
+	}
+
+	const mealIds = new Map<string, string>();
+	for (const m of file.meals) {
+		const [created] = tx
+			.insert(meal)
+			.values({
+				household_id: householdId,
+				...mealValues(m),
+				external_id: m.external_id ?? null,
+				liked: m.liked,
+				archived_at: m.archived_at ? new Date(m.archived_at) : null,
+				...(m.created_at ? { created_at: new Date(m.created_at) } : {})
+			})
+			.returning({ id: meal.id })
+			.all();
+		mealIds.set(m.id, created.id);
+		insertUrls(tx, householdId, created.id, distinctUrls(m.urls));
+		linkTags(
+			tx,
+			householdId,
+			created.id,
+			m.tag_ids.map((id) => tagIds.get(id)!)
+		);
+	}
+
+	for (const batch of chunked(file.requests)) {
+		if (batch.length === 0) continue;
+		tx.insert(requestedMeal)
+			.values(
+				batch.map((r) => ({
+					household_id: householdId,
+					meal_id: mealIds.get(r.meal_id)!,
+					requested_by: null,
+					note: r.note ?? null,
+					requested_at: new Date(r.requested_at)
+				}))
+			)
+			.run();
+	}
+	for (const batch of chunked(file.planned_items)) {
+		if (batch.length === 0) continue;
+		tx.insert(plannedItem)
+			.values(
+				batch.map((p) => ({
+					household_id: householdId,
+					date: p.date,
+					slot: p.slot,
+					meal_id: mealIds.get(p.meal_id)!,
+					sort_order: p.sort_order,
+					note: p.note ?? null,
+					cook_user_id: null
+				}))
+			)
+			.run();
+	}
+	return { created: file.meals.length, updated: 0, skipped: 0 };
+}
+
+// ---------- entry point ----------
+
+function emptyReport(mode: ImportMode, dryRun: boolean): ImportReport {
+	return {
+		ok: false,
+		kind: null,
+		mode,
+		dryRun,
+		applied: false,
+		error: null,
+		errors: [],
+		rows: [],
+		counts: { new: 0, duplicate: 0, conflict: 0, error: 0 },
+		newTags: [],
+		backup: null,
+		result: null
+	};
+}
+
+/** A report for a request refused before the file is read (e.g. over the size limit). */
+export function refusedImport(error: string, mode: ImportMode, dryRun: boolean): ImportReport {
+	return { ...emptyReport(mode, dryRun), error };
+}
+
+function countRows(rows: MealRowReport[]): Record<RowStatus, number> {
+	const counts = { new: 0, duplicate: 0, conflict: 0, error: 0 };
+	for (const row of rows) counts[row.status]++;
+	return counts;
+}
+
+/**
+ * Validates a file and either previews it (dryRun) or applies it in one transaction. Nothing is
+ * written when the file is refused, has any error, or dryRun is set.
+ */
+export function runImport(
+	db: Db,
+	householdId: string,
+	input: string | Uint8Array,
+	{ mode = 'skip', dryRun = true }: { mode?: ImportMode; dryRun?: boolean } = {}
+): ImportReport {
+	const report = emptyReport(mode, dryRun);
+	const parsed = parseImport(input);
+	if (!parsed.ok) return { ...report, error: parsed.error };
+	report.kind = parsed.kind;
+	report.errors = parsed.errors;
+
+	return db.transaction((tx) => {
+		if (parsed.kind === 'meals') {
+			const plan = planAgent(tx, householdId, parsed, mode, loadIndex(tx, householdId));
+			report.rows = plan.rows;
+			report.counts = countRows(plan.rows);
+			report.newTags = plan.newTags;
+			report.ok = report.errors.length === 0;
+			if (report.ok && !dryRun) {
+				report.result = applyAgent(tx, householdId, parsed, plan);
+				report.applied = true;
+			}
+			return report;
+		}
+
+		report.rows = parsed.names.map((name, index) => {
+			const bad = parsed.errors.some((err) => err.section === 'meals' && err.index === index);
+			return {
+				index,
+				name,
+				status: bad ? 'error' : 'new',
+				action: bad ? 'none' : 'create',
+				match: null,
+				conflicts: []
+			};
+		});
+		report.counts = countRows(report.rows);
+		if (householdHasMeals(tx, householdId)) {
+			return { ...report, error: e.notEmpty, ok: false };
+		}
+		if (!parsed.file) return report;
+		report.backup = backupCounts(parsed.file);
+		report.newTags = parsed.file.tags
+			.filter((t) => !resolveTag(tx, householdId, t.name))
+			.map((t) => t.name);
+		report.ok = true;
+		if (!dryRun) {
+			report.result = applyBackup(tx, householdId, parsed.file);
+			report.applied = true;
+		}
+		return report;
+	});
+}

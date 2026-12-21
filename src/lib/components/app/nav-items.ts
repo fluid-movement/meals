@@ -25,7 +25,7 @@ export const moreNav = [
 	{ href: '/stats', label: de.nav.stats, icon: ChartBarLineIcon },
 	{ href: '/surprise', label: de.nav.surprise, icon: DiceIcon },
 	{ href: '/tags', label: de.nav.tags, icon: Tag01Icon },
-	{ href: '/data', label: de.nav.data, icon: DatabaseIcon }
+	{ href: '/settings/data', label: de.nav.data, icon: DatabaseIcon }
 ] as const;
 
 export const logoutIcon = Logout01Icon;

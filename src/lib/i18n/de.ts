@@ -321,6 +321,84 @@ export const de = {
 		assign: 'Einplanen',
 		assigned: 'Eingeplant!'
 	},
+	data: {
+		title: 'Daten',
+		subtitle: 'Gerichte sichern, umziehen und massenweise reinholen.',
+		exportTitle: 'Exportieren',
+		exportText: 'Lade eure Daten als JSON-Datei herunter.',
+		exportMeals: 'Gerichte-Liste',
+		exportMealsHint: 'Aktive Gerichte mit Tags. Ideal zum Bearbeiten oder für Helferlein.',
+		exportBackup: 'Komplettes Backup',
+		exportBackupHint: 'Alles: Gerichte, Archiv, Herzen, Tags, Wünsche und Plan.',
+		importTitle: 'Importieren',
+		importText:
+			'Wähl eine JSON-Datei aus. Du siehst erst eine Vorschau, gespeichert wird erst nach deinem OK.',
+		file: 'Datei',
+		mode: 'Wenn es ein Gericht schon gibt …',
+		modes: {
+			skip: 'Überspringen',
+			merge: 'Ergänzen (Lücken füllen, Tags und Links dazu)',
+			overwrite: 'Überschreiben'
+		},
+		preview: 'Vorschau',
+		confirm: 'Jetzt importieren',
+		reset: 'Andere Datei',
+		backupNotice:
+			'Das ist ein komplettes Backup. Es wird nur in einen Haushalt ohne Gerichte eingespielt.',
+		backupCounts:
+			'{categories} Kategorien, {tags} Tags, {aliases} Aliase, {requests} Wünsche, {planned} Plan-Einträge',
+		summary: '{new} neu · {duplicate} schon da · {conflict} mit Abweichungen · {error} fehlerhaft',
+		newTags: 'Neue Tags: {names}',
+		status: {
+			new: 'Neu',
+			duplicate: 'Schon da',
+			conflict: 'Weicht ab',
+			error: 'Fehler'
+		},
+		action: {
+			create: 'wird angelegt',
+			skip: 'wird übersprungen',
+			merge: 'wird ergänzt',
+			overwrite: 'wird überschrieben',
+			none: 'wird nicht importiert'
+		},
+		matchFile: 'doppelt in der Datei (wie Zeile {n})',
+		matchExisting: 'passt zu „{name}“',
+		row: 'Zeile {n}',
+		sections: {
+			file: 'Datei',
+			meals: 'Gericht',
+			categories: 'Kategorie',
+			tags: 'Tag',
+			requests: 'Wunsch',
+			planned_items: 'Plan-Eintrag'
+		},
+		errorsTitle: 'Das passt noch nicht',
+		errorsText:
+			'Wegen dieser Fehler wird nichts importiert. Korrigier die Datei und probier es nochmal.',
+		done: 'Import fertig: {created} neu, {updated} aktualisiert, {skipped} übersprungen.',
+		restored: 'Backup eingespielt. Willkommen zurück!',
+		errors: {
+			noFile: 'Bitte wähl zuerst eine Datei aus.',
+			tooLarge: 'Die Datei ist zu groß (höchstens 5 MB).',
+			invalidJson: 'Das ist keine gültige JSON-Datei.',
+			wrongFormat: 'Das ist keine Meal-Inspo-Datei (format muss „meal-inspo“ sein).',
+			version: 'Diese Dateiversion wird nicht unterstützt (erwartet: 1).',
+			kind: 'Unbekannte Dateiart (kind muss „meals“ oder „backup“ sein).',
+			structure: 'Der Aufbau der Datei stimmt nicht: „{field}“ fehlt oder ist keine Liste.',
+			tooManyMeals: 'Zu viele Gerichte in der Datei (höchstens {max}).',
+			tooManyPlanned: 'Zu viele Plan-Einträge in der Datei (höchstens {max}).',
+			notEmpty:
+				'Ein komplettes Backup kann nur in einen Haushalt ohne Gerichte eingespielt werden. Hier gibt es schon Gerichte.',
+			invalidValue: '„{path}“ ist ungültig.',
+			duplicateId: 'Die ID „{id}“ kommt mehrfach vor.',
+			unknownRef: '„{path}“ verweist auf „{id}“, das es in der Datei nicht gibt.',
+			duplicateRequest: 'Für dieses Gericht gibt es schon einen Wunsch in der Datei.',
+			duplicateExternalId: 'Die external_id „{id}“ kommt mehrfach vor.',
+			mode: 'Unbekannter Import-Modus.',
+			generic: 'Der Import hat nicht geklappt. Es wurde nichts gespeichert.'
+		}
+	},
 	empty: {
 		title: 'Hier ist noch nichts',
 		text: 'Der Teller ist leer. Zeit für ein bisschen Inspiration!'

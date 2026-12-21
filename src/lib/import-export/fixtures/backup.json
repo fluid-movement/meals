@@ -1,0 +1,39 @@
+{
+	"format": "meal-inspo",
+	"version": 1,
+	"kind": "backup",
+	"exported_at": "2026-12-20T10:00:00.000Z",
+	"categories": [{ "id": "c1", "name": "Küche" }],
+	"tags": [
+		{ "id": "t1", "name": "Italienisch", "category_id": "c1", "aliases": ["Italien"] },
+		{ "id": "t2", "name": "Suppe", "category_id": null, "aliases": [] }
+	],
+	"meals": [
+		{
+			"id": "m1",
+			"name": "Omas Lasagne",
+			"urls": ["https://example.com/lasagne", "https://example.org/lasagne-2"],
+			"book_title": "Omas Kochbuch",
+			"effort": 3,
+			"tag_ids": ["t1"],
+			"liked": true,
+			"archived_at": null,
+			"created_at": "2026-01-02T08:00:00.000Z"
+		},
+		{
+			"id": "m2",
+			"name": "Alte Suppe",
+			"tag_ids": ["t2"],
+			"liked": false,
+			"archived_at": "2026-06-01T12:00:00.000Z",
+			"created_at": "2026-01-03T08:00:00.000Z"
+		}
+	],
+	"requests": [
+		{ "meal_id": "m1", "note": "Bald bitte!", "requested_at": "2026-12-01T18:00:00.000Z" }
+	],
+	"planned_items": [
+		{ "date": "2026-12-22", "slot": "dinner", "meal_id": "m1", "sort_order": 0, "note": "doppelt" },
+		{ "date": "2026-11-10", "slot": "lunch", "meal_id": "m2", "sort_order": 0, "note": null }
+	]
+}

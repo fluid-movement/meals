@@ -29,3 +29,5 @@
 * [Search page does not exist yet](/findings/01MAC5P6H6A4VSMS1JP9X15QV3.md) - Acceptance criterion 1 mentions the search page, but there is no `/search` route in this repo.
 * [`GotoOptions` in this SvelteKit version](/findings/01MAC5WQY3F68R6F1Q5CAKHY56.md) - `keepFocus` and `noScroll` no longer exist, and `replaceState` is deprecated.
 * [Client specs run under Vitest browser](/findings/01MAC5WQY4Y2AXQZD3Y8RMBWMK.md) - The client project works in this environment: `tag-chip.svelte.spec.ts` ran in Chromium.
+* [adapter-node's default body limit is 512K](/findings/01MAC6G3P32YQBZM7FX0GPTJ8G.md) - `node_modules/@sveltejs/adapter-node/src/handler.js` defaults `BODY_SIZE_LIMIT` to `512K`, and `parse_as_bytes` accepts the K, M and G suffixes.
+* [The JSON Schema does not limit URLs to http and https](/findings/01MAC6G3P3ZMC91CSC14P3BDB1.md) - `z.toJSONSchema` renders the shared `httpUrl` as `format: uri` with no protocol restriction.

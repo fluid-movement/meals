@@ -1,0 +1,239 @@
+<script lang="ts">
+	/* eslint-disable svelte/no-navigation-without-resolve -- the export links are resolve()d in exportUrl(), then get ?kind appended */
+	import { resolve } from '$app/paths';
+	import { toast } from 'svelte-sonner';
+	import PageHeader from '#lib/components/app/page-header.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Label } from '#lib/components/ui/label/index.js';
+	import { de, t } from '#lib/i18n/de.ts';
+	import type { ImportMode, ImportReport, RowError } from '#lib/server/import.ts';
+
+	const s = de.data;
+	const modes: ImportMode[] = ['skip', 'merge', 'overwrite'];
+
+	let file = $state<File | null>(null);
+	let mode = $state<ImportMode>('skip');
+	let report = $state<ImportReport | null>(null);
+	let busy = $state(false);
+	let fileInput: HTMLInputElement | undefined = $state();
+
+	const exportUrl = (kind: 'meals' | 'backup') =>
+		`${resolve('/settings/data/export')}?kind=${kind}`;
+
+	async function send(dryRun: boolean): Promise<ImportReport | null> {
+		if (!file) {
+			toast.error(s.errors.noFile);
+			return null;
+		}
+		busy = true;
+		try {
+			const params = new URLSearchParams({ mode, dry: dryRun ? '1' : '0' });
+			const response = await fetch(`${resolve('/settings/data/import')}?${params}`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: file
+			});
+			const body = (await response.json().catch(() => null)) as ImportReport | null;
+			if (!body) toast.error(s.errors.generic);
+			return body;
+		} catch {
+			toast.error(de.errors.network);
+			return null;
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function preview() {
+		report = await send(true);
+	}
+
+	async function confirm() {
+		const result = await send(false);
+		if (!result) return;
+		if (!result.applied) {
+			report = result;
+			toast.error(result.error ?? s.errors.generic);
+			return;
+		}
+		toast.success(
+			result.kind === 'backup'
+				? s.restored
+				: t('data.done', {
+						created: result.result?.created ?? 0,
+						updated: result.result?.updated ?? 0,
+						skipped: result.result?.skipped ?? 0
+					})
+		);
+		reset();
+	}
+
+	function reset() {
+		file = null;
+		report = null;
+		if (fileInput) fileInput.value = '';
+	}
+
+	function onFile(event: Event) {
+		file = (event.currentTarget as HTMLInputElement).files?.[0] ?? null;
+		report = null;
+		if (file) void preview();
+	}
+
+	function onMode() {
+		if (file && report) void preview();
+	}
+
+	const errorLine = (err: RowError) => {
+		const where =
+			err.index === null
+				? s.sections[err.section]
+				: `${s.sections[err.section]} ${err.index + 1}${err.label ? ` („${err.label}“)` : ''}`;
+		return `${where}: ${err.messages.join(' ')}`;
+	};
+
+	const statusClass: Record<string, string> = {
+		new: 'bg-primary/15 text-primary',
+		duplicate: 'bg-muted text-muted-foreground',
+		conflict: 'bg-accent text-accent-foreground',
+		error: 'bg-destructive/15 text-destructive'
+	};
+
+	const pill = 'press h-11 rounded-full px-5 text-base';
+</script>
+
+<svelte:head>
+	<title>{s.title} · {de.app.name}</title>
+</svelte:head>
+
+<PageHeader title={s.title} subtitle={s.subtitle} emoji="📦" />
+
+<section class="mb-6 flex flex-col gap-3 rounded-3xl border bg-card p-4">
+	<h2 class="font-display text-xl font-semibold">⬇️ {s.exportTitle}</h2>
+	<p class="text-muted-foreground">{s.exportText}</p>
+	<div class="grid gap-3 sm:grid-cols-2">
+		{#each [{ kind: 'meals', label: s.exportMeals, hint: s.exportMealsHint, emoji: '🍝' }, { kind: 'backup', label: s.exportBackup, hint: s.exportBackupHint, emoji: '🗄️' }] as const as item (item.kind)}
+			<a
+				href={exportUrl(item.kind)}
+				download
+				data-sveltekit-reload
+				class="press flex min-h-11 flex-col gap-1 rounded-2xl border-2 bg-background p-3 hover:bg-accent"
+			>
+				<span class="font-semibold"><span aria-hidden="true">{item.emoji}</span> {item.label}</span>
+				<span class="text-sm text-muted-foreground">{item.hint}</span>
+			</a>
+		{/each}
+	</div>
+</section>
+
+<section class="flex flex-col gap-4 rounded-3xl border bg-card p-4">
+	<h2 class="font-display text-xl font-semibold">⬆️ {s.importTitle}</h2>
+	<p class="text-muted-foreground">{s.importText}</p>
+
+	<div class="flex flex-col gap-2">
+		<Label for="import-file">{s.file}</Label>
+		<input
+			bind:this={fileInput}
+			id="import-file"
+			type="file"
+			accept="application/json,.json"
+			onchange={onFile}
+			class="min-h-11 rounded-2xl border border-input bg-background p-2 text-base file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-primary-foreground"
+		/>
+	</div>
+
+	<fieldset class="flex flex-col gap-2">
+		<legend class="mb-2 text-sm font-medium">{s.mode}</legend>
+		{#each modes as m (m)}
+			<label
+				class="flex min-h-11 items-center gap-3 rounded-2xl border px-3 has-checked:border-primary"
+			>
+				<input
+					type="radio"
+					name="mode"
+					value={m}
+					bind:group={mode}
+					onchange={onMode}
+					class="size-5"
+				/>
+				<span>{s.modes[m]}</span>
+			</label>
+		{/each}
+	</fieldset>
+
+	{#if report}
+		<div class="flex flex-col gap-3" aria-live="polite">
+			<h3 class="font-display text-lg font-semibold">{s.preview}</h3>
+			{#if report.error}
+				<p class="rounded-2xl bg-destructive/15 p-3 text-destructive">{report.error}</p>
+			{/if}
+			{#if report.kind === 'backup'}
+				<p class="rounded-2xl bg-accent p-3 text-accent-foreground">{s.backupNotice}</p>
+				{#if report.backup}
+					<p class="text-sm text-muted-foreground">
+						{t('data.backupCounts', {
+							categories: report.backup.categories,
+							tags: report.backup.tags,
+							aliases: report.backup.aliases,
+							requests: report.backup.requests,
+							planned: report.backup.planned_items
+						})}
+					</p>
+				{/if}
+			{/if}
+			{#if report.rows.length > 0}
+				<p class="font-medium">{t('data.summary', report.counts)}</p>
+			{/if}
+			{#if report.newTags.length > 0}
+				<p class="text-sm text-muted-foreground">
+					{t('data.newTags', { names: report.newTags.join(', ') })}
+				</p>
+			{/if}
+			{#if report.errors.length > 0}
+				<div class="rounded-2xl border-2 border-destructive/40 p-3">
+					<p class="font-semibold text-destructive">{s.errorsTitle}</p>
+					<p class="mb-2 text-sm text-muted-foreground">{s.errorsText}</p>
+					<ul class="flex flex-col gap-1 text-sm">
+						{#each report.errors as err, i (i)}
+							<li>{errorLine(err)}</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
+			{#if report.rows.length > 0}
+				<ul class="flex max-h-96 flex-col gap-2 overflow-y-auto">
+					{#each report.rows as row (row.index)}
+						<li class="flex flex-wrap items-center gap-2 rounded-2xl border p-2">
+							<span class="rounded-full px-3 py-0.5 text-sm {statusClass[row.status]}">
+								{s.status[row.status]}
+							</span>
+							<span class="min-w-0 flex-1 truncate font-medium">{row.name}</span>
+							<span class="w-full text-sm text-muted-foreground">
+								{s.action[row.action]}
+								{#if row.match?.kind === 'existing'}
+									· {t('data.matchExisting', { name: row.match.name })}
+								{:else if row.match?.kind === 'file'}
+									· {t('data.matchFile', { n: row.match.index + 1 })}
+								{/if}
+								{#if row.conflicts.length > 0}
+									· {row.conflicts.join(', ')}
+								{/if}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	{/if}
+
+	<div class="flex flex-wrap gap-2">
+		{#if report?.ok}
+			<Button class={pill} disabled={busy} onclick={confirm}>✅ {s.confirm}</Button>
+		{:else}
+			<Button class={pill} disabled={busy || !file} onclick={preview}>👀 {s.preview}</Button>
+		{/if}
+		{#if file}
+			<Button variant="outline" class={pill} disabled={busy} onclick={reset}>{s.reset}</Button>
+		{/if}
+	</div>
+</section>

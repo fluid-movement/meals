@@ -1,0 +1,9 @@
+{
+	"format": "meal-inspo",
+	"version": 1,
+	"meals": [
+		{ "name": "Gute Pasta", "urls": ["https://example.com/pasta"] },
+		{ "name": "Böser Link", "urls": ["javascript:alert(1)"] },
+		{ "name": "", "effort": 7 }
+	]
+}
