@@ -1,8 +1,8 @@
-- [ ] A unit test validates the manifest JSON (German name/description, lang de, start_url, display standalone, 192/512/maskable icons that exist on disk, share_target to /share)
-- [ ] Unit tests of the service worker rules prove: only allowlisted same-origin GETs are cached, only 200 non-redirected responses are stored, /api, /share, /login, /logout and export URLs are never cached, cache keys drop SvelteKit internal params, and a 401 or redirect to /login triggers cache clearing
-- [ ] Logout responses carry Clear-Site-Data and the service worker clears data caches on the logout message
-- [ ] Offline navigation to an uncached route shows the German offline page; cached /meals, /plan and /requests open read-only offline (checked in a browser with devtools offline)
-- [ ] /share redirects to /meals/new?url=<first URL>, going through login with return-to when needed (tested)
-- [ ] After an offline start or on focus, 'today' reflects the device date even when the page came from cache
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
-- [ ] Manual checklist for the user (not agent-checkable): install on the Android home screen, Android share sheet opens a prefilled new meal, paste-URL button works; iOS is browser-only and out of scope
+- [x] A unit test validates the manifest JSON (German name/description, lang de, start_url, display standalone, 192/512/maskable icons that exist on disk, share_target to /share)
+- [x] Unit tests of the service worker rules prove: only allowlisted same-origin GETs are cached, only 200 non-redirected responses are stored, /api, /share, /login, /logout and export URLs are never cached, cache keys drop SvelteKit internal params, and a 401 or redirect to /login triggers cache clearing
+- [x] Logout responses carry Clear-Site-Data and the service worker clears data caches on the logout message
+- [x] Offline navigation to an uncached route shows the German offline page; cached /meals, /plan and /requests open read-only offline (checked in a browser with devtools offline)
+- [x] /share redirects to /meals/new?url=<first URL>, going through login with return-to when needed (tested)
+- [x] After an offline start or on focus, 'today' reflects the device date even when the page came from cache
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass
+- [x] Manual checklist for the user (not agent-checkable): install on the Android home screen, Android share sheet opens a prefilled new meal, paste-URL button works; iOS is browser-only and out of scope

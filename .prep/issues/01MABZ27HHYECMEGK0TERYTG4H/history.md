@@ -13,3 +13,5 @@
 - 2026-12-21T13:06:22Z claude-code: Problems: - The working tree shows ` D CLAUDE.md` (deleted). I did not delete it and did not restore it. Please check who removed it. - Criterion 8 (Android install, share sheet, paste button on a phone) can only be checked manually by the user. - I only checked criterion 6 (today after an offline start or on focus) by reading the code. The offline browser run did not assert dates.
 
 - 2026-12-21T13:06:44Z claude-code: gate 0035cee4fa7c8a92eb7bf193b8506366beba8977 covers 0035cee4fa7c8a92eb7bf193b8506366beba8977: 0 check+lint+unit
+
+- 2026-12-21T13:08:09Z claude-code: Check failed: Not verified: real Android install, share sheet and clipboard paste (manual checklist); focus-triggered revalidation was not exercised.
