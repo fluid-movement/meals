@@ -1,5 +1,3 @@
-import { createInterface } from 'node:readline';
-import { Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
 import { createAuth } from '../lib/server/auth';
 import {
@@ -12,6 +10,7 @@ import {
 	resetPassword
 } from './commands';
 import { openExistingDb } from './open-db';
+import { InterruptedError, readHiddenLine } from './password-input';
 
 const USAGE = `Usage: cli user <command>
 
@@ -27,25 +26,6 @@ The display name defaults to the username.
 Environment: DATA_DIR (default ./data); BETTER_AUTH_SECRET.
 The CLI never runs migrations and never creates the database.`;
 
-function readLine(prompt: string, muted: boolean): Promise<string> {
-	return new Promise((resolveLine, reject) => {
-		const output = new Writable({
-			write(chunk: Buffer, _enc, cb) {
-				if (!muted) process.stderr.write(chunk);
-				cb();
-			}
-		});
-		const rl = createInterface({ input: process.stdin, output, terminal: process.stdin.isTTY });
-		process.stderr.write(prompt);
-		rl.once('line', (line) => {
-			if (muted) process.stderr.write('\n');
-			rl.close();
-			resolveLine(line);
-		});
-		rl.once('close', () => reject(new CliError('No input received.')));
-	});
-}
-
 async function readPassword(fromStdin: boolean, confirm: boolean): Promise<string> {
 	if (fromStdin) {
 		const chunks: Buffer[] = [];
@@ -57,8 +37,8 @@ async function readPassword(fromStdin: boolean, confirm: boolean): Promise<strin
 	if (!process.stdin.isTTY) {
 		throw new CliError('No terminal available: pipe the password and pass --password-stdin.');
 	}
-	const password = await readLine('Password: ', true);
-	if (confirm && (await readLine('Repeat password: ', true)) !== password) {
+	const password = await readHiddenLine('Password: ');
+	if (confirm && (await readHiddenLine('Repeat password: ')) !== password) {
 		throw new CliError('Passwords do not match.');
 	}
 	return password;
@@ -146,6 +126,7 @@ async function main(argv: string[]) {
 main(process.argv.slice(2)).then(
 	(code) => process.exit(code),
 	(error: unknown) => {
+		if (error instanceof InterruptedError) process.exit(130);
 		console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
 		process.exit(1);
 	}

@@ -52,3 +52,7 @@
 * [Checks](/findings/01MACDZE2Z87HFMNSY0MX5Q2QH.md) - `pnpm check` passes.
 * [Missing .env prints a notice](/findings/01MACDZE2ZX9NFB5NAAJPENNY7.md) - With `--env-file-if-exists` and no `.env` file, tsx prints ".env not found.
 * [Remaining `aws-sdk` strings in the lockfile are not from this code](/findings/01MACE4Q974VE4QGCTTBPNFMY1.md) - `pnpm-lock.yaml` still mentions `@aws-sdk/client-rds-data` in drizzle-orm's optional peer entries.
+* [Root cause: rl.close() emitted 'close' before the line was resolved](/findings/01MACEF3WJG8KVKSK36J0VTDYR.md) - I reproduced the error in a python3 `pty.fork` harness with both `pnpm cli` and `node dist/cli.js`.
+* [End-to-end pty verification (python3 pty, temp DATA_DIR from mktemp -d, random secret)](/findings/01MACEF3WJQKXDFSKGZ64MW9KQ.md) - - `pnpm cli user create andre`: typed `correct horsx<BS>e bätt` and then `correct horse bätt` at the repeat prompt.
+* [Checks run](/findings/01MACEF3WKN44N1JRMG29GG27K.md) - - `pnpm check`: 0 errors, 0 warnings.
+* [Passwords shorter than 12 characters are rejected by Better Auth](/findings/01MACEF3WMJ3W63TPFY8K5SXMJ.md) - My first pty runs used 9-character passwords and failed with "Password must be at least 12 characters long." That error comes from the existing password policy, not from the prompt.
