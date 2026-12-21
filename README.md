@@ -57,8 +57,9 @@ You can preview the production build with `npm run preview`.
 
 ## Deployment and backups
 
-See [docs/deploy.md](docs/deploy.md) for the Coolify checklist, the nightly `cli backup` to S3 and
-the restore runbook. `docker compose up --build` runs the production image locally.
+See [docs/deploy.md](docs/deploy.md) for the Coolify checklist. Backups are done at infrastructure
+level (Coolify's backup of the persistent `/data` volume), not by the app. `docker compose up --build`
+runs the production image locally.
 
 ## Managing users
 

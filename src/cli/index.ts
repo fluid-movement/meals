@@ -12,15 +12,9 @@ import {
 	resetPassword
 } from './commands';
 import { openExistingDb } from './open-db';
-import { runBackup, s3FromEnv } from './backup';
-import { runRestore } from './restore';
 
-const USAGE = `Usage: cli user <command> | cli backup | cli restore <backup file> --confirm
+const USAGE = `Usage: cli user <command>
 
-  backup                               VACUUM INTO + gzip to DATA_DIR/backups, upload to S3,
-                                       prune local copies older than 7 days, call BACKUP_PING_URL
-  restore <file> --confirm             replace DATA_DIR/app.db with a backup (.db.gz or .db);
-                                       only while the app is stopped
   user create <username> [--name <display name>] [--household <name|id>] [--password-stdin]
   user list
   user reset-password <username> [--password-stdin]
@@ -30,9 +24,7 @@ const USAGE = `Usage: cli user <command> | cli backup | cli restore <backup file
 Usernames: 3-32 characters, letters, digits, "_", "." or "-"; stored lowercase, login ignores case.
 The display name defaults to the username.
 
-Environment: DATA_DIR (default ./data); BETTER_AUTH_SECRET (user commands);
-S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, optional S3_SSE
-and BACKUP_PING_URL (backup).
+Environment: DATA_DIR (default ./data); BETTER_AUTH_SECRET.
 The CLI never runs migrations and never creates the database.`;
 
 function readLine(prompt: string, muted: boolean): Promise<string> {
@@ -86,29 +78,6 @@ async function main(argv: string[]) {
 	});
 	const [group, command, usernameArg] = positionals;
 	const dataDir = process.env.DATA_DIR || './data';
-	if (!values.help && group === 'backup') {
-		const { s3, bucket, sse } = s3FromEnv(process.env);
-		try {
-			const result = await runBackup({
-				dataDir,
-				s3,
-				bucket,
-				sse,
-				pingUrl: process.env.BACKUP_PING_URL || undefined,
-				now: new Date()
-			});
-			console.log(`Backup ${result.file} uploaded to s3://${bucket}/${result.key}.`);
-			if (result.pruned.length > 0) console.log(`Pruned ${result.pruned.join(', ')}.`);
-		} finally {
-			s3.destroy();
-		}
-		return 0;
-	}
-	if (!values.help && group === 'restore' && command) {
-		const target = runRestore({ dataDir, backupFile: command, confirm: values.confirm });
-		console.log(`Restored ${command} to ${target}. Start the app and check /healthz.`);
-		return 0;
-	}
 	if (values.help || group !== 'user' || !command) {
 		console.log(USAGE);
 		return values.help ? 0 : 1;

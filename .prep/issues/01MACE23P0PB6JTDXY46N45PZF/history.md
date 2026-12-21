@@ -1,0 +1,1 @@
+- 2026-12-21T13:53:46Z claude-code: orchestrate: impl sonnet, check sonnet, direct mode B=7cf2fdb3d919f01f06b658c757f5200bc18af49c

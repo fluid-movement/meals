@@ -1,0 +1,3 @@
+- [ ] Interactive 'cli user create' and 'reset-password' accept a typed password (with a repeat prompt) in a real pseudo-terminal run through pnpm cli, verified end to end; input is not echoed; Ctrl-C leaves the terminal usable
+- [ ] --password-stdin and the non-TTY error still work; the line-editing logic is unit-tested (backspace, Enter, Ctrl-C, paste)
+- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
