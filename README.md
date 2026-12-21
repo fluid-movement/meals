@@ -69,6 +69,28 @@ pnpm cli user create anna # prompts for the password; or pipe it with --password
 | `pnpm cli`         | user-management CLI (loads `.env`)                   |
 | `pnpm build:cli`   | bundle the CLI to `dist/cli.js`                      |
 
+### Service worker and freshness
+
+The service worker (`src/service-worker/`, rules in `src/lib/sw/`) runs only in the production
+build; `pnpm dev` never registers it and removes one left over from an earlier session (deleting
+its `data-*`/`static-*` caches and reloading the tab once).
+
+Freshness contract: online, data and pages are always fresh.
+
+- `__data.json` requests of the cached pages (`/meals`, `/meals/[id]`, `/plan`, `/requests`) are
+  network-first with no timeout and fall back to the cache only on a network error.
+- Page loads of those pages are network-first with a ~3 s timeout. On timeout or network error the
+  cached page is shown; a late response still updates the cache and tells the page to reload its
+  data. On a very slow connection a client navigation waits for the network (accepted trade-off).
+- Whenever content comes from the cache, a banner says so ("Du bist offline …"); it goes away with
+  the next successful network answer.
+- Partial data replies (`x-sveltekit-invalidated` with a `0`) are never stored as the page's entry.
+- Logout clears the data caches, and no response that started before the clear is written back.
+
+A stale worker from an old build or an earlier dev session can still answer requests: a hard
+reload does not bypass it. Check DevTools > Application > Service Workers, click Unregister, then
+clear Cache Storage (Application > Cache Storage, or "Clear site data") and reload.
+
 ## Managing users
 
 There is no in-app user management. Locally use `pnpm cli`; in the container the CLI is `cli`:
@@ -107,6 +129,11 @@ dropping test databases stays fast; production uses Coolify's normal settings.
   (`mi_e2e_<hash of the checkout path>`), migrates it and seeds the shared fixture in
   `e2e/fixture.ts` (login user, 12 meals, tags, a request, a planned item); specs reference the
   fixture instead of hard-coding data.
+- **Golden path gate:** `e2e/golden-path.e2e.ts` runs the real user flow (login, create, edit,
+  heart, plan, request, import dry run, logout) on the production build with the service worker
+  active, and asserts every change shows within 1 s without a reload. Every change keeps it green.
+- **Naming:** e2e files must be named `*.e2e.ts`; Playwright's `testMatch` is
+  `**/*.e2e.{ts,js}`, so any other name never runs.
 
 **CI (none yet):** run Postgres as a service container (e.g. GitHub Actions `services: postgres:`
 with image `postgres:18.7`, `POSTGRES_USER/PASSWORD/DB=meal_inspo`, port `54329:5432` and a

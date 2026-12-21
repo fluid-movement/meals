@@ -2,6 +2,7 @@
 	/* eslint-disable svelte/no-navigation-without-resolve -- static app routes, no base path; some routes land in later issues */
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import { dev } from '$app/env';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
 	import { onMount } from 'svelte';
@@ -12,7 +13,12 @@
 	import { mainNav } from '#lib/components/app/nav-items.ts';
 	import { refreshDeviceToday } from '#lib/client-today.svelte.ts';
 	import { TZ_COOKIE } from '#lib/date.ts';
-	import { watchFocus } from '#lib/sw/client.ts';
+	import {
+		registerWorker,
+		unregisterDevWorker,
+		watchCacheStatus,
+		watchFocus
+	} from '#lib/sw/client.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { cn } from '#lib/utils.js';
 	import type { LayoutProps } from './$types';
@@ -31,6 +37,17 @@
 			document.cookie = `${TZ_COOKIE}=${encodeURIComponent(zone)}; path=/; max-age=31536000; SameSite=Lax`;
 		}
 	});
+
+	// SvelteKit's own registration is off (vite.config.ts): no worker under `pnpm dev`, where a
+	// leftover one is removed. In the build the worker caches pages for offline use.
+	onMount(() => {
+		if (!dev) registerWorker();
+		else void unregisterDevWorker();
+	});
+
+	// True while the page or its data comes from the worker's cache (offline or slow network).
+	let stale = $state(false);
+	onMount(() => watchCacheStatus((value) => (stale = value)));
 
 	// Pages may come from the service worker cache with a stale "today": re-derive it from the
 	// device after hydration and on focus, and refresh cached pages when the window regains focus.
@@ -56,6 +73,15 @@
 
 <ModeWatcher disableHeadScriptInjection />
 <Toaster position="top-center" richColors />
+
+{#if stale}
+	<div
+		role="status"
+		class="sticky top-0 z-50 bg-accent px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-center text-sm font-medium text-accent-foreground shadow-sm"
+	>
+		{de.offline.stale}
+	</div>
+{/if}
 
 {#if bare}
 	{@render children()}

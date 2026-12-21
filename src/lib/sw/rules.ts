@@ -4,10 +4,12 @@
 /** Suffix of SvelteKit's data requests (`/meals/__data.json` belongs to the `/meals` page). */
 const DATA_SUFFIX = '/__data.json';
 
-/** SvelteKit's internal query parameters that do not change what a response means. */
-const INTERNAL_PARAMS = ['x-sveltekit-invalidated'];
+const INVALIDATED_PARAM = 'x-sveltekit-invalidated';
 
-/** Read-only pages served stale-while-revalidate. `/meals/new` is a form, not a meal. */
+/** SvelteKit's internal query parameters that do not change what a response means. */
+const INTERNAL_PARAMS = [INVALIDATED_PARAM];
+
+/** Read-only pages the worker caches for offline use. `/meals/new` is a form, not a meal. */
 const PAGE_ALLOWLIST: readonly RegExp[] = [
 	/^\/meals$/,
 	/^\/meals\/(?!new$)[^/]+$/,
@@ -16,6 +18,54 @@ const PAGE_ALLOWLIST: readonly RegExp[] = [
 ];
 
 const LOGIN_PATH = '/login';
+
+/** How long an allowlisted page load waits for the network before it shows the cached page. */
+export const NAVIGATION_TIMEOUT_MS = 3000;
+
+/**
+ * How the worker answers a request:
+ * - `cache-first`: precached build output and static files (versioned, never change).
+ * - `network-first`: allowlisted pages and their `__data.json`. The cache is only a fallback:
+ *   `timeoutMs` is null for data requests (they wait for the network and fall back only on a
+ *   network error) and NAVIGATION_TIMEOUT_MS for page loads (a slow network shows the cached page).
+ * - `offline-fallback`: any other page load goes to the network, and gets the offline page only
+ *   when the network fails.
+ * - `passthrough`: everything else; the worker does not answer it.
+ */
+export type Strategy =
+	| { kind: 'cache-first' }
+	| { kind: 'network-first'; timeoutMs: number | null }
+	| { kind: 'offline-fallback' }
+	| { kind: 'passthrough' };
+
+export type StrategyRequest = { url: URL; method: string; mode: RequestMode };
+
+/** Picks the strategy for a request; `precached` holds the pathnames of the precached files. */
+export function strategyFor(
+	request: StrategyRequest,
+	origin: string,
+	precached: ReadonlySet<string>
+): Strategy {
+	const { url, method, mode } = request;
+	if (method !== 'GET' || url.origin !== origin) return { kind: 'passthrough' };
+	if (precached.has(url.pathname)) return { kind: 'cache-first' };
+	const navigate = mode === 'navigate';
+	if (isCacheableRequest(url, method, origin)) {
+		const timed = navigate && !isDataRequest(url);
+		return { kind: 'network-first', timeoutMs: timed ? NAVIGATION_TIMEOUT_MS : null };
+	}
+	return navigate ? { kind: 'offline-fallback' } : { kind: 'passthrough' };
+}
+
+/**
+ * True unless a data request asks for only some nodes. SvelteKit's `x-sveltekit-invalidated` mask
+ * has one digit per node; a `0` makes the server answer `{"type":"skip"}` for that node, so such a
+ * reply must not be stored under the canonical (stripped) key.
+ */
+export function isCompleteDataRequest(url: URL): boolean {
+	const mask = url.searchParams.get(INVALIDATED_PARAM);
+	return mask === null || /^1+$/.test(mask);
+}
 
 /** True for a SvelteKit data request (`…/__data.json`). */
 export function isDataRequest(url: URL): boolean {

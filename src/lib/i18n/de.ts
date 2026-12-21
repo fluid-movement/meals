@@ -465,7 +465,9 @@ export const de = {
 		title: 'Du bist offline',
 		text: 'Diese Seite hat der Kühlschrank gerade nicht vorrätig. Sobald du wieder Netz hast, geht es weiter.',
 		hint: 'Schon besucht und offline lesbar:',
-		retry: 'Nochmal versuchen'
+		retry: 'Nochmal versuchen',
+		/** Banner while a page or its data comes from the service worker cache. */
+		stale: 'Du bist offline – du siehst den zuletzt gespeicherten Stand.'
 	},
 	empty: {
 		title: 'Hier ist noch nichts',

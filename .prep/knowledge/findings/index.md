@@ -80,3 +80,10 @@
 * [Drizzle wraps Postgres errors](/findings/01MAD0AWRWE8PVEB23MFQA4M6Y.md) - How I know: the converted meals spec.
 * [TRUNCATE does not remove triggers or functions a spec creates](/findings/01MAD0AWRXHJVK2FMKH0ZFG1BB.md) - How I know: the converted meals and requests specs.
 * [Without statistics, the Postgres planner picks badly on bulk-loaded test tables](/findings/01MAD0AWRYDBFA0CKPXTWYJJYK.md) - How I know: EXPLAIN ANALYZE on a scratch db (see the perf spec decision).
+* [`dev` comes from `$app/env` in this Kit version, not `$app/environment`](/findings/01MAD2F32Q6QPBRTWCFACEH7TR.md) - `import { dev } from '$app/environment'` failed `pnpm check` ("Cannot find module").
+* [Playwright 1.66 `context.setOffline(true)` reaches the worker's own fetch()](/findings/01MAD2F32SCNRQDKN3FAF2JXEV.md) - In the offline e2e, unvisited `/tags` gets the worker's German offline page and cached pages render from the cache.
+* [adapter-node serves /service-worker.js without Cache-Control](/findings/01MAD2F32VETYT3Z57TNXGE60Q.md) - `curl -I http://localhost:5199/service-worker.js` against `node build` returned 200 with `content-type: text/javascript` and no `cache-control`.
+* [Dev still serves /service-worker.js with register: false](/findings/01MAD2F32WADNWS8RXMW815YYE.md) - Kit's dev middleware serves `import '/@fs/…/src/service-worker/index.ts'` whatever the `register` setting is.
+* [SvelteKit mask semantics](/findings/01MAD2F32Y59Z4RRSFD3GF61DY.md) - In `node_modules/@sveltejs/kit/src/runtime/server/respond.js:161-165` the server splits the mask into booleans with `node === '1'`.
+* [`node build` once kept running after SIGTERM, holding a Postgres connection](/findings/01MAD2F330038138YVBWA85J47.md) - In one of my two `node build` runs on port 5199, SIGTERM closed the listener, but the process stayed alive for about 3 minutes with an idle connection to the database.
+* [Sticky banner shifts the desktop sidebar](/findings/01MAD2F332YY36680XRJZ564HN.md) - On desktop the 36 px banner sits above the `h-dvh` sticky sidebar, so while the banner shows the page gains 36 px of scroll.

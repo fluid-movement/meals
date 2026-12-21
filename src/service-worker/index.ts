@@ -1,19 +1,22 @@
 // Hand-rolled service worker (PWA decision): precaches the app shell, serves an allowlist of
-// read-only pages stale-while-revalidate, never writes offline. Caching decisions live in
-// src/lib/sw/rules.ts so they are unit-tested.
+// read-only pages network-first with the cache as offline fallback, never writes offline. Caching
+// decisions live in src/lib/sw/rules.ts and src/lib/sw/network-first.ts so they are unit-tested;
+// this file only wires them to the Cache API and dispatches.
 import { self } from '$app/service-worker';
 import { immutable, assets } from '$app/manifest';
 import { version } from '$app/env';
-import { CLEAR_DATA_CACHES, REVALIDATE, REVALIDATED, type AppMessage } from '#lib/sw/messages.ts';
-import type { WorkerMessage } from '#lib/sw/messages.ts';
-import { offlineHtml } from '#lib/sw/offline.ts';
 import {
-	cacheKey,
-	isCacheableRequest,
-	isDataRequest,
-	isStorableResponse,
-	shouldClearOnResponse
-} from '#lib/sw/rules.ts';
+	CACHE_STATUS,
+	CLEAR_DATA_CACHES,
+	REVALIDATE,
+	REVALIDATED,
+	SERVED_FROM_CACHE,
+	type AppMessage,
+	type WorkerMessage
+} from '#lib/sw/messages.ts';
+import { fetchAndStore, networkFirst, type CacheIO } from '#lib/sw/network-first.ts';
+import { offlineHtml } from '#lib/sw/offline.ts';
+import { cacheKey, isCacheableRequest, strategyFor } from '#lib/sw/rules.ts';
 
 const STATIC_CACHE = `static-${version}`;
 /** Data caches are versioned too: cached pages reference this build's immutable assets. */
@@ -45,50 +48,38 @@ self.addEventListener('activate', (event) => {
 	);
 });
 
+/** Bumped by every clear; a response whose request started before a clear is not stored. */
+let generation = 0;
+
 async function clearDataCaches() {
+	generation++;
 	for (const key of await caches.keys()) {
 		if (key.startsWith(DATA_PREFIX)) await caches.delete(key);
 	}
 }
 
-/**
- * Fetches `key` from the network and updates the data cache. Returns the response, or null when
- * offline. A sign of a lost session (401, landed on /login) clears every data cache.
- */
-async function revalidate(key: string, request: Request | string = key): Promise<Response | null> {
-	let response: Response;
-	try {
-		response = await fetch(request);
-	} catch {
-		return null;
-	}
-	if (await shouldClearOnResponse(response)) {
-		await clearDataCaches();
-	} else if (await isStorableResponse(response)) {
+const io: CacheIO = {
+	fetch: (request) => fetch(request),
+	match: async (key) => (await caches.open(DATA_CACHE)).match(key),
+	put: async (key, response, expected) => {
 		const cache = await caches.open(DATA_CACHE);
-		await cache.put(key, response.clone());
-	}
-	return response;
-}
+		if (generation !== expected) return;
+		await cache.put(key, response);
+	},
+	clear: clearDataCaches,
+	generation: () => generation
+};
 
-/** Stale-while-revalidate for an allowlisted read. */
-async function staleWhileRevalidate(event: FetchEvent, url: URL): Promise<Response> {
-	const key = cacheKey(url);
-	const cache = await caches.open(DATA_CACHE);
-	const cached = await cache.match(key);
-	// Background revalidation fetches the normalized URL and follows redirects, so a lost session
-	// shows up as a landing on /login. For data requests that also means all nodes (no "skip"),
-	// so the cached copy serves any later navigation.
-	if (cached) {
-		event.waitUntil(revalidate(key));
-		return cached;
-	}
-	// A page navigation keeps its own request so redirects stay manual for the browser.
-	const response = await revalidate(key, isDataRequest(url) ? key : event.request);
-	if (response?.type === 'opaqueredirect') event.waitUntil(revalidate(key));
-	if (response) return response;
-	if (event.request.mode === 'navigate') return offlinePage();
-	return Response.error();
+/**
+ * Pages whose document came from the cache. The page asks once it listens (CACHE_STATUS):
+ * a message posted while the navigation is answered arrives before the page has a listener.
+ */
+const staleClients = new Set<string>();
+
+async function postTo(clientId: string, message: WorkerMessage) {
+	if (!clientId) return;
+	const client = await self.clients.get(clientId);
+	client?.postMessage(message);
 }
 
 function offlinePage(): Response {
@@ -98,26 +89,50 @@ function offlinePage(): Response {
 	});
 }
 
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 self.addEventListener('fetch', (event) => {
 	const { request } = event;
-	if (request.method !== 'GET') return;
 	const url = new URL(request.url);
-	if (url.origin !== self.location.origin) return;
+	const strategy = strategyFor(
+		{ url, method: request.method, mode: request.mode },
+		self.location.origin,
+		PRECACHED
+	);
 
-	// Build output and static files: cache-first, they are versioned.
-	if (PRECACHED.has(url.pathname)) {
-		event.respondWith((async () => (await caches.match(url.pathname)) ?? fetch(request))());
-		return;
-	}
-
-	if (isCacheableRequest(url, request.method, self.location.origin)) {
-		event.respondWith(staleWhileRevalidate(event, url));
-		return;
-	}
-
-	// Everything else goes to the network untouched; only a failed navigation gets the offline page.
-	if (request.mode === 'navigate') {
-		event.respondWith(fetch(request).catch(() => offlinePage()));
+	switch (strategy.kind) {
+		case 'cache-first':
+			event.respondWith((async () => (await caches.match(url.pathname)) ?? fetch(request))());
+			return;
+		case 'network-first': {
+			const navigate = request.mode === 'navigate';
+			// A navigation's page does not exist yet: address it by its future client id.
+			const clientId = navigate ? event.resultingClientId : event.clientId;
+			event.respondWith(
+				networkFirst(io, {
+					url,
+					// Navigations keep their own request, so redirects stay manual for the browser.
+					request,
+					navigate,
+					timeoutMs: strategy.timeoutMs,
+					sleep,
+					waitUntil: (promise) => event.waitUntil(promise),
+					notify: async (message) => {
+						if (navigate && message.type === SERVED_FROM_CACHE) staleClients.add(clientId);
+						else if (navigate) staleClients.delete(clientId);
+						await postTo(clientId, message);
+					},
+					offline: offlinePage
+				})
+			);
+			return;
+		}
+		case 'offline-fallback':
+			// Only a failed navigation gets the offline page.
+			event.respondWith(fetch(request).catch(() => offlinePage()));
+			return;
+		case 'passthrough':
+			return;
 	}
 });
 
@@ -127,12 +142,16 @@ async function revalidatePage(pageUrl: string): Promise<boolean> {
 	if (!isCacheableRequest(url, 'GET', self.location.origin)) return false;
 	const data = new URL(url.href);
 	data.pathname = `${url.pathname === '/' ? '' : url.pathname}/__data.json`;
-	const [page, json] = await Promise.all([revalidate(cacheKey(url)), revalidate(cacheKey(data))]);
+	const [page, json] = await Promise.all([
+		fetchAndStore(io, cacheKey(url)),
+		fetchAndStore(io, cacheKey(data))
+	]);
 	return page !== null && json !== null;
 }
 
 self.addEventListener('message', (event) => {
 	const message = event.data as AppMessage | null;
+	const source = event.source instanceof Client ? event.source : null;
 	if (message?.type === CLEAR_DATA_CACHES) {
 		event.waitUntil(clearDataCaches());
 	} else if (message?.type === REVALIDATE) {
@@ -140,8 +159,12 @@ self.addEventListener('message', (event) => {
 			(async () => {
 				const updated = await revalidatePage(message.url);
 				const reply: WorkerMessage = { type: REVALIDATED, updated };
-				event.source?.postMessage(reply);
+				source?.postMessage(reply);
 			})()
 		);
+	} else if (message?.type === CACHE_STATUS && source && staleClients.has(source.id)) {
+		staleClients.delete(source.id);
+		const reply: WorkerMessage = { type: SERVED_FROM_CACHE };
+		source.postMessage(reply);
 	}
 });

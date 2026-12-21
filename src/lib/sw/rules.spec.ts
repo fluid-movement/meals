@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { cacheKey, isCacheableRequest, isStorableResponse, shouldClearOnResponse } from './rules';
+import {
+	NAVIGATION_TIMEOUT_MS,
+	cacheKey,
+	isCacheableRequest,
+	isCompleteDataRequest,
+	isStorableResponse,
+	shouldClearOnResponse,
+	strategyFor
+} from './rules';
 
 const ORIGIN = 'https://meal.example';
 const url = (path: string) => new URL(path, ORIGIN);
@@ -134,5 +142,75 @@ describe('shouldClearOnResponse', () => {
 		expect(
 			await shouldClearOnResponse(json({ type: 'redirect', status: 303, location: '/meals' }))
 		).toBe(false);
+	});
+});
+
+describe('strategyFor', () => {
+	const precached = new Set(['/_app/immutable/entry/start.abc.js', '/manifest.webmanifest']);
+	const strategy = (path: string, mode: RequestMode = 'cors', method = 'GET', origin = ORIGIN) =>
+		strategyFor({ url: new URL(path, origin), method, mode }, ORIGIN, precached);
+
+	it.each([
+		'/meals/__data.json',
+		'/meals/__data.json?x-sveltekit-invalidated=01',
+		'/meals/__data.json?x-sveltekit-invalidated=11',
+		'/meals/abc123/__data.json',
+		'/meals/abc123/__data.json?x-sveltekit-invalidated=001',
+		'/plan/__data.json?week=2026-12-21',
+		'/plan/__data.json?x-sveltekit-invalidated=01',
+		'/requests/__data.json',
+		'/requests/__data.json?x-sveltekit-invalidated=11'
+	])('data request %s: network-first without a timeout', (path) => {
+		expect(strategy(path)).toEqual({ kind: 'network-first', timeoutMs: null });
+	});
+
+	it.each(['/meals', '/meals/abc123', '/plan', '/plan?week=2026-12-21', '/requests'])(
+		'page load %s: network-first with the navigation timeout',
+		(path) => {
+			expect(strategy(path, 'navigate')).toEqual({
+				kind: 'network-first',
+				timeoutMs: NAVIGATION_TIMEOUT_MS
+			});
+			expect(NAVIGATION_TIMEOUT_MS).toBe(3000);
+		}
+	);
+
+	it('precached files: cache-first', () => {
+		expect(strategy('/_app/immutable/entry/start.abc.js')).toEqual({ kind: 'cache-first' });
+		expect(strategy('/manifest.webmanifest')).toEqual({ kind: 'cache-first' });
+	});
+
+	it.each(['/', '/tags', '/meals/new', '/settings/data', '/login'])(
+		'other page load %s: network with the offline page as fallback',
+		(path) => {
+			expect(strategy(path, 'navigate')).toEqual({ kind: 'offline-fallback' });
+		}
+	);
+
+	it('leaves everything else alone', () => {
+		for (const path of ['/api/metadata', '/tags/__data.json', '/settings/data/export', '/x.png']) {
+			expect(strategy(path)).toEqual({ kind: 'passthrough' });
+		}
+		expect(strategy('/meals/__data.json', 'cors', 'POST')).toEqual({ kind: 'passthrough' });
+		expect(strategy('/meals', 'navigate', 'POST')).toEqual({ kind: 'passthrough' });
+		expect(strategy('/meals', 'navigate', 'GET', 'https://evil.example')).toEqual({
+			kind: 'passthrough'
+		});
+	});
+});
+
+describe('isCompleteDataRequest', () => {
+	it('is complete without a mask or with every node requested', () => {
+		expect(isCompleteDataRequest(url('/meals/__data.json'))).toBe(true);
+		expect(isCompleteDataRequest(url('/meals/__data.json?x-sveltekit-invalidated=11'))).toBe(true);
+		expect(isCompleteDataRequest(url('/meals/x/__data.json?x-sveltekit-invalidated=111'))).toBe(
+			true
+		);
+	});
+
+	it('is partial when a node is skipped', () => {
+		expect(isCompleteDataRequest(url('/meals/__data.json?x-sveltekit-invalidated=01'))).toBe(false);
+		expect(isCompleteDataRequest(url('/meals/__data.json?x-sveltekit-invalidated=10'))).toBe(false);
+		expect(isCompleteDataRequest(url('/meals/__data.json?x-sveltekit-invalidated='))).toBe(false);
 	});
 });
