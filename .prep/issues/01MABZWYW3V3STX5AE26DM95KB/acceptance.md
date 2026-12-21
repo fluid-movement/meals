@@ -1,9 +1,9 @@
-- [ ] html lang is de and every visible string in the shell comes from the German string module
-- [ ] Theme is colorful and playful in light and dark mode and text contrast meets WCAG AA
-- [ ] Bottom tab bar (Plan, Gerichte, Suche, Wünsche, Mehr) on phone widths and an adapted nav on desktop; usable at 375px
-- [ ] The Mehr menu contains Statistik, Überrasch uns, Tags, Daten and Abmelden (POST /logout)
-- [ ] The home route is a German placeholder page
-- [ ] Reusable page header, empty-state and toast pieces exist for later issues
-- [ ] src/lib/date.ts (used by server and client, unit-tested) provides today(tz), week start (Monday), add days and German relative labels; stored dates are plain YYYY-MM-DD strings
-- [ ] A tz cookie is set by the client and event.locals.today is derived from it, with APP_TIMEZONE (default UTC) only as first-request fallback; invalid zones are ignored (tested)
-- [ ] pnpm check, pnpm lint and pnpm test:unit --run pass
+- [x] html lang is de and every visible string in the shell comes from the German string module
+- [x] Theme is colorful and playful in light and dark mode and text contrast meets WCAG AA
+- [x] Bottom tab bar (Plan, Gerichte, Suche, Wünsche, Mehr) on phone widths and an adapted nav on desktop; usable at 375px
+- [x] The Mehr menu contains Statistik, Überrasch uns, Tags, Daten and Abmelden (POST /logout)
+- [x] The home route is a German placeholder page
+- [x] Reusable page header, empty-state and toast pieces exist for later issues
+- [x] src/lib/date.ts (used by server and client, unit-tested) provides today(tz), week start (Monday), add days and German relative labels; stored dates are plain YYYY-MM-DD strings
+- [x] A tz cookie is set by the client and event.locals.today is derived from it, with APP_TIMEZONE (default UTC) only as first-request fallback; invalid zones are ignored (tested)
+- [x] pnpm check, pnpm lint and pnpm test:unit --run pass

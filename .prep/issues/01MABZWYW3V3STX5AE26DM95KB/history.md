@@ -9,3 +9,7 @@
 - 2026-12-21T10:45:08Z claude-code: Problems: - The Mehr menu was not verified visually or with Playwright. The logout form posts to `/logout`, which does not exist until the auth issue lands. - I added no client tests; the only logic added is in `date.ts` and `timezone.ts`, which are covered by `src/lib/date.spec.ts` and `src/lib/server/timezone.spec.ts`.
 
 - 2026-12-21T10:45:17Z claude-code: gate a888b6146e52db6baa4a2c20f9014aba2ee4b2fc covers a888b6146e52db6baa4a2c20f9014aba2ee4b2fc: 0 check+lint+unit
+
+- 2026-12-21T10:46:02Z claude-code: Check failed: - I did not render the UI or test at 375px, so criterion 3 is judged from the markup. - There is no spec for the `tz` cookie writer in the layout, and none was required.
+
+- 2026-12-21T10:46:02Z claude-code: route result: see orchestrate lines, 1 round
