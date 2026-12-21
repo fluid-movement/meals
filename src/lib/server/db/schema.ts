@@ -1,11 +1,182 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import {
+	check,
+	index,
+	integer,
+	primaryKey,
+	sqliteTable,
+	text,
+	uniqueIndex
+} from 'drizzle-orm/sqlite-core';
+import { user } from './auth.schema';
+import { household } from './household.schema';
 
-export const task = sqliteTable('task', {
-	id: text('id')
+// Conventions: ids are text UUIDs, dates are TEXT YYYY-MM-DD, timestamps are integer UTC ms.
+// Every data table carries household_id NOT NULL. Migrations are additive only in v1.
+
+const id = () =>
+	text('id')
 		.primaryKey()
-		.$defaultFn(() => crypto.randomUUID()),
-	title: text('title').notNull(),
-	priority: integer('priority').notNull().default(1)
-});
+		.$defaultFn(() => crypto.randomUUID());
+
+const createdAt = () =>
+	integer('created_at', { mode: 'timestamp_ms' })
+		.notNull()
+		.$defaultFn(() => new Date());
+
+const updatedAt = () =>
+	integer('updated_at', { mode: 'timestamp_ms' })
+		.notNull()
+		.$defaultFn(() => new Date())
+		.$onUpdateFn(() => new Date());
+
+export { household };
+
+const householdId = () =>
+	text('household_id')
+		.notNull()
+		.references(() => household.id);
+
+export const meal = sqliteTable(
+	'meal',
+	{
+		id: id(),
+		household_id: householdId(),
+		name: text('name').notNull(),
+		name_normalized: text('name_normalized').notNull(),
+		notes: text('notes'),
+		effort: integer('effort'),
+		prep_minutes: integer('prep_minutes'),
+		cook_minutes: integer('cook_minutes'),
+		servings: integer('servings'),
+		book_title: text('book_title'),
+		book_page: text('book_page'),
+		/** External https URL only; v1 never downloads images. */
+		image: text('image'),
+		liked: integer('liked', { mode: 'boolean' }).notNull().default(false),
+		external_id: text('external_id'),
+		archived_at: integer('archived_at', { mode: 'timestamp_ms' }),
+		created_at: createdAt(),
+		updated_at: updatedAt()
+	},
+	(t) => [
+		uniqueIndex('meal_household_external_id_unique')
+			.on(t.household_id, t.external_id)
+			.where(sql`${t.external_id} is not null`),
+		index('meal_household_name_normalized_idx').on(t.household_id, t.name_normalized),
+		check('meal_effort_range', sql`${t.effort} is null or ${t.effort} between 1 and 3`)
+	]
+);
+
+export const mealUrl = sqliteTable(
+	'meal_url',
+	{
+		id: id(),
+		household_id: householdId(),
+		meal_id: text('meal_id')
+			.notNull()
+			.references(() => meal.id, { onDelete: 'cascade' }),
+		url: text('url').notNull(),
+		url_normalized: text('url_normalized').notNull(),
+		sort_order: integer('sort_order').notNull().default(0)
+	},
+	(t) => [index('meal_url_household_url_normalized_idx').on(t.household_id, t.url_normalized)]
+);
+
+export const tagCategory = sqliteTable(
+	'tag_category',
+	{
+		id: id(),
+		household_id: householdId(),
+		name: text('name').notNull(),
+		normalized: text('normalized').notNull()
+	},
+	(t) => [uniqueIndex('tag_category_household_normalized_unique').on(t.household_id, t.normalized)]
+);
+
+export const tag = sqliteTable(
+	'tag',
+	{
+		id: id(),
+		household_id: householdId(),
+		name: text('name').notNull(),
+		normalized: text('normalized').notNull(),
+		category_id: text('category_id').references(() => tagCategory.id, { onDelete: 'set null' })
+	},
+	(t) => [uniqueIndex('tag_household_normalized_unique').on(t.household_id, t.normalized)]
+);
+
+export const tagAlias = sqliteTable(
+	'tag_alias',
+	{
+		id: id(),
+		household_id: householdId(),
+		tag_id: text('tag_id')
+			.notNull()
+			.references(() => tag.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		normalized: text('normalized').notNull()
+	},
+	(t) => [uniqueIndex('tag_alias_household_normalized_unique').on(t.household_id, t.normalized)]
+);
+
+export const mealTag = sqliteTable(
+	'meal_tag',
+	{
+		household_id: householdId(),
+		meal_id: text('meal_id')
+			.notNull()
+			.references(() => meal.id, { onDelete: 'cascade' }),
+		tag_id: text('tag_id')
+			.notNull()
+			.references(() => tag.id, { onDelete: 'cascade' })
+	},
+	(t) => [primaryKey({ columns: [t.meal_id, t.tag_id] })]
+);
+
+/** Every row is an open request: rows are deleted when fulfilled or removed. */
+export const requestedMeal = sqliteTable(
+	'requested_meal',
+	{
+		id: id(),
+		household_id: householdId(),
+		meal_id: text('meal_id')
+			.notNull()
+			.references(() => meal.id, { onDelete: 'cascade' }),
+		requested_by: text('requested_by').references(() => user.id, { onDelete: 'set null' }),
+		note: text('note'),
+		requested_at: integer('requested_at', { mode: 'timestamp_ms' })
+			.notNull()
+			.$defaultFn(() => new Date())
+	},
+	(t) => [uniqueIndex('requested_meal_household_meal_unique').on(t.household_id, t.meal_id)]
+);
+
+export const slots = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
+export type Slot = (typeof slots)[number];
+
+export const plannedItem = sqliteTable(
+	'planned_item',
+	{
+		id: id(),
+		household_id: householdId(),
+		/** Local date, YYYY-MM-DD. */
+		date: text('date').notNull(),
+		slot: text('slot', { enum: slots }).notNull(),
+		// Meals are archived, never hard-deleted, so the plan (and derived history) never breaks.
+		meal_id: text('meal_id')
+			.notNull()
+			.references(() => meal.id, { onDelete: 'restrict' }),
+		sort_order: integer('sort_order').notNull().default(0),
+		note: text('note'),
+		cook_user_id: text('cook_user_id').references(() => user.id, { onDelete: 'set null' }),
+		created_at: createdAt(),
+		updated_at: updatedAt()
+	},
+	(t) => [
+		index('planned_item_household_date_idx').on(t.household_id, t.date),
+		check('planned_item_slot_valid', sql`${t.slot} in ('breakfast', 'lunch', 'dinner', 'snack')`)
+	]
+);
 
 export * from './auth.schema';

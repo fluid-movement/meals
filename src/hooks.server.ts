@@ -1,9 +1,20 @@
-import type { Handle } from '@sveltejs/kit/hooks';
-import { building } from '$app/env';
-import { auth } from '#lib/server/auth.ts';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { building, dev } from '$app/env';
+import { BETTER_AUTH_SECRET, DATA_DIR, ORIGIN } from '$app/env/private';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
+import { getAuth, getDb } from '#lib/server/app.ts';
+import { assertProductionEnv } from '#lib/server/env-check.ts';
+
+export const init: ServerInit = () => {
+	if (building) return;
+	if (!dev) assertProductionEnv({ BETTER_AUTH_SECRET, ORIGIN, DATA_DIR });
+	getDb(); // opens the DB and applies migrations, failing fast on a missing mount
+};
 
 const handleBetterAuth: Handle = async ({ event, resolve }) => {
+	if (building || event.url.pathname === '/healthz') return resolve(event);
+
+	const auth = getAuth();
 	const session = await auth.api.getSession({ headers: event.request.headers });
 
 	if (session) {

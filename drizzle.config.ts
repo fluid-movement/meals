@@ -1,11 +1,14 @@
+import { join } from 'node:path';
 import { defineConfig } from 'drizzle-kit';
 
-if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
+// DATA_DIR holds everything persistent; the DB file is DATA_DIR/app.db (./data locally).
+const dataDir = process.env.DATA_DIR || './data';
 
 export default defineConfig({
 	schema: './src/lib/server/db/schema.ts',
+	out: './drizzle',
 	dialect: 'sqlite',
-	dbCredentials: { url: process.env.DATABASE_URL },
+	dbCredentials: { url: join(dataDir, 'app.db') },
 	verbose: true,
 	strict: true
 });

@@ -8,3 +8,9 @@ bun.lockb
 # Miscellaneous
 /static/
 /drizzle/
+
+# Tooling and vendored agent files
+/.prep/
+/.agents/
+/.claude/
+skills-lock.json

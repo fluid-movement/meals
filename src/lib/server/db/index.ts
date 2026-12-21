@@ -1,10 +1,18 @@
-import { drizzle } from 'drizzle-orm/node-sqlite';
-import { DatabaseSync } from 'node:sqlite';
+import Database from 'better-sqlite3';
+import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import * as schema from './schema';
-import { DATABASE_URL } from '$app/env/private';
 
-if (!DATABASE_URL) throw new Error('DATABASE_URL is not set');
+export type Schema = typeof schema;
+export type Db = BetterSQLite3Database<Schema> & { $client: Database.Database };
 
-const client = new DatabaseSync(DATABASE_URL);
-
-export const db = drizzle(client, { schema });
+/**
+ * Opens a better-sqlite3 connection with the app's pragmas and returns the drizzle instance.
+ * Data modules never import a global db: every data function takes a `db` argument.
+ */
+export function createDb(path: string): Db {
+	const client = new Database(path);
+	client.pragma('journal_mode = WAL');
+	client.pragma('foreign_keys = ON');
+	client.pragma('busy_timeout = 5000');
+	return drizzle(client, { schema });
+}
