@@ -1,0 +1,1 @@
+package.json scripts cli/build:cli; src/cli/index.ts env check; README Managing users; .dockerignore; .env.example. Verify by running the CLI with a temp .env and temp DATA_DIR; process env must win over .env.
