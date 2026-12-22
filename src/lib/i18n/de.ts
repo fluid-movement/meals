@@ -195,6 +195,12 @@ export const de = {
 		mergeSwap: 'Tauschen',
 		deleteTitle: 'Tag löschen?',
 		deleteText: '„{name}“ wird von {n} Gerichten entfernt. Die Gerichte selbst bleiben.',
+		deleteTextOne: '„{name}“ wird von 1 Gericht entfernt. Das Gericht selbst bleibt.',
+		renameLabel: 'Tag „{name}“ umbenennen',
+		mergeLabel: 'Tag „{name}“ zusammenführen',
+		deleteLabel: 'Tag „{name}“ löschen',
+		renameCategoryLabel: 'Kategorie „{name}“ umbenennen',
+		deleteCategoryLabel: 'Kategorie „{name}“ löschen',
 		suggestionsTitle: 'Doppelt gemoppelt?',
 		suggestionsText: 'Diese Tags sehen sich ähnlich. Vielleicht gehören sie zusammen:',
 		categoriesTitle: 'Kategorien',
@@ -295,6 +301,7 @@ export const de = {
 		request: 'Wünschen',
 		requested: 'Gewünscht!',
 		alreadyRequested: 'schon gewünscht',
+		noteNotSaved: 'Schon gewünscht. Deine Notiz wurde nicht gespeichert.',
 		notePlaceholder: 'Notiz (optional)',
 		noteLabel: 'Notiz zum Wunsch',
 		by: 'von {name}',
@@ -314,8 +321,9 @@ export const de = {
 	},
 	suggest: {
 		stripHeading: 'Wiederentdecken',
-		emptyTitle: 'Noch nichts zu entdecken',
-		emptyText: 'Leg ein Gericht an oder importiere deine Sammlung, dann gibt es hier Ideen.',
+		emptyTitle: 'Gerade nichts zu entdecken',
+		emptyText:
+			'Im Moment haben wir keinen Vorschlag für dich. Neue Gerichte bringen neue Ideen: Leg eins an oder importiere eine Sammlung.',
 		create: 'Gericht anlegen',
 		import: 'Importieren',
 		surpriseTitle: 'Überrasch uns',
@@ -330,7 +338,7 @@ export const de = {
 		liked: 'Nur Lieblinge',
 		tags: 'Tags',
 		maxMinutes: 'Höchstens so lange (Min.)',
-		effort: 'Aufwand'
+		effort: 'Aufwand (höchstens)'
 	},
 	stats: {
 		title: 'Statistik',
@@ -375,7 +383,7 @@ export const de = {
 		tagNeutral: '{name}: egal',
 		maxMinutes: 'Höchstens so lange (Min.)',
 		maxMinutesHint: 'Vorbereitung + Kochen. Gerichte ohne Zeitangabe fallen dann raus.',
-		effort: 'Aufwand',
+		effort: 'Aufwand (höchstens)',
 		effortAny: 'Egal',
 		liked: 'Nur Lieblinge',
 		reset: 'Zurücksetzen',
@@ -396,7 +404,8 @@ export const de = {
 		exportMeals: 'Gerichte-Liste',
 		exportMealsHint: 'Aktive Gerichte mit Tags. Ideal zum Bearbeiten oder für Helferlein.',
 		exportBackup: 'Komplettes Backup',
-		exportBackupHint: 'Alles: Gerichte, Archiv, Herzen, Tags, Wünsche und Plan.',
+		exportBackupHint:
+			'Gerichte, Archiv, Herzen, Tags, Wünsche und Plan. Wer kocht und wer sich etwas gewünscht hat, ist nicht dabei.',
 		importTitle: 'Importieren',
 		importText:
 			'Wähl eine JSON-Datei aus. Du siehst erst eine Vorschau, gespeichert wird erst nach deinem OK.',
@@ -444,7 +453,7 @@ export const de = {
 		},
 		errorsTitle: 'Das passt noch nicht',
 		errorsText:
-			'Wegen dieser Fehler wird nichts importiert. Korrigier die Datei und probier es nochmal.',
+			'Wegen dieser Fehler wird nichts importiert. Korrigier die Datei und wähl sie dann neu aus.',
 		overwriteHint: 'Achtung: Vorhandene Gerichte werden überschrieben.',
 		overwriteTitle: 'Gerichte überschreiben?',
 		overwriteText:
@@ -458,6 +467,8 @@ export const de = {
 		restored: 'Backup eingespielt. Willkommen zurück!',
 		errors: {
 			noFile: 'Bitte wähl zuerst eine Datei aus.',
+			unreadable:
+				'Die Datei lässt sich nicht mehr lesen, vielleicht wurde sie geändert. Wähl sie bitte nochmal aus.',
 			tooLarge: 'Die Datei ist zu groß (höchstens 5 MB).',
 			invalidJson: 'Das ist keine gültige JSON-Datei.',
 			wrongFormat: 'Das ist keine Meal-Inspo-Datei (format muss „meal-inspo“ sein).',
@@ -492,6 +503,9 @@ export const de = {
 		retry: 'Nochmal versuchen',
 		/** Banner while a page or its data comes from the service worker cache. */
 		stale: 'Gerade keine Verbindung – du siehst den zuletzt gespeicherten Stand.'
+	},
+	toasts: {
+		region: 'Benachrichtigungen'
 	},
 	empty: {
 		title: 'Hier ist noch nichts',

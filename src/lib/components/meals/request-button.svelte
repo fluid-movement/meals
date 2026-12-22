@@ -24,18 +24,24 @@
 		if (!busy) form?.requestSubmit();
 	}
 
-	const requestEnhance = fromAction(enhance, () => () => {
+	const requestEnhance = fromAction(enhance, () => ({ formData }) => {
 		busy = true;
+		const note = formData.get('note');
+		const typedNote = typeof note === 'string' && note.trim() !== '';
 		return async ({ result, update }) => {
 			busy = false;
+			// Only the first note of a wish is stored: a second one stays in the field.
+			let noteDropped = false;
 			if (result.type === 'success') {
-				if (result.data?.requested === 'exists') toast.info(de.requests.alreadyRequested);
-				else toast.success(de.requests.requested);
+				if (result.data?.requested === 'exists') {
+					noteDropped = typedNote;
+					toast.info(noteDropped ? de.requests.noteNotSaved : de.requests.alreadyRequested);
+				} else toast.success(de.requests.requested);
 			} else if (result.type === 'failure' || result.type === 'error') {
 				toast.error(actionErrorMessage(result));
 			}
 			// update() on an error would swap the whole page for the error page.
-			if (result.type !== 'error') await update({ reset: true });
+			if (result.type !== 'error') await update({ reset: !noteDropped });
 		};
 	});
 </script>

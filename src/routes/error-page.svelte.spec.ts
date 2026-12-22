@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({ status: 500, error: { message: 'Internal Error
 vi.mock('$app/state', () => ({ page: state }));
 
 const retry = () => page.getByRole('button', { name: de.common.retry });
-const heading = (name: string) => page.getByRole('heading', { name });
+const heading = (name: string) => page.getByRole('heading', { name, level: 1 });
 
 describe('+error', () => {
 	beforeEach(() => {

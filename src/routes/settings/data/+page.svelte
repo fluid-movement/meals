@@ -33,17 +33,28 @@
 		`${resolve('/settings/data/export')}?kind=${kind}`;
 
 	async function send(dryRun: boolean): Promise<ImportReport | null> {
-		if (!file) {
+		const picked = file;
+		if (!picked) {
 			toast.error(s.errors.noFile);
 			return null;
 		}
 		busy = true;
 		try {
+			// Read on every send, never cached: the browser refuses a file that changed on disk
+			// since it was picked, so an edited file has to be picked again.
+			let content: ArrayBuffer;
+			try {
+				content = await picked.arrayBuffer();
+			} catch {
+				toast.error(s.errors.unreadable);
+				reset();
+				return null;
+			}
 			const params = new URLSearchParams({ mode, dry: dryRun ? '1' : '0' });
 			const response = await fetch(`${resolve('/settings/data/import')}?${params}`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: file
+				body: content
 			});
 			// The session expired: the import request was redirected to the login page.
 			if (response.redirected && new URL(response.url).pathname === resolve('/login')) {
@@ -94,11 +105,13 @@
 	function reset() {
 		file = null;
 		report = null;
-		if (fileInput) fileInput.value = '';
 	}
 
 	function onFile(event: Event) {
-		file = (event.currentTarget as HTMLInputElement).files?.[0] ?? null;
+		const input = event.currentTarget as HTMLInputElement;
+		file = input.files?.[0] ?? null;
+		// Emptied at once, so picking the same path again fires `change` again.
+		input.value = '';
 		report = null;
 		if (file) void preview();
 	}
@@ -183,7 +196,7 @@
 			<span
 				id="import-file-name"
 				role="status"
-				class="min-w-0 flex-1 text-sm break-all text-muted-foreground"
+				class="min-w-0 flex-1 text-sm wrap-anywhere text-muted-foreground"
 			>
 				{file?.name ?? s.noFileChosen}
 			</span>

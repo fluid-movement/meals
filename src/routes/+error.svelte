@@ -26,7 +26,7 @@
 
 <!-- Capped here: under /plan the app shell drops its own width limit. -->
 <div class="mx-auto w-full max-w-3xl">
-	<EmptyState icon={view.icon} title={view.title} text={view.text}>
+	<EmptyState icon={view.icon} title={view.title} text={view.text} level={1}>
 		<div class="flex flex-wrap justify-center gap-2">
 			<Button href={resolve('/plan')} size="touch" class="press">{s.toPlan}</Button>
 			{#if page.status >= 500}

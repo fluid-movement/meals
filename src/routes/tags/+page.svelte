@@ -192,7 +192,7 @@
 							variant="ghost"
 							size="icon-touch"
 							class="press"
-							aria-label={s.rename}
+							aria-label={t('tags.renameLabel', { name: tag.name })}
 							onclick={() => openDialog({ kind: 'tag', id: tag.id })}
 						>
 							<icons.edit aria-hidden="true" class="size-5" />
@@ -202,7 +202,7 @@
 							variant="ghost"
 							size="icon-touch"
 							class="press"
-							aria-label={s.merge}
+							aria-label={t('tags.mergeLabel', { name: tag.name })}
 							disabled={data.tags.length < 2}
 							onclick={() =>
 								openDialog({
@@ -218,7 +218,7 @@
 							variant="ghost"
 							size="icon-touch"
 							class="press"
-							aria-label={de.common.delete}
+							aria-label={t('tags.deleteLabel', { name: tag.name })}
 							onclick={() => openDialog({ kind: 'delete', id: tag.id })}
 						>
 							<icons.delete aria-hidden="true" class="size-5" />
@@ -245,7 +245,7 @@
 						variant="ghost"
 						size="icon-touch"
 						class="press"
-						aria-label={s.rename}
+						aria-label={t('tags.renameCategoryLabel', { name: category.name })}
 						onclick={() => openDialog({ kind: 'category', id: category.id })}
 					>
 						<icons.edit aria-hidden="true" class="size-5" />
@@ -255,7 +255,7 @@
 						variant="ghost"
 						size="icon-touch"
 						class="press"
-						aria-label={de.common.delete}
+						aria-label={t('tags.deleteCategoryLabel', { name: category.name })}
 						onclick={() => openDialog({ kind: 'deleteCategory', id: category.id })}
 					>
 						<icons.delete aria-hidden="true" class="size-5" />
@@ -404,7 +404,10 @@
 			<Dialog.Header>
 				<Dialog.Title class="font-display text-xl">{s.deleteTitle}</Dialog.Title>
 				<Dialog.Description>
-					{t('tags.deleteText', { name: current.name, n: current.meal_count })}
+					{t(current.meal_count === 1 ? 'tags.deleteTextOne' : 'tags.deleteText', {
+						name: current.name,
+						n: current.meal_count
+					})}
 				</Dialog.Description>
 			</Dialog.Header>
 			<form

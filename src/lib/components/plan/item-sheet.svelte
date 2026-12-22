@@ -18,6 +18,7 @@
 
 	let {
 		open = $bindable(false),
+		busy = $bindable(false),
 		item,
 		position,
 		cooks,
@@ -26,6 +27,8 @@
 		onduplicate
 	}: {
 		open?: boolean;
+		/** True while one of the sheet's own actions is in flight. */
+		busy?: boolean;
 		item: PlanItem | null;
 		/** The item's place among the items of its day and slot (0-based index). */
 		position: { index: number; count: number };
@@ -37,7 +40,6 @@
 
 	let note = $state('');
 	let cookId = $state('');
-	let busy = $state(false);
 
 	// Seed the fields only when the sheet opens or a different item is shown; refreshed data
 	// (focus revalidation, the other user's change) must not overwrite what is being typed.
@@ -70,6 +72,11 @@
 		});
 	}
 	const onbusy = (b: boolean) => (busy = b);
+
+	// The name is taken when the form is set up: a focus refresh can drop `item` while the
+	// removal is still in flight.
+	const removeForm = (name: string) =>
+		planForm({ onbusy, onsuccess: (data, action) => removed(data, action, name) });
 </script>
 
 <Sheet.Root bind:open>
@@ -181,10 +188,7 @@
 						method="POST"
 						action="{actionPrefix}/remove"
 						class="flex"
-						{@attach planForm({
-							onbusy,
-							onsuccess: (data, action) => removed(data, action, item.meal.name)
-						})}
+						{@attach removeForm(item.meal.name)}
 					>
 						<input type="hidden" name="id" value={item.id} />
 						<Button

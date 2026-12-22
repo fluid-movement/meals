@@ -1,6 +1,8 @@
 <!-- The planner surface shared by the week and day pages: day cards plus the planner sheets. -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { toast } from 'svelte-sonner';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import RediscoverStrip from '#lib/components/rediscover-strip.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
@@ -59,6 +61,26 @@
 		count: activeSiblings.length
 	});
 
+	// The open item can vanish from the data (the partner removed it): close instead of showing an
+	// empty sheet. While an own action is in flight the sheet handles its outcome itself.
+	let itemBusy = $state(false);
+	let activeDate = '';
+	$effect(() => {
+		if (!itemOpen || activeItem || itemBusy) return;
+		untrack(() => {
+			itemOpen = false;
+			// Another week or day is on screen (browser back): the item is not gone.
+			if (!dates.includes(activeDate)) return;
+			// An own action that failed for this reason has just said so.
+			const message = de.plan.errors.not_found;
+			if (!toast.getActiveToasts().some((x) => 'title' in x && x.title === message)) {
+				toast.error(message);
+			}
+		});
+	});
+
+	let requestBusy = $state(false);
+
 	let assignOpen = $state(false);
 	let assignMode = $state<'move' | 'duplicate'>('move');
 	let assignItem = $state<PlanItem | null>(null);
@@ -70,6 +92,7 @@
 
 	function openItem(item: PlanItem) {
 		activeId = item.id;
+		activeDate = item.date;
 		itemOpen = true;
 	}
 
@@ -131,7 +154,11 @@
 					method="POST"
 					action="{actionPrefix}/assignRequest"
 					class="flex flex-col gap-1"
-					{@attach planForm({ success: de.requests.assigned, onsuccess: close })}
+					{@attach planForm({
+						success: de.requests.assigned,
+						onbusy: (b) => (requestBusy = b),
+						onsuccess: close
+					})}
 				>
 					<input type="hidden" name="date" value={date} />
 					<input type="hidden" name="slot" value={slot} />
@@ -140,7 +167,8 @@
 							type="submit"
 							name="id"
 							value={r.id}
-							class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted"
+							disabled={requestBusy}
+							class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted disabled:opacity-50"
 						>
 							{#if isHttpsUrl(r.meal.image)}
 								<img
@@ -175,6 +203,7 @@
 
 <ItemSheet
 	bind:open={itemOpen}
+	bind:busy={itemBusy}
 	item={activeItem}
 	position={activePosition}
 	{cooks}

@@ -84,7 +84,13 @@
 </svelte:head>
 
 <ModeWatcher disableHeadScriptInjection />
-<Toaster position="top-center" richColors offset={toastOffset} mobileOffset={toastOffset} />
+<Toaster
+	position="top-center"
+	richColors
+	offset={toastOffset}
+	mobileOffset={toastOffset}
+	containerAriaLabel={de.toasts.region}
+/>
 
 {#if stale}
 	<div

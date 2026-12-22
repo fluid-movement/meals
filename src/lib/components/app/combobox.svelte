@@ -86,7 +86,8 @@
 		align="start"
 		class="flex max-h-[min(24rem,var(--bits-popover-content-available-height))] w-(--bits-popover-anchor-width) min-w-64 flex-col gap-0 p-0"
 	>
-		<Command.Root {filter} class="min-h-0 flex-1">
+		<!-- `label` names the search field: bits-ui points it at this hidden label. -->
+		<Command.Root {filter} label={searchPlaceholder} class="min-h-0 flex-1">
 			<Command.Input placeholder={searchPlaceholder} />
 			<Command.List class="max-h-none min-h-0 flex-1 overscroll-contain p-1">
 				<Command.Empty>{emptyText}</Command.Empty>
