@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
@@ -11,20 +10,13 @@
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { debouncedUrlInputs } from '#lib/debounced-url-inputs.svelte.ts';
+	import { urlFilters } from '#lib/url-filters.svelte.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de } from '#lib/i18n/de.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
-	import {
-		emptyFilters,
-		serializeSearchFilters,
-		tagStateOf,
-		withTagState,
-		type SearchFilters,
-		type TagState
-	} from '#lib/search-filters.ts';
+	import { isFiltered, tagStateOf, withTagState, type TagState } from '#lib/search-filters.ts';
 	import { pickWeighted } from '#lib/suggest.ts';
 	import type { PageProps } from './$types';
 
@@ -46,27 +38,11 @@
 		pickedId = pickWeighted(others.length > 0 ? others : pool, Math.random)?.id ?? null;
 	}
 
-	// The minutes input follows the URL and is applied after a short pause (Enter applies at once).
-	const inputs = debouncedUrlInputs(
-		() => ({ maxMinutes: data.filters.maxMinutes ? String(data.filters.maxMinutes) : '' }),
-		({ maxMinutes }) => {
-			const minutes = Number(maxMinutes);
-			apply({
-				...data.filters,
-				maxMinutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null
-			});
-		}
-	);
-
-	function apply(filters: SearchFilters) {
-		pickedId = null;
-		const query = serializeSearchFilters(filters).toString();
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, only the query changes
-		void goto(`${resolve('/surprise')}${query ? `?${query}` : ''}`, {
-			replace: true,
-			reset: false
-		});
-	}
+	// The controls show the requested filters at once; the pool comes from `data`.
+	const filters = urlFilters('/surprise', () => data.filters, {
+		onchange: () => (pickedId = null)
+	});
+	const { inputs } = filters;
 
 	const groups = $derived(
 		[
@@ -84,21 +60,19 @@
 			.filter((g) => g.tags.length > 0)
 	);
 
-	const active = $derived(
-		data.filters.inc.length > 0 ||
-			data.filters.exc.length > 0 ||
-			data.filters.maxMinutes !== null ||
-			data.filters.effort !== null ||
-			data.filters.liked
-	);
-	// The library is empty (not just filtered away) when no filter is active and nothing exists.
-	const libraryEmpty = $derived(!active && pool.length === 0);
+	// This page has no text control, so a `q` in the URL does not count as an active filter.
+	const active = $derived(isFiltered({ ...filters.current, q: '' }));
+	// The library is empty (not just filtered away) when nothing exists without a filter. Asks the
+	// loaded filters, which belong to the pool, not the requested ones.
+	const libraryEmpty = $derived(!isFiltered({ ...data.filters, q: '' }) && pool.length === 0);
 
 	const actionUrl = (name: string) => `${page.url.search ? `${page.url.search}&` : '?'}/${name}`;
 
 	let assignOpen = $state(false);
 
-	const effortValue = $derived(data.filters.effort === null ? 'any' : String(data.filters.effort));
+	const effortValue = $derived(
+		filters.current.effort === null ? 'any' : String(filters.current.effort)
+	);
 </script>
 
 <svelte:head>
@@ -172,8 +146,9 @@
 						{#each group.tags as tag (tag.id)}
 							<TagChip
 								name={tag.name}
-								state={tagStateOf(data.filters, tag.id)}
-								onchange={(state: TagState) => apply(withTagState(data.filters, tag.id, state))}
+								state={tagStateOf(filters.current, tag.id)}
+								onchange={(state: TagState) =>
+									filters.change((f) => withTagState(f, tag.id, state))}
 							/>
 						{/each}
 					</div>
@@ -208,7 +183,7 @@
 				bind:value={
 					() => effortValue,
 					(v) => {
-						if (v) apply({ ...data.filters, effort: v === 'any' ? null : Number(v) });
+						if (v) filters.change((f) => ({ ...f, effort: v === 'any' ? null : Number(v) }));
 					}
 				}
 				spacing={2}
@@ -227,24 +202,15 @@
 
 		<div class="flex flex-wrap items-center gap-2">
 			<Toggle
-				pressed={data.filters.liked}
-				onPressedChange={(liked: boolean) => apply({ ...data.filters, liked })}
+				pressed={filters.current.liked}
+				onPressedChange={(liked: boolean) => filters.change((f) => ({ ...f, liked }))}
 				class={chip}
 			>
 				<icons.like aria-hidden="true" class="size-4 shrink-0" />
 				{de.suggest.liked}
 			</Toggle>
 			{#if active}
-				<Button
-					type="button"
-					variant="ghost"
-					size="touch"
-					class="press"
-					onclick={() => {
-						inputs.set({ maxMinutes: '' });
-						apply(emptyFilters);
-					}}
-				>
+				<Button type="button" variant="ghost" size="touch" class="press" onclick={filters.reset}>
 					{de.suggest.reset}
 				</Button>
 			{/if}

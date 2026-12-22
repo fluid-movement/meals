@@ -24,6 +24,14 @@ export const emptyFilters: SearchFilters = {
 	liked: false
 };
 
+export const isFiltered = (f: SearchFilters) =>
+	!!f.q.trim() ||
+	f.inc.length > 0 ||
+	f.exc.length > 0 ||
+	f.maxMinutes !== null ||
+	f.effort !== null ||
+	f.liked;
+
 /** Postgres rejects NUL characters, so a crafted URL must not get one into a query. */
 export const withoutNul = (value: string) => value.replaceAll('\0', '');
 

@@ -4,7 +4,7 @@ import { mealSchema } from '#lib/meal-schema.ts';
 import { emptyFilters, parseSearchFilters, type SearchFilters } from '#lib/search-filters.ts';
 import { household, meal, mealTag, tag } from './db/schema';
 import { archiveMeal, createMeal, listMeals } from './meals';
-import { searchMeals } from './search';
+import { SEARCH_LIMIT, searchMeals } from './search';
 import { useTestDb } from './test/db';
 
 const t = useTestDb();
@@ -144,6 +144,19 @@ describe('searchMeals', () => {
 		expect(await search(home, { q: 'Linsensupe' })).toEqual([]);
 		expect(await search(other, { q: 'Linsensupe' })).toEqual(['Linsensuppe']);
 		expect(await listMeals(t.db, home, { query: 'Linsensupe' })).toEqual([]);
+	});
+
+	it('returns at most 200 meals unless the caller lifts the limit', async () => {
+		await t.db.insert(meal).values(
+			Array.from({ length: 205 }, (_, i) => ({
+				household_id: home,
+				name: `Gericht ${i}`,
+				name_normalized: `gericht ${i}`
+			}))
+		);
+		expect(SEARCH_LIMIT).toBe(200);
+		expect(await searchMeals(t.db, home, emptyFilters)).toHaveLength(200);
+		expect(await searchMeals(t.db, home, emptyFilters, null)).toHaveLength(205);
 	});
 
 	it('answers a combined query on 2000 meals within 100 ms', async () => {

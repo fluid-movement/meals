@@ -8,6 +8,7 @@ import { meal, tag } from './db/schema';
 import { mealListColumns, type MealListItem } from './meals';
 import { contains, fuzzyName, substringFirst } from './name-match';
 
+/** Cap of the search page, which has no pagination. */
 export const SEARCH_LIMIT = 200;
 
 /** Tag ids that belong to the household; others (stale or foreign) are ignored. */
@@ -25,12 +26,13 @@ const hasTag = (householdId: string, tagId: string) =>
 
 /**
  * Text search matches the name (folded substring, or fuzzy via pg_trgm) and the notes; substring
- * hits come before fuzzy-only hits, each ordered by folded name.
+ * hits come before fuzzy-only hits, each ordered by folded name. `limit` null returns every match.
  */
 export async function searchMeals(
 	db: Db,
 	householdId: string,
-	filters: SearchFilters
+	filters: SearchFilters,
+	limit: number | null = SEARCH_LIMIT
 ): Promise<MealListItem[]> {
 	const inc = await ownTagIds(db, householdId, filters.inc);
 	const exc = await ownTagIds(db, householdId, filters.exc);
@@ -62,7 +64,7 @@ export async function searchMeals(
 	if (filters.effort) conditions.push(sql`${meal.effort} <= ${filters.effort}`);
 	if (filters.liked) conditions.push(eq(meal.liked, true));
 
-	return db
+	const matches = db
 		.select(mealListColumns)
 		.from(meal)
 		.where(and(...conditions))
@@ -71,5 +73,6 @@ export async function searchMeals(
 			asc(meal.name_normalized),
 			asc(meal.id)
 		)
-		.limit(SEARCH_LIMIT);
+		.$dynamic();
+	return limit === null ? matches : matches.limit(limit);
 }

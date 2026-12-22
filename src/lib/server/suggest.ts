@@ -3,7 +3,7 @@
 // excluded everywhere. Filters reuse the search filter builder.
 import { and, eq, gte, lte } from 'drizzle-orm';
 import { addDays } from '#lib/date.ts';
-import { emptyFilters, type SearchFilters } from '#lib/search-filters.ts';
+import { emptyFilters, isFiltered, type SearchFilters } from '#lib/search-filters.ts';
 import { scoreMeals } from '#lib/suggest.ts';
 import type { Db } from './db/index';
 import { plannedItem } from './db/schema';
@@ -20,21 +20,14 @@ export type Suggestions = {
 	scored: (SuggestedMeal & { weight: number })[];
 };
 
-const isFiltered = (f: SearchFilters) =>
-	!!f.q.trim() ||
-	f.inc.length > 0 ||
-	f.exc.length > 0 ||
-	f.maxMinutes !== null ||
-	f.effort !== null ||
-	f.liked;
-
 export async function loadSuggestions(
 	db: Db,
 	householdId: string,
 	today: string,
 	filters: SearchFilters = emptyFilters
 ): Promise<Suggestions> {
-	const candidates = await searchMeals(db, householdId, filters);
+	// Every match, not the search page's first 200: the whole library takes part.
+	const candidates = await searchMeals(db, householdId, filters, null);
 	const byId = new Map(candidates.map((m) => [m.id, m]));
 
 	const planned = new Set(

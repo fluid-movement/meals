@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
@@ -14,56 +12,21 @@
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
-	import { debouncedUrlInputs } from '#lib/debounced-url-inputs.svelte.ts';
+	import { urlFilters } from '#lib/url-filters.svelte.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
-	import {
-		emptyFilters,
-		serializeSearchFilters,
-		tagStateOf,
-		withTagState,
-		type SearchFilters,
-		type TagState
-	} from '#lib/search-filters.ts';
+	import { isFiltered, tagStateOf, withTagState, type TagState } from '#lib/search-filters.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const today = clientToday(() => data.today);
 
-	// Text and minutes are edited locally and applied after a short pause (Enter applies at once);
-	// everything else applies at once. The URL is the source of truth, so a search can be
-	// bookmarked or shared, and the inputs follow it when it changes.
-	const inputs = debouncedUrlInputs(
-		() => ({
-			q: data.filters.q,
-			maxMinutes: data.filters.maxMinutes ? String(data.filters.maxMinutes) : ''
-		}),
-		({ q, maxMinutes }) => {
-			const minutes = Number(maxMinutes);
-			apply({
-				...data.filters,
-				q,
-				maxMinutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null
-			});
-		}
-	);
-
-	function apply(filters: SearchFilters) {
-		const query = serializeSearchFilters(filters).toString();
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, only the query changes
-		void goto(`${resolve('/search')}${query ? `?${query}` : ''}`, {
-			replace: true,
-			reset: false
-		});
-	}
-
-	function reset() {
-		inputs.set({ q: '', maxMinutes: '' });
-		apply(emptyFilters);
-	}
+	// The controls show the requested filters at once; results and counts come from `data`.
+	const filters = urlFilters('/search', () => data.filters);
+	const { inputs } = filters;
 
 	const groups = $derived(
 		[
@@ -81,14 +44,7 @@
 			.filter((g) => g.tags.length > 0)
 	);
 
-	const active = $derived(
-		!!data.filters.q ||
-			data.filters.inc.length > 0 ||
-			data.filters.exc.length > 0 ||
-			data.filters.maxMinutes !== null ||
-			data.filters.effort !== null ||
-			data.filters.liked
-	);
+	const active = $derived(isFiltered(filters.current));
 
 	// Form actions keep the current filters in the URL while posting.
 	const actionUrl = (name: string) => `${page.url.search ? `${page.url.search}&` : '?'}/${name}`;
@@ -97,7 +53,9 @@
 	// A copy, not a lookup: a refresh that drops the meal from the results must not close the sheet.
 	let assigning = $state.raw<{ id: string; name: string } | null>(null);
 
-	const effortValue = $derived(data.filters.effort === null ? 'any' : String(data.filters.effort));
+	const effortValue = $derived(
+		filters.current.effort === null ? 'any' : String(filters.current.effort)
+	);
 </script>
 
 <svelte:head>
@@ -142,8 +100,9 @@
 						{#each group.tags as tag (tag.id)}
 							<TagChip
 								name={tag.name}
-								state={tagStateOf(data.filters, tag.id)}
-								onchange={(state: TagState) => apply(withTagState(data.filters, tag.id, state))}
+								state={tagStateOf(filters.current, tag.id)}
+								onchange={(state: TagState) =>
+									filters.change((f) => withTagState(f, tag.id, state))}
 							/>
 						{/each}
 					</div>
@@ -180,7 +139,7 @@
 			bind:value={
 				() => effortValue,
 				(v) => {
-					if (v) apply({ ...data.filters, effort: v === 'any' ? null : Number(v) });
+					if (v) filters.change((f) => ({ ...f, effort: v === 'any' ? null : Number(v) }));
 				}
 			}
 			spacing={2}
@@ -199,15 +158,15 @@
 
 	<div class="flex flex-wrap items-center gap-2">
 		<Toggle
-			pressed={data.filters.liked}
-			onPressedChange={(liked: boolean) => apply({ ...data.filters, liked })}
+			pressed={filters.current.liked}
+			onPressedChange={(liked: boolean) => filters.change((f) => ({ ...f, liked }))}
 			class={chip}
 		>
 			<icons.like aria-hidden="true" class="size-4 shrink-0" />
 			{de.search.liked}
 		</Toggle>
 		{#if active}
-			<Button type="button" variant="ghost" size="touch" class="press" onclick={reset}>
+			<Button type="button" variant="ghost" size="touch" class="press" onclick={filters.reset}>
 				{de.search.reset}
 			</Button>
 		{/if}
