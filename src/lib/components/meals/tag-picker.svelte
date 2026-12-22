@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Attachment } from 'svelte/attachments';
+	import { on } from 'svelte/events';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -113,11 +115,25 @@
 		newName = '';
 	}
 
+	/**
+	 * Text still in "Neuer Tag" counts as added when the form is submitted. The hidden fields of the
+	 * new state would render too late, so the picked tags go into the form data here.
+	 */
+	const addOnSubmit: Attachment<HTMLFieldSetElement> = (fieldset) => {
+		const form = fieldset.form;
+		if (!form) return;
+		return on(form, 'formdata', ({ formData }) => {
+			addNew();
+			formData.delete('tag');
+			for (const item of picked) formData.append('tag', JSON.stringify(item));
+		});
+	};
+
 	const chip =
 		'press inline-flex min-h-11 items-center gap-1 rounded-full border px-4 text-base transition-colors';
 </script>
 
-<fieldset class="flex min-w-0 flex-col gap-3 card-surface">
+<fieldset class="flex min-w-0 flex-col gap-3 card-surface" {@attach addOnSubmit}>
 	<legend class="inline-flex items-center gap-1.5 px-1 font-medium">
 		<icons.tag aria-hidden="true" class="size-4 shrink-0" />{p.label}
 	</legend>

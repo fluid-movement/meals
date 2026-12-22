@@ -5,7 +5,9 @@ import { toast } from 'svelte-sonner';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
+import { actionErrorMessage, isLoginRedirect } from '#lib/action-errors.ts';
 import { de } from '#lib/i18n/de.ts';
+import { handleError } from '../../hooks.client.ts';
 import LikeButton from './meals/like-button.svelte';
 import RediscoverStrip from './rediscover-strip.svelte';
 
@@ -40,8 +42,44 @@ vi.mock('$app/forms', () => ({
 	}
 }));
 
-const serverError = { type: 'error', status: 500, error: {} };
-const networkError = { type: 'error', error: {} };
+// The shapes SvelteKit's enhance produces: `status` is set only when the action itself answered.
+const serverError = { type: 'error', status: 500, error: { status: 500, message: 'x' } };
+const hookError = { type: 'error', error: { status: 500, message: de.errors.generic } };
+const proxyError = { type: 'error', error: { status: 502, message: 'Bad Gateway' } };
+const proxyNotFound = { type: 'error', error: { status: 404, message: 'Not Found' } };
+// A failed fetch: SvelteKit's fallback plus what our client hook adds.
+const networkError = {
+	type: 'error',
+	error: {
+		status: 500,
+		message: 'Internal Error',
+		...handleError({ kind: 'unknown', error: new TypeError('Failed to fetch') } as never)
+	}
+};
+
+describe('actionErrorMessage', () => {
+	it.each([
+		['the action failed', serverError, de.errors.server],
+		['the server hook failed', hookError, de.errors.server],
+		['a proxy answered 502 with HTML', proxyError, de.errors.server],
+		['a proxy answered 404', proxyNotFound, de.errors.server],
+		['the fetch failed', networkError, de.errors.network],
+		['the action answered 404', { ...serverError, status: 404 }, de.meals.notFound]
+	])('%s', (_, result, text) => {
+		expect(actionErrorMessage(result as Parameters<typeof actionErrorMessage>[0])).toBe(text);
+	});
+});
+
+describe('isLoginRedirect', () => {
+	it.each([
+		['/login?redirectTo=%2Fmeals%2Fnew', true],
+		[`${location.origin}/login?redirectTo=%2Fmeals%2Fnew`, true],
+		['/meals/login', false],
+		['/meals/m1', false]
+	])('%s: %s', (to, expected) => {
+		expect(isLoginRedirect({ type: 'redirect', status: 303, location: to })).toBe(expected);
+	});
+});
 
 describe('error results keep the page', () => {
 	beforeEach(() => {

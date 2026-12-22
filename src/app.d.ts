@@ -12,7 +12,10 @@ declare global {
 			today: string;
 		}
 
-		// interface Error {}
+		interface Error {
+			/** No server answered (client only, set in hooks.client.ts). */
+			noAnswer?: boolean;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

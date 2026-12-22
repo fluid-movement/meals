@@ -6,7 +6,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { resolve } from '$app/paths';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { chip } from '#lib/components/app/chip.ts';
 	import { icons } from '#lib/components/app/icons.ts';
@@ -145,7 +145,14 @@
 
 	// Shared links (/share -> /meals/new?url=) arrive with the link already filled in.
 	onMount(() => {
-		if (prefill && !name.trim() && urls[0]) void prefillFrom(urls[0]);
+		let mounted = true;
+		// After a tick: the page may replace these fields right away with input kept from before a login.
+		void tick().then(() => {
+			if (mounted && prefill && !name.trim() && urls[0]) void prefillFrom(urls[0]);
+		});
+		return () => {
+			mounted = false;
+		};
 	});
 
 	const efforts = [

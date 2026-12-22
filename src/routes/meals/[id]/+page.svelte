@@ -13,7 +13,7 @@
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import SlotIcon from '#lib/components/plan/slot-icon.svelte';
-	import { actionErrorMessage } from '#lib/action-errors.ts';
+	import { actionErrorMessage, isLoginRedirect } from '#lib/action-errors.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { relativeLabel } from '#lib/date.ts';
 	import { formatDateWithWeekday } from '#lib/i18n/format.ts';
@@ -34,7 +34,7 @@
 		fromAction(enhance, () => () => {
 			busy = true;
 			return async ({ result, update }) => {
-				if (result.type === 'redirect') toast.success(message);
+				if (result.type === 'redirect' && !isLoginRedirect(result)) toast.success(message);
 				if (result.type === 'error') toast.error(actionErrorMessage(result));
 				archiveOpen = false;
 				busy = false;

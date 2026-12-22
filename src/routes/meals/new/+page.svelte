@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { fromAction } from 'svelte/attachments';
 	import { toast } from 'svelte-sonner';
 	import PageHeader from '#lib/components/app/page-header.svelte';
@@ -9,8 +10,9 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { icons } from '#lib/components/app/icons.ts';
-	import { actionErrorMessage } from '#lib/action-errors.ts';
+	import { actionErrorMessage, isLoginRedirect } from '#lib/action-errors.ts';
 	import { de } from '#lib/i18n/de.ts';
+	import { keepMealDraft, takeMealDraft, type MealDraft } from '#lib/meal-draft.ts';
 	import type { TagSuggestion } from '#lib/server/metadata-tags.ts';
 	import type { PageProps } from './$types';
 
@@ -19,8 +21,16 @@
 	let submitting = $state(false);
 	let suggestions = $state<TagSuggestion[]>([]);
 
-	const values = $derived(form?.values ?? data.values);
-	const picked = $derived(form?.picked ?? []);
+	// Input kept from a submit with an expired session. Read after hydration, as the server does not
+	// know it; once per address (path and query), as SvelteKit reuses the page for another one.
+	let draft = $state.raw<MealDraft | null>(null);
+	const address = $derived(page.url.pathname + page.url.search);
+	$effect(() => {
+		draft = takeMealDraft(address);
+	});
+
+	const values = $derived(form?.values ?? draft?.values ?? data.values);
+	const picked = $derived(form?.picked ?? draft?.picked ?? []);
 	const duplicates = $derived(form?.duplicates ?? []);
 </script>
 
@@ -34,11 +44,14 @@
 	method="POST"
 	novalidate
 	class="flex flex-col gap-5"
-	{@attach fromAction(enhance, () => ({ action }) => {
+	{@attach fromAction(enhance, () => ({ action, formData }) => {
 		submitting = true;
-		const restoring = action.search.includes('/restore');
+		const restoring = action.search.startsWith('?/restore');
 		return async ({ result, update }) => {
-			if (result.type === 'redirect') {
+			if (isLoginRedirect(result)) {
+				// "restore" gives up this form for the other meal, and the login leads there.
+				if (!restoring) keepMealDraft(action.pathname + action.search, formData);
+			} else if (result.type === 'redirect') {
 				toast.success(restoring ? de.meals.restored : de.meals.created);
 			}
 			// update() on an error would swap the whole page for the error page.
@@ -48,8 +61,8 @@
 		};
 	})}
 >
-	<!-- Rebuild the fields only for a new submit result, never on invalidation. -->
-	{#key form}
+	<!-- Rebuild the fields only for a new submit result or kept input, never on invalidation. -->
+	{#key form ?? draft}
 		<MealFields
 			{values}
 			errors={form?.errors}
