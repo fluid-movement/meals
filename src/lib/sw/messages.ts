@@ -1,4 +1,6 @@
-// Messages between the app and the service worker (src/service-worker).
+// Messages between the app and the service worker (src/service-worker). Every worker message is
+// about one page and carries that page's URL (`pageKey`): the user may have moved on meanwhile, or
+// the request may only have preloaded a page.
 
 /** App -> worker: delete every data cache (sent on logout). */
 export const CLEAR_DATA_CACHES = 'clear-data-caches';
@@ -12,10 +14,14 @@ export const REVALIDATE = 'revalidate';
  */
 export const CACHE_STATUS = 'cache-status';
 
-/** Worker -> app: a revalidation finished; `updated` is true when fresh data is in the cache. */
+/**
+ * Worker -> app: a revalidation finished. `updated` is true when the server answered (also with a
+ * redirect to /login or a 404), so the page should reload its data; false on a network error or a
+ * server failure.
+ */
 export const REVALIDATED = 'revalidated';
 
-/** Worker -> app: the page or its data came from the cache (offline or a slow network). */
+/** Worker -> app: the page or its data came from the cache (offline, a failing server or a slow network). */
 export const SERVED_FROM_CACHE = 'served-from-cache';
 
 /** Worker -> app: a data request was answered by the network, so what the page shows is fresh. */
@@ -27,6 +33,6 @@ export type AppMessage =
 	| { type: typeof CACHE_STATUS };
 
 export type WorkerMessage =
-	| { type: typeof REVALIDATED; updated: boolean }
-	| { type: typeof SERVED_FROM_CACHE }
-	| { type: typeof SERVED_FROM_NETWORK };
+	| { type: typeof REVALIDATED; updated: boolean; url: string }
+	| { type: typeof SERVED_FROM_CACHE; url: string }
+	| { type: typeof SERVED_FROM_NETWORK; url: string };

@@ -2,8 +2,9 @@
 // timer, messages) so it is unit-tested in the server project. The worker only wires it up.
 //
 // Freshness contract: online, pages and data always come from the network. The cache answers only
-// when the network fails, or when an allowlisted page load is slower than its timeout; the page is
-// then told (SERVED_FROM_CACHE) so it can show the stale banner.
+// when the network or the server fails (`isServerFailure`), or when an allowlisted page load is
+// slower than its timeout; the page is then told (SERVED_FROM_CACHE) so it can show the stale
+// banner.
 import {
 	REVALIDATED,
 	SERVED_FROM_CACHE,
@@ -14,7 +15,10 @@ import {
 	cacheKey,
 	isCompleteDataRequest,
 	isDataRequest,
+	isGatewayFailure,
+	isServerFailure,
 	isStorableResponse,
+	pageKey,
 	shouldClearOnResponse
 } from './rules.ts';
 
@@ -69,8 +73,9 @@ async function settle(
 
 /**
  * Fetches `request` (default: the normalized `key`) and updates the cache (`generation` null:
- * never store). Returns the response, or null on a network error. Also used for background
- * refreshes and focus revalidation.
+ * never store). Returns the response, or null on a network error; a server failure is returned like
+ * any response and the caller classifies it. Also used for background refreshes and focus
+ * revalidation.
  */
 export async function fetchAndStore(
 	io: CacheIO,
@@ -94,52 +99,57 @@ const TIMEOUT = Symbol('timeout');
 export async function networkFirst(io: CacheIO, options: NetworkFirstOptions): Promise<Response> {
 	const { url, request, navigate, timeoutMs, waitUntil, notify } = options;
 	const key = cacheKey(url);
+	const page = pageKey(url);
 	const generation = io.generation();
 	const data = isDataRequest(url);
 	// A partial data reply ("skip" nodes) is returned but never stored under the canonical key.
 	const complete = !data || isCompleteDataRequest(url);
 
-	const network = fetchAndStore(io, key, request, complete ? generation : null).catch(() => null);
+	const network = fetchAndStore(io, key, request, complete ? generation : null)
+		.catch(() => null)
+		.then(async (response) => ({
+			response,
+			failed: response === null || (await isServerFailure(response))
+		}));
 	const afterNetwork = (response: Response) => {
 		// The canonical entry holds every node: refresh it from the normalized URL instead.
 		if (!complete) waitUntil(fetchAndStore(io, key, key, generation));
 		// A manual redirect (navigation) hides its target: follow it in the background so a move
 		// to /login still clears the caches.
 		if (response.type === 'opaqueredirect') waitUntil(fetchAndStore(io, key, key, generation));
-		if (data) waitUntil(notify({ type: SERVED_FROM_NETWORK }));
+		if (data) waitUntil(notify({ type: SERVED_FROM_NETWORK, url: page }));
 		return response;
 	};
-	const fromCache = async (): Promise<Response> => {
+	/** Nothing cached: a server's own answer is shown, except a proxy's page on a page load. */
+	const withoutCache = (response: Response | null): Response => {
+		if (navigate && (!response || isGatewayFailure(response))) return options.offline();
+		return response ?? Response.error();
+	};
+	const answer = async ({ response, failed }: Awaited<typeof network>): Promise<Response> => {
+		if (response && !failed) return afterNetwork(response);
 		const cached = await io.match(key);
-		if (cached) {
-			waitUntil(notify({ type: SERVED_FROM_CACHE }));
-			return cached;
-		}
-		return navigate ? options.offline() : Response.error();
+		if (!cached) return withoutCache(response);
+		waitUntil(notify({ type: SERVED_FROM_CACHE, url: page }));
+		return cached;
 	};
 
-	if (timeoutMs === null) {
-		const response = await network;
-		return response ? afterNetwork(response) : fromCache();
-	}
+	if (timeoutMs === null) return answer(await network);
 
 	const first = await Promise.race([
 		network,
 		options.sleep(timeoutMs).then((): typeof TIMEOUT => TIMEOUT)
 	]);
-	if (first !== TIMEOUT) return first ? afterNetwork(first) : fromCache();
+	if (first !== TIMEOUT) return answer(first);
 
 	// Slow network: show the cached page now; the late response still lands in the cache (the
 	// request is never aborted) and tells the page to reload its data.
 	const cached = await io.match(key);
-	if (!cached) {
-		const response = await network;
-		return response ? afterNetwork(response) : options.offline();
-	}
-	waitUntil(notify({ type: SERVED_FROM_CACHE }));
+	if (!cached) return answer(await network);
+	waitUntil(notify({ type: SERVED_FROM_CACHE, url: page }));
 	waitUntil(
-		network.then(async (response) => {
-			if (response?.ok) await notify({ type: REVALIDATED, updated: true });
+		network.then(async ({ response, failed }) => {
+			// A late failure changes nothing: the cached page and its banner stay.
+			if (response?.ok && !failed) await notify({ type: REVALIDATED, updated: true, url: page });
 		})
 	);
 	return cached;

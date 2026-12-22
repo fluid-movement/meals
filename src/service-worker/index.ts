@@ -16,7 +16,15 @@ import {
 } from '#lib/sw/messages.ts';
 import { fetchAndStore, networkFirst, type CacheIO } from '#lib/sw/network-first.ts';
 import { offlineHtml } from '#lib/sw/offline.ts';
-import { cacheKey, isCacheableRequest, strategyFor } from '#lib/sw/rules.ts';
+import {
+	cacheKey,
+	dataUrl,
+	isCacheableRequest,
+	isGatewayFailure,
+	isServerFailure,
+	pageKey,
+	strategyFor
+} from '#lib/sw/rules.ts';
 
 const STATIC_CACHE = `static-${version}`;
 /** Data caches are versioned too: cached pages reference this build's immutable assets. */
@@ -71,10 +79,11 @@ const io: CacheIO = {
 };
 
 /**
- * Pages whose document came from the cache. The page asks once it listens (CACHE_STATUS):
- * a message posted while the navigation is answered arrives before the page has a listener.
+ * Clients whose document came from the cache, with that page's URL. The page asks once it listens
+ * (CACHE_STATUS): a message posted while the navigation is answered arrives before the page has a
+ * listener.
  */
-const staleClients = new Set<string>();
+const staleClients = new Map<string, string>();
 
 async function postTo(clientId: string, message: WorkerMessage) {
 	if (!clientId) return;
@@ -118,7 +127,8 @@ self.addEventListener('fetch', (event) => {
 					sleep,
 					waitUntil: (promise) => event.waitUntil(promise),
 					notify: async (message) => {
-						if (navigate && message.type === SERVED_FROM_CACHE) staleClients.add(clientId);
+						if (navigate && message.type === SERVED_FROM_CACHE)
+							staleClients.set(clientId, message.url);
 						else if (navigate) staleClients.delete(clientId);
 						await postTo(clientId, message);
 					},
@@ -128,25 +138,34 @@ self.addEventListener('fetch', (event) => {
 			return;
 		}
 		case 'offline-fallback':
-			// Only a failed navigation gets the offline page.
-			event.respondWith(fetch(request).catch(() => offlinePage()));
+			// Only a failed navigation gets the offline page; the app's own errors pass through.
+			event.respondWith(
+				fetch(request).then(
+					(response) => (isGatewayFailure(response) ? offlinePage() : response),
+					() => offlinePage()
+				)
+			);
 			return;
 		case 'passthrough':
 			return;
 	}
 });
 
-/** Refetches a page and its data, e.g. when the window regains focus. */
+/**
+ * Refetches a page and its data when the window regains focus. True when the server answered both,
+ * whatever it said: after a redirect to /login, a 401 or a 404 the page must reload its data too.
+ */
 async function revalidatePage(pageUrl: string): Promise<boolean> {
 	const url = new URL(pageUrl);
 	if (!isCacheableRequest(url, 'GET', self.location.origin)) return false;
-	const data = new URL(url.href);
-	data.pathname = `${url.pathname === '/' ? '' : url.pathname}/__data.json`;
-	const [page, json] = await Promise.all([
+	const responses = await Promise.all([
 		fetchAndStore(io, cacheKey(url)),
-		fetchAndStore(io, cacheKey(data))
+		fetchAndStore(io, cacheKey(dataUrl(url)))
 	]);
-	return page !== null && json !== null;
+	for (const response of responses) {
+		if (!response || (await isServerFailure(response))) return false;
+	}
+	return true;
 }
 
 self.addEventListener('message', (event) => {
@@ -158,13 +177,16 @@ self.addEventListener('message', (event) => {
 		event.waitUntil(
 			(async () => {
 				const updated = await revalidatePage(message.url);
-				const reply: WorkerMessage = { type: REVALIDATED, updated };
+				const url = pageKey(new URL(message.url));
+				const reply: WorkerMessage = { type: REVALIDATED, updated, url };
 				source?.postMessage(reply);
 			})()
 		);
-	} else if (message?.type === CACHE_STATUS && source && staleClients.has(source.id)) {
+	} else if (message?.type === CACHE_STATUS && source) {
+		const url = staleClients.get(source.id);
+		if (url === undefined) return;
 		staleClients.delete(source.id);
-		const reply: WorkerMessage = { type: SERVED_FROM_CACHE };
+		const reply: WorkerMessage = { type: SERVED_FROM_CACHE, url };
 		source.postMessage(reply);
 	}
 });

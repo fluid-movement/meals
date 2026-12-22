@@ -28,6 +28,15 @@ export async function expectControlled(page: Page): Promise<void> {
 	expect(await isControlled(page)).toBe(true);
 }
 
+/**
+ * Fires the window's focus event. The app handles at most one per 2 s and drops the others, so
+ * this waits first; the caller then waits for a visible effect or a request.
+ */
+export async function focusWindow(page: Page): Promise<void> {
+	await page.waitForTimeout(2100);
+	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+}
+
 /** Names of the worker's data caches (`data-<version>`). */
 export const dataCaches = (page: Page) =>
 	page.evaluate(async () => (await caches.keys()).filter((key) => key.startsWith('data-')));

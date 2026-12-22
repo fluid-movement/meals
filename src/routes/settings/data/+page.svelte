@@ -1,5 +1,6 @@
 <script lang="ts">
 	/* eslint-disable svelte/no-navigation-without-resolve -- the export links are resolve()d in exportUrl(), then get ?kind appended */
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
 	import PageHeader from '#lib/components/app/page-header.svelte';
@@ -44,6 +45,12 @@
 				headers: { 'content-type': 'application/json' },
 				body: file
 			});
+			// The session expired: the import request was redirected to the login page.
+			if (response.redirected && new URL(response.url).pathname === resolve('/login')) {
+				const back = encodeURIComponent(resolve('/settings/data'));
+				await goto(`${resolve('/login')}?redirectTo=${back}`);
+				return null;
+			}
 			const body = (await response.json().catch(() => null)) as ImportReport | null;
 			if (!body) toast.error(s.errors.generic);
 			return body;

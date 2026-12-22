@@ -1,15 +1,8 @@
-// App side of the service worker: registration (production only), the stale/offline flag, and
-// focus revalidation (the worker refetches the current cached page, then the page reloads its data).
-import {
-	CACHE_STATUS,
-	REVALIDATE,
-	REVALIDATED,
-	SERVED_FROM_CACHE,
-	SERVED_FROM_NETWORK,
-	type AppMessage,
-	type WorkerMessage
-} from './messages.ts';
-import { isCacheableRequest } from './rules.ts';
+// App side of the service worker: registration (production only) and the wiring of page freshness
+// (src/lib/sw/page-freshness.ts) to the browser: worker messages, focus and navigation.
+import { CACHE_STATUS, REVALIDATE, type AppMessage } from './messages.ts';
+import { createPageFreshness, type ReceivedMessage } from './page-freshness.ts';
+import { isCacheableRequest, isFocusRefreshed } from './rules.ts';
 
 const SCRIPT_URL = '/service-worker.js';
 
@@ -48,41 +41,45 @@ export async function unregisterDevWorker(): Promise<void> {
 	}
 }
 
-/**
- * Calls `onChange(true)` when the worker answered this page or its data from the cache, and
- * `onChange(false)` once a later network answer arrives. Returns a cleanup function.
- */
-export function watchCacheStatus(onChange: (stale: boolean) => void): () => void {
-	if (!('serviceWorker' in navigator)) return () => {};
-	const sw = navigator.serviceWorker;
-	const onMessage = (event: MessageEvent) => {
-		const message = event.data as WorkerMessage | null;
-		if (message?.type === SERVED_FROM_CACHE) onChange(true);
-		else if (message?.type === SERVED_FROM_NETWORK) onChange(false);
-		else if (message?.type === REVALIDATED && message.updated) onChange(false);
-	};
-	sw.addEventListener('message', onMessage);
-	// The document itself may have come from the cache before this listener existed.
-	const query: AppMessage = { type: CACHE_STATUS };
-	sw.controller?.postMessage(query);
-	return () => sw.removeEventListener('message', onMessage);
-}
-
 /** Focus and visibilitychange usually fire together; one revalidation is enough. */
 const THROTTLE_MS = 2000;
 
+export type FreshnessOptions = {
+	/** Called whenever the window regains focus. */
+	onFocus: () => void;
+	/** Called with the pages (`pageKey`) that show a saved copy, whenever that set changes. */
+	onStale: (pages: ReadonlySet<string>) => void;
+	/** Reloads the current page's data; called only after the server answered for this page. */
+	reload: () => void;
+};
+
 /**
- * Calls `onFocus` whenever the window regains focus, and `reload` once fresh data for the current
- * page is available. Only allowlisted (cached) pages are reloaded, so forms elsewhere keep their
- * input. Returns a cleanup function.
+ * Listens to the worker's messages and to window focus. On focus the pages in the focus list
+ * (`isFocusRefreshed`) are refreshed: cached pages through the worker, the others, and every page
+ * without a worker, through the page's own check. Call `navigated` after every navigation.
  */
-export function watchFocus(onFocus: () => void, reload: () => void): () => void {
+export function watchFreshness({ onFocus, onStale, reload }: FreshnessOptions): {
+	navigated: () => void;
+	stop: () => void;
+} {
 	const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : undefined;
+	const freshness = createPageFreshness({
+		currentUrl: () => location.href,
+		fetch: (url) => fetch(url),
+		onStale,
+		reload
+	});
 	let last = 0;
 
+	/** The worker controlling this page, if it is the one that answers for the current page. */
+	const answeringWorker = () =>
+		isCacheableRequest(new URL(location.href), 'GET', location.origin)
+			? (sw?.controller ?? null)
+			: null;
+
 	const onMessage = (event: MessageEvent) => {
-		const message = event.data as WorkerMessage | null;
-		if (message?.type === REVALIDATED && message.updated) reload();
+		const message = event.data as ReceivedMessage | null;
+		if (message) freshness.receive(message);
 	};
 
 	const onRegainFocus = () => {
@@ -92,22 +89,29 @@ export function watchFocus(onFocus: () => void, reload: () => void): () => void 
 		last = now;
 
 		onFocus();
-		if (!isCacheableRequest(new URL(location.href), 'GET', location.origin)) return;
-		const controller = sw?.controller;
-		if (controller) {
+		if (!isFocusRefreshed(new URL(location.href))) return;
+		const worker = answeringWorker();
+		if (worker) {
 			const message: AppMessage = { type: REVALIDATE, url: location.href };
-			controller.postMessage(message);
+			worker.postMessage(message);
 		} else {
-			reload();
+			void freshness.refresh();
 		}
 	};
 
 	sw?.addEventListener('message', onMessage);
 	window.addEventListener('focus', onRegainFocus);
 	document.addEventListener('visibilitychange', onRegainFocus);
-	return () => {
-		sw?.removeEventListener('message', onMessage);
-		window.removeEventListener('focus', onRegainFocus);
-		document.removeEventListener('visibilitychange', onRegainFocus);
+	// The document itself may have come from the cache before this listener existed.
+	const query: AppMessage = { type: CACHE_STATUS };
+	sw?.controller?.postMessage(query);
+
+	return {
+		navigated: () => freshness.navigated(answeringWorker() !== null),
+		stop: () => {
+			sw?.removeEventListener('message', onMessage);
+			window.removeEventListener('focus', onRegainFocus);
+			document.removeEventListener('visibilitychange', onRegainFocus);
+		}
 	};
 }

@@ -4,7 +4,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { dev } from '$app/env';
 	import { page } from '$app/state';
-	import { invalidateAll } from '$app/navigation';
+	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { ModeWatcher } from 'mode-watcher';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
@@ -14,12 +14,8 @@
 	import { refreshDeviceToday } from '#lib/client-today.svelte.ts';
 	import { TZ_COOKIE } from '#lib/date.ts';
 	import { deviceTimeZone } from '#lib/i18n/format.ts';
-	import {
-		registerWorker,
-		unregisterDevWorker,
-		watchCacheStatus,
-		watchFocus
-	} from '#lib/sw/client.ts';
+	import { registerWorker, unregisterDevWorker, watchFreshness } from '#lib/sw/client.ts';
+	import { pageKey } from '#lib/sw/rules.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { cn } from '#lib/utils.js';
 	import type { LayoutProps } from './$types';
@@ -46,16 +42,24 @@
 		else void unregisterDevWorker();
 	});
 
-	// True while the page or its data comes from the worker's cache (offline or slow network).
-	let stale = $state(false);
-	onMount(() => watchCacheStatus((value) => (stale = value)));
+	// Pages that show a saved copy (offline, failing server or slow network); the banner is about
+	// the open page only.
+	let stalePages = $state.raw<ReadonlySet<string>>(new Set());
+	const stale = $derived(stalePages.has(pageKey(new URL(page.url.href))));
 
 	// Pages may come from the service worker cache with a stale "today": re-derive it from the
-	// device after hydration and on focus, and refresh cached pages when the window regains focus.
+	// device after hydration and on focus, and refresh read pages when the window regains focus.
+	let freshness: ReturnType<typeof watchFreshness> | undefined;
 	onMount(() => {
 		refreshDeviceToday();
-		return watchFocus(refreshDeviceToday, () => void invalidateAll());
+		freshness = watchFreshness({
+			onFocus: refreshDeviceToday,
+			onStale: (pages) => (stalePages = pages),
+			reload: () => void invalidateAll()
+		});
+		return freshness.stop;
 	});
+	afterNavigate(() => freshness?.navigated());
 
 	// The login page has no app shell (nav needs a session).
 	const bare = $derived(page.url.pathname === '/login');

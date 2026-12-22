@@ -80,7 +80,12 @@ function setup(network: (request: Request | string) => Promise<Response>) {
 	return { io, store, fetched, messages, timer, sleeps, options, settled };
 }
 
+const PAGE = `${ORIGIN}/meals`;
 const KEY = `${ORIGIN}/meals/__data.json`;
+
+/** SvelteKit's data reply when one `load` fails: status 200, the status sits in the node. */
+const failedLoad = (status: number) =>
+	json({ type: 'data', nodes: [null, { type: 'error', error: { status, message: 'x' } }] });
 
 describe('networkFirst', () => {
 	it('returns the network response and stores it', async () => {
@@ -92,7 +97,7 @@ describe('networkFirst', () => {
 
 		expect(await response.json()).toEqual({ type: 'data', nodes: ['fresh'] });
 		expect(await w.store.get(KEY)!.clone().json()).toEqual({ type: 'data', nodes: ['fresh'] });
-		expect(w.messages).toEqual([{ type: SERVED_FROM_NETWORK }]);
+		expect(w.messages).toEqual([{ type: SERVED_FROM_NETWORK, url: PAGE }]);
 	});
 
 	it('stores a complete invalidation (every node requested) under the stripped key', async () => {
@@ -109,7 +114,7 @@ describe('networkFirst', () => {
 		await w.settled();
 
 		expect(await response.json()).toEqual({ type: 'data', nodes: ['old'] });
-		expect(w.messages).toEqual([{ type: SERVED_FROM_CACHE }]);
+		expect(w.messages).toEqual([{ type: SERVED_FROM_CACHE, url: PAGE }]);
 	});
 
 	it('with nothing cached gives Response.error for data and the offline page for navigation', async () => {
@@ -170,12 +175,15 @@ describe('networkFirst', () => {
 		w.timer.resolve();
 		const response = await pending;
 		expect(await response.text()).toBe('<html>old');
-		expect(w.messages).toEqual([{ type: SERVED_FROM_CACHE }]);
+		expect(w.messages).toEqual([{ type: SERVED_FROM_CACHE, url: PAGE }]);
 
 		late.resolve(new Response('<html>late'));
 		await w.settled();
 		expect(await w.store.get(`${ORIGIN}/meals`)!.clone().text()).toBe('<html>late');
-		expect(w.messages).toEqual([{ type: SERVED_FROM_CACHE }, { type: REVALIDATED, updated: true }]);
+		expect(w.messages).toEqual([
+			{ type: SERVED_FROM_CACHE, url: PAGE },
+			{ type: REVALIDATED, updated: true, url: PAGE }
+		]);
 	});
 
 	it('on a navigation timeout with nothing cached keeps waiting for the network', async () => {
@@ -298,6 +306,93 @@ describe('networkFirst', () => {
 		await w.settled();
 		expect(w.fetched).toEqual([`${ORIGIN}/meals?nav`, `${ORIGIN}/meals`]);
 		expect(w.store.size).toBe(0);
+	});
+});
+
+describe('networkFirst on a server failure', () => {
+	const failures: [string, () => Response][] = [
+		...[500, 502, 503].map((status): [string, () => Response] => [
+			`a ${status}`,
+			() => new Response('proxy page', { status })
+		]),
+		['a 200 data reply with a 500 error node', () => failedLoad(500)]
+	];
+	const requests: [string, string, string, Partial<NetworkFirstOptions>][] = [
+		['data request', '/meals/__data.json?x-sveltekit-invalidated=11', KEY, {}],
+		['page load', '/meals', PAGE, { navigate: true, timeoutMs: 3000 }]
+	];
+	const cases = requests.flatMap(([kind, path, key, extra]) =>
+		failures.map(([name, reply]) => ({ kind, path, key, extra, name, reply }))
+	);
+
+	it.each(cases)('$kind, $name: shows the cached copy', async ({ path, key, extra, reply }) => {
+		const w = setup(() => Promise.resolve(reply()));
+		w.store.set(key, new Response('old copy'));
+
+		const response = await networkFirst(w.io, w.options(path, extra));
+		await w.settled();
+
+		expect(await response.text()).toBe('old copy');
+		expect(w.messages).toEqual([{ type: SERVED_FROM_CACHE, url: PAGE }]);
+		expect(await w.store.get(key)!.clone().text()).toBe('old copy');
+		expect(w.fetched).toHaveLength(1);
+	});
+
+	it('passes a 404 error node through as fresh, but never stores it', async () => {
+		const w = setup(() => Promise.resolve(failedLoad(404)));
+		w.store.set(KEY, json({ type: 'data', nodes: ['old'] }));
+
+		const response = await networkFirst(w.io, w.options('/meals/__data.json'));
+		await w.settled();
+
+		expect(((await response.json()) as { nodes: unknown[] }).nodes[1]).toMatchObject({
+			error: { status: 404 }
+		});
+		expect(w.messages).toEqual([{ type: SERVED_FROM_NETWORK, url: PAGE }]);
+		expect(await w.store.get(KEY)!.clone().json()).toEqual({ type: 'data', nodes: ['old'] });
+	});
+
+	it.each([502, 503, 504])('page load, %i, nothing cached: the offline page', async (status) => {
+		const w = setup(() => Promise.resolve(new Response('Bad Gateway', { status })));
+		const response = await networkFirst(
+			w.io,
+			w.options('/meals', { navigate: true, timeoutMs: 3000 })
+		);
+		expect(await response.text()).toBe('offline page');
+	});
+
+	it.each([401, 403, 404, 500])('page load, %i, nothing cached: passed through', async (status) => {
+		const answer = new Response('app page', { status });
+		const w = setup(() => Promise.resolve(answer));
+		const response = await networkFirst(
+			w.io,
+			w.options('/meals', { navigate: true, timeoutMs: 3000 })
+		);
+		expect(response).toBe(answer);
+		expect(w.store.size).toBe(0);
+	});
+
+	it('data request, nothing cached: the failure is passed through without a message', async () => {
+		const answer = new Response('Bad Gateway', { status: 502 });
+		const w = setup(() => Promise.resolve(answer));
+		expect(await networkFirst(w.io, w.options('/meals/__data.json'))).toBe(answer);
+		await w.settled();
+		expect(w.messages).toEqual([]);
+	});
+
+	it('a late failure after the navigation timeout posts nothing and keeps the copy', async () => {
+		const late = deferred<Response>();
+		const w = setup(() => late.promise);
+		w.store.set(PAGE, new Response('<html>old'));
+
+		const pending = networkFirst(w.io, w.options('/meals', { navigate: true, timeoutMs: 3000 }));
+		w.timer.resolve();
+		await pending;
+		late.resolve(new Response('Bad Gateway', { status: 502 }));
+		await w.settled();
+
+		expect(w.messages).toEqual([{ type: SERVED_FROM_CACHE, url: PAGE }]);
+		expect(await w.store.get(PAGE)!.clone().text()).toBe('<html>old');
 	});
 });
 

@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	NAVIGATION_TIMEOUT_MS,
 	cacheKey,
+	dataUrl,
 	isCacheableRequest,
 	isCompleteDataRequest,
+	isFocusRefreshed,
+	isServerFailure,
 	isStorableResponse,
+	pageKey,
 	shouldClearOnResponse,
 	strategyFor
 } from './rules';
@@ -56,6 +60,8 @@ describe('isCacheableRequest', () => {
 		'/plan/2026-12-21',
 		'/search',
 		'/tags',
+		'/stats',
+		'/surprise',
 		'/service-worker.js'
 	])('never caches %s', (path) => {
 		expect(isCacheableRequest(url(path), 'GET', ORIGIN)).toBe(false);
@@ -69,6 +75,69 @@ describe('isCacheableRequest', () => {
 
 	it('caches only same-origin requests', () => {
 		expect(isCacheableRequest(new URL('https://evil.example/meals'), 'GET', ORIGIN)).toBe(false);
+	});
+});
+
+describe('isFocusRefreshed', () => {
+	it.each([
+		'/plan',
+		'/plan?week=2026-12-21',
+		'/plan/2026-12-21',
+		'/meals',
+		'/meals/abc123',
+		'/requests',
+		'/search?q=pasta',
+		'/tags',
+		'/stats'
+	])('refreshes %s on focus', (path) => {
+		expect(isFocusRefreshed(url(path))).toBe(true);
+	});
+
+	it.each(['/meals/new', '/meals/abc123/edit', '/settings/data', '/login', '/surprise', '/'])(
+		'never refreshes %s',
+		(path) => {
+			expect(isFocusRefreshed(url(path))).toBe(false);
+		}
+	);
+});
+
+describe('pageKey and dataUrl', () => {
+	it('gives a page and its data request the same key', () => {
+		const page = `${ORIGIN}/plan?week=2026-12-21`;
+		expect(pageKey(url('/plan?week=2026-12-21#top'))).toBe(page);
+		expect(pageKey(url('/plan/__data.json?week=2026-12-21&x-sveltekit-invalidated=01'))).toBe(page);
+		expect(pageKey(url('/__data.json'))).toBe(`${ORIGIN}/`);
+	});
+
+	it('requests the complete data of a page', () => {
+		expect(dataUrl(url('/search?q=a#x')).href).toBe(`${ORIGIN}/search/__data.json?q=a`);
+		expect(dataUrl(url('/')).href).toBe(`${ORIGIN}/__data.json`);
+	});
+});
+
+describe('isServerFailure', () => {
+	const nodes = (...list: unknown[]) => json({ type: 'data', nodes: list });
+	const errorNode = (status: number) => ({ type: 'error', error: { status, message: 'x' } });
+
+	it.each([500, 502, 503, 504, 599])('status %i is a failure', async (status) => {
+		expect(await isServerFailure(new Response('x', { status }))).toBe(true);
+	});
+
+	it.each([200, 303, 401, 404])('status %i is an answer', async (status) => {
+		expect(await isServerFailure(new Response('x', { status }))).toBe(false);
+	});
+
+	it('reads the status under node.error, next to null and skipped nodes', async () => {
+		expect(await isServerFailure(nodes(null, { type: 'skip' }, errorNode(500)))).toBe(true);
+		expect(await isServerFailure(nodes(null, errorNode(404)))).toBe(false);
+		expect(await isServerFailure(nodes(null, { type: 'data', data: [] }))).toBe(false);
+	});
+
+	it('leaves the body readable and still knows the reply afterwards', async () => {
+		const response = nodes(errorNode(503));
+		expect(await isStorableResponse(response)).toBe(false);
+		await response.text();
+		expect(await isServerFailure(response)).toBe(true);
 	});
 });
 
@@ -106,6 +175,13 @@ describe('isStorableResponse', () => {
 	it('does not store a SvelteKit data redirect', async () => {
 		const response = json({ type: 'redirect', status: 303, location: '/login?redirectTo=%2Fplan' });
 		expect(await isStorableResponse(response)).toBe(false);
+	});
+});
+
+describe('isStorableResponse with error nodes', () => {
+	it.each([404, 500])('does not store a data reply with a %i node', async (status) => {
+		const node = { type: 'error', error: { status, message: 'x' } };
+		expect(await isStorableResponse(json({ type: 'data', nodes: [null, node] }))).toBe(false);
 	});
 });
 

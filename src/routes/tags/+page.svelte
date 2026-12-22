@@ -34,16 +34,20 @@
 	let dialogError = $state<{ action: string; text: string } | null>(null);
 	let busy = $state(false);
 
-	// Select values of the dialogs, seeded every time a dialog opens (never kept from the last one).
+	// Field values of the dialogs, seeded every time a dialog opens (never kept from the last one).
+	// Refreshed data (focus refresh, the partner's rename) must not overwrite what is being typed.
+	let renameName = $state('');
 	let renameCategory = $state(NO_CATEGORY);
 	let mergeCategoryTarget = $state('');
 
 	function openDialog(next: NonNullable<Dialogs>) {
 		dialogError = null;
 		if (next.kind === 'tag') {
+			renameName = tagById.get(next.id)?.name ?? '';
 			renameCategory = tagById.get(next.id)?.category_id ?? NO_CATEGORY;
 		}
 		if (next.kind === 'category') {
+			renameName = data.categories.find((c) => c.id === next.id)?.name ?? '';
 			mergeCategoryTarget = data.categories.find((c) => c.id !== next.id)?.id ?? '';
 		}
 		dialog = next;
@@ -312,7 +316,7 @@
 					id="rename-name"
 					name="name"
 					required
-					value={current.name}
+					bind:value={renameName}
 					autocomplete="off"
 					{...invalid('renameTag')}
 				/>
@@ -434,7 +438,7 @@
 					id="category-rename"
 					name="name"
 					required
-					value={currentCategory.name}
+					bind:value={renameName}
 					autocomplete="off"
 					{...invalid('renameCategory')}
 				/>

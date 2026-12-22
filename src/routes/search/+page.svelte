@@ -94,8 +94,8 @@
 	const actionUrl = (name: string) => `${page.url.search ? `${page.url.search}&` : '?'}/${name}`;
 
 	let assignOpen = $state(false);
-	let assignId = $state<string | null>(null);
-	const assigning = $derived(data.meals.find((m) => m.id === assignId) ?? null);
+	// A copy, not a lookup: a refresh that drops the meal from the results must not close the sheet.
+	let assigning = $state.raw<{ id: string; name: string } | null>(null);
 
 	const effortValue = $derived(data.filters.effort === null ? 'any' : String(data.filters.effort));
 </script>
@@ -239,7 +239,7 @@
 							name={meal.name}
 							requestAction={actionUrl('request')}
 							onassign={() => {
-								assignId = meal.id;
+								assigning = { id: meal.id, name: meal.name };
 								assignOpen = true;
 							}}
 						/>

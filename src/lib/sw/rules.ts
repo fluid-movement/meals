@@ -17,6 +17,17 @@ const PAGE_ALLOWLIST: readonly RegExp[] = [
 	/^\/requests$/
 ];
 
+/**
+ * Pages that are refreshed on focus but not cached offline. Pages with forms (new, edit, import),
+ * /login and /surprise (random) are never refreshed.
+ */
+const FOCUS_ONLY_PAGES: readonly RegExp[] = [
+	/^\/plan\/[^/]+$/,
+	/^\/search$/,
+	/^\/tags$/,
+	/^\/stats$/
+];
+
 const LOGIN_PATH = '/login';
 
 /** How long an allowlisted page load waits for the network before it shows the cached page. */
@@ -27,9 +38,10 @@ export const NAVIGATION_TIMEOUT_MS = 3000;
  * - `cache-first`: precached build output and static files (versioned, never change).
  * - `network-first`: allowlisted pages and their `__data.json`. The cache is only a fallback:
  *   `timeoutMs` is null for data requests (they wait for the network and fall back only on a
- *   network error) and NAVIGATION_TIMEOUT_MS for page loads (a slow network shows the cached page).
+ *   network error or a server failure) and NAVIGATION_TIMEOUT_MS for page loads (a slow network
+ *   shows the cached page too).
  * - `offline-fallback`: any other page load goes to the network, and gets the offline page only
- *   when the network fails.
+ *   when the network fails or a proxy answers for the app (502-504).
  * - `passthrough`: everything else; the worker does not answer it.
  */
 export type Strategy =
@@ -89,6 +101,19 @@ export function isCacheableRequest(url: URL, method: string, origin: string): bo
 	return PAGE_ALLOWLIST.some((pattern) => pattern.test(path));
 }
 
+/** True for a page whose data is refreshed when the window regains focus. */
+export function isFocusRefreshed(url: URL): boolean {
+	return [...PAGE_ALLOWLIST, ...FOCUS_ONLY_PAGES].some((pattern) => pattern.test(url.pathname));
+}
+
+/** The URL of a page's complete `__data.json` (no invalidated mask). */
+export function dataUrl(page: URL): URL {
+	const data = new URL(page.href);
+	data.hash = '';
+	data.pathname = `${page.pathname === '/' ? '' : page.pathname}${DATA_SUFFIX}`;
+	return data;
+}
+
 /**
  * The cache key of a request URL: drops the hash and SvelteKit's internal parameters, keeps
  * meaningful ones (e.g. `?week=`) in a stable order.
@@ -101,24 +126,76 @@ export function cacheKey(url: URL): string {
 	return key.href;
 }
 
-/** Where a SvelteKit data response redirects to (`{"type":"redirect"}` with status 200), if it does. */
-async function dataRedirectLocation(response: Response): Promise<string | null> {
+/**
+ * Names the page a request or message belongs to: the page itself and its `__data.json` share one
+ * key, which is the page's own URL (normalized like a cache key).
+ */
+export function pageKey(url: URL): string {
+	const page = new URL(url.href);
+	page.pathname = pagePath(url);
+	return cacheKey(page);
+}
+
+/** The parts of a SvelteKit data reply the rules look at; every field is unchecked input. */
+type DataReply = { type?: unknown; location?: unknown; nodes?: unknown };
+type DataNode = { type?: unknown; error?: { status?: unknown } } | null;
+
+/** Parsed once per response: several rules read the same reply, also after its body was used. */
+const dataReplies = new WeakMap<Response, Promise<DataReply | null>>();
+
+function dataReply(response: Response): Promise<DataReply | null> {
+	let reply = dataReplies.get(response);
+	if (!reply) {
+		reply = parseDataReply(response);
+		dataReplies.set(response, reply);
+	}
+	return reply;
+}
+
+async function parseDataReply(response: Response): Promise<DataReply | null> {
 	const type = response.headers.get('content-type') ?? '';
 	if (!type.includes('application/json')) return null;
 	try {
 		const body: unknown = await response.clone().json();
-		if (
-			body &&
-			typeof body === 'object' &&
-			(body as { type?: unknown }).type === 'redirect' &&
-			typeof (body as { location?: unknown }).location === 'string'
-		) {
-			return (body as { location: string }).location;
-		}
+		return body && typeof body === 'object' ? body : null;
 	} catch {
-		// Not JSON after all: not a redirect.
+		// Not JSON after all.
+		return null;
 	}
-	return null;
+}
+
+/** Where a SvelteKit data response redirects to (`{"type":"redirect"}` with status 200), if it does. */
+async function dataRedirectLocation(response: Response): Promise<string | null> {
+	const reply = await dataReply(response);
+	return reply?.type === 'redirect' && typeof reply.location === 'string' ? reply.location : null;
+}
+
+/**
+ * The error nodes of a data reply: SvelteKit answers a failing `load` with status 200 and
+ * `{"type":"error","error":{"status":500,...}}` in place of that node.
+ */
+async function errorNodes(response: Response): Promise<NonNullable<DataNode>[]> {
+	const nodes = (await dataReply(response))?.nodes;
+	if (!Array.isArray(nodes)) return [];
+	return (nodes as DataNode[]).filter((node) => node?.type === 'error') as NonNullable<DataNode>[];
+}
+
+/**
+ * True when the server failed, which counts like a network error: status 500-599 (the app's own
+ * 500 or a proxy's 502-504), or a data reply with an error node of status 500 or higher. A 4xx is
+ * an answer, not a failure.
+ */
+export async function isServerFailure(response: Response): Promise<boolean> {
+	if (response.status >= 500 && response.status <= 599) return true;
+	return (await errorNodes(response)).some((node) => Number(node.error?.status) >= 500);
+}
+
+/**
+ * True when a proxy answered because the app is not reachable (e.g. during a redeploy). Its own
+ * page is bare English text, so a page load gets the offline page instead.
+ */
+export function isGatewayFailure(response: Response): boolean {
+	return response.status >= 502 && response.status <= 504;
 }
 
 function isLoginPath(location: string, base: string): boolean {
@@ -131,11 +208,12 @@ function isLoginPath(location: string, base: string): boolean {
 
 /**
  * True when a network response may go into the data cache: status 200, not redirected, and not a
- * SvelteKit data redirect (which also arrives as a 200).
+ * SvelteKit data redirect or a data reply with an error node (which also arrive as a 200).
  */
 export async function isStorableResponse(response: Response): Promise<boolean> {
 	if (response.status !== 200 || response.redirected) return false;
-	return (await dataRedirectLocation(response)) === null;
+	if ((await dataRedirectLocation(response)) !== null) return false;
+	return (await errorNodes(response)).length === 0;
 }
 
 /**

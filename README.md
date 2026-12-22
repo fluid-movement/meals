@@ -75,17 +75,38 @@ The service worker (`src/service-worker/`, rules in `src/lib/sw/`) runs only in 
 build; `pnpm dev` never registers it and removes one left over from an earlier session (deleting
 its `data-*`/`static-*` caches and reloading the tab once).
 
-Freshness contract: online, data and pages are always fresh.
+Freshness contract: while the server is healthy, data and pages are always fresh. The cache answers
+only when the network or the server fails, or when a page load is slow.
+
+A **server failure** counts like a network error. It is any answer with status 500-599 (the app's
+own 500, or a proxy's 502/503/504 during a redeploy) or a `__data.json` reply with an error node of
+status 500 or higher (SvelteKit answers a failing `load` with status 200). A 4xx is an answer, not
+a failure: a 404 is shown, and a 401 or a redirect to `/login` clears the data caches.
 
 - `__data.json` requests of the cached pages (`/meals`, `/meals/[id]`, `/plan`, `/requests`) are
-  network-first with no timeout and fall back to the cache only on a network error.
-- Page loads of those pages are network-first with a ~3 s timeout. On timeout or network error the
-  cached page is shown; a late response still updates the cache and tells the page to reload its
-  data. On a very slow connection a client navigation waits for the network (accepted trade-off).
-- Whenever content comes from the cache, a banner says so ("Du bist offline …"); it goes away with
-  the next successful network answer.
-- Partial data replies (`x-sveltekit-invalidated` with a `0`) are never stored as the page's entry.
+  network-first with no timeout and fall back to the cache on a network error or a server failure.
+- Page loads of those pages are network-first with a ~3 s timeout. On a timeout, a network error or
+  a server failure the cached page is shown; after a timeout, a late successful response still
+  updates the cache and tells the page to reload its data. On a very slow connection a client
+  navigation waits for the network (accepted trade-off).
+- Without a cached copy, a page load that fails on the network or is answered with 502, 503 or 504
+  gets the worker's German offline page, on every page. Any other answer, including the app's own
+  500, is passed through unchanged.
+- Whenever the open page shows a saved copy, a banner at the top says so; it goes away with the next
+  successful network answer for that page.
+- Refresh on focus is a separate rule from offline caching: when the window regains focus, the
+  cached pages plus `/plan/[date]`, `/search`, `/tags` and `/stats` reload their data. These four
+  are not available offline. Pages with forms (`/meals/new`, `/meals/[id]/edit`, `/settings/data`),
+  `/login` and `/surprise` are never refreshed on focus.
+- A focus refresh that fails leaves the open page exactly as it is and shows the banner; the next
+  focus tries again (there is no retry timer).
+- Partial data replies (`x-sveltekit-invalidated` with a `0`) and replies with an error node are
+  never stored as the page's entry.
+- The worker passes POST requests through; it never caches or retries them.
 - Logout clears the data caches, and no response that started before the clear is written back.
+
+A cached page that always fails with 500 (a bug, not an outage) keeps showing its old copy with the
+banner instead of an error page. The server log has the error.
 
 A stale worker from an old build or an earlier dev session can still answer requests: a hard
 reload does not bypass it. Check DevTools > Application > Service Workers, click Unregister, then
