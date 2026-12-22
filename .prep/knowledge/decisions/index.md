@@ -357,3 +357,8 @@
 * [`App.Error.noAnswer` marks errors without a server answer](/decisions/01MAESAFDTNP8CF4SYBJ2TX7V7.md) - The client `handleError` sets it for `unknown` errors except a `SyntaxError`, which means an answer arrived but was not readable.
 * [Only the action's own 404 means the meal is gone](/decisions/01MAESAFDXKJ8RKKB9W1BFBF40.md) - A 404 that is not an action result (for example from a proxy without a backend) gives the server-error text.
 * [The undo toast does not refresh the page after a server error](/decisions/01MAESAFDZBEERZWAC7S2N43ZA.md) - Refreshing while the server is failing could replace the page with the error page.
+* [The plan board closes a vanished item's sheet; the sheet's `busy` is bindable](/decisions/01MAESD73Q1P9JATZ9JM0D5DKY.md) - An effect closes the sheet when `activeItem` turns null, but not while one of the sheet's own actions is in flight.
+* [The removed meal's name is captured when the remove form is set up](/decisions/01MAESD73TK3SPDBHFQJ9FSGRP.md) - `onsuccess` read `item.meal.name` lazily.
+* [The import file is read into memory on every send, and the input is emptied at once](/decisions/01MAESD73XBA02CSSB34759H2A.md) - `file.arrayBuffer()` has its own `try`, so a read error (`de.data.errors.unreadable`, selection cleared) is told apart from a network error.
+* [A second note keeps the field by skipping the form reset](/decisions/01MAESD7400WJR34PYCMG3EQ5X.md) - `update({ reset: false })` only when the answer is `exists` and a non-blank note was typed.
+* [Wording of the new and changed texts](/decisions/01MAESD742C3WCV6VJ58FH5H5B.md) - Empty suggestions: "Im Moment haben wir keinen Vorschlag für dich.
