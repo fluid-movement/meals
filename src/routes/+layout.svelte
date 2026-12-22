@@ -13,6 +13,7 @@
 	import { icons } from '#lib/components/app/icons.ts';
 	import { refreshDeviceToday } from '#lib/client-today.svelte.ts';
 	import { TZ_COOKIE } from '#lib/date.ts';
+	import { deviceTimeZone } from '#lib/i18n/format.ts';
 	import {
 		registerWorker,
 		unregisterDevWorker,
@@ -27,7 +28,7 @@
 
 	// The client owns "today": publish its zone so the server can derive event.locals.today.
 	onMount(() => {
-		const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+		const zone = deviceTimeZone();
 		if (!zone) return;
 		const current = document.cookie
 			.split('; ')
@@ -66,6 +67,9 @@
 
 	const BrandIcon = icons.brand;
 
+	// Keeps toasts below the iPhone status bar and notch (viewport-fit=cover).
+	const toastOffset = { top: 'max(1rem, env(safe-area-inset-top))' };
+
 	const linkBase =
 		'press flex items-center justify-center gap-1 text-sm font-medium transition-colors';
 </script>
@@ -76,7 +80,7 @@
 </svelte:head>
 
 <ModeWatcher disableHeadScriptInjection />
-<Toaster position="top-center" richColors />
+<Toaster position="top-center" richColors offset={toastOffset} mobileOffset={toastOffset} />
 
 {#if stale}
 	<div

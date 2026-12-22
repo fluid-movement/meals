@@ -142,14 +142,35 @@
 
 	<div class="flex flex-col gap-2">
 		<Label for="import-file">{s.file}</Label>
+		<!-- The native input's own button and file name follow the browser's language: hide it. -->
 		<input
 			bind:this={fileInput}
 			id="import-file"
 			type="file"
 			accept="application/json,.json"
 			onchange={onFile}
-			class="min-h-11 rounded-card-inner border border-input bg-background p-2 text-base file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-4 file:py-2 file:text-primary-foreground"
+			tabindex="-1"
+			class="sr-only"
 		/>
+		<div class="flex flex-wrap items-center gap-3">
+			<Button
+				variant="secondary"
+				size="touch"
+				class="press"
+				aria-describedby="import-file-name"
+				onclick={() => fileInput?.click()}
+			>
+				<icons.upload data-icon="inline-start" aria-hidden="true" />
+				{s.chooseFile}
+			</Button>
+			<span
+				id="import-file-name"
+				role="status"
+				class="min-w-0 flex-1 text-sm break-all text-muted-foreground"
+			>
+				{file?.name ?? s.noFileChosen}
+			</span>
+		</div>
 	</div>
 
 	<fieldset class="flex flex-col gap-2">

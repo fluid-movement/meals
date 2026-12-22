@@ -6,7 +6,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { relativeLabel } from '#lib/date.ts';
 	import { de, t } from '#lib/i18n/de.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
+	import { formatNumber, formatPercent } from '#lib/i18n/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -140,7 +140,7 @@
 						<div class="flex items-baseline justify-between gap-2 text-base">
 							<span>{row.label}</span>
 							<span class="font-semibold tabular-nums">
-								{row.v.score === null ? '–' : `${pct(row.v.score)} %`}
+								{row.v.score === null ? '–' : formatPercent(row.v.score)}
 							</span>
 						</div>
 						<div class="h-3 overflow-hidden rounded-full bg-muted" aria-hidden="true">

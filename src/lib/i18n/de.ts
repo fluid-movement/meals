@@ -3,7 +3,6 @@
 export const de = {
 	app: {
 		name: 'Meal Inspo',
-		tagline: 'Was gibt es heute zu essen?',
 		description: 'Essensideen für uns zwei: sammeln, planen, genießen.'
 	},
 	nav: {
@@ -29,11 +28,9 @@ export const de = {
 		cancel: 'Abbrechen',
 		delete: 'Löschen',
 		edit: 'Bearbeiten',
-		add: 'Hinzufügen',
 		back: 'Zurück',
 		close: 'Schließen',
-		retry: 'Nochmal versuchen',
-		loading: 'Lädt …'
+		retry: 'Nochmal versuchen'
 	},
 	combobox: {
 		placeholder: 'Wähl etwas aus',
@@ -58,7 +55,7 @@ export const de = {
 	},
 	meals: {
 		title: 'Gerichte',
-		subtitle: 'Alles, worauf ihr Appetit habt.',
+		subtitle: 'Alles, worauf du Appetit hast.',
 		archiveTitle: 'Archiv',
 		archiveSubtitle: 'Aufgehobene Gerichte: nicht weg, nur gut verstaut.',
 		new: 'Neues Gericht',
@@ -69,7 +66,7 @@ export const de = {
 		showArchive: 'Archiv',
 		showActive: 'Zurück zu den Gerichten',
 		emptyTitle: 'Noch keine Gerichte',
-		emptyText: 'Leg euer erstes Lieblingsgericht an. Ein Name reicht schon!',
+		emptyText: 'Leg dein erstes Lieblingsgericht an. Ein Name reicht schon!',
 		emptyFilterTitle: 'Nichts gefunden',
 		emptyFilterText: 'Kein Gericht passt zu „{query}“. Vielleicht anders geschrieben?',
 		emptyArchiveTitle: 'Das Archiv ist leer',
@@ -122,7 +119,7 @@ export const de = {
 			prefillFailed: 'Zum Link hab ich nichts gefunden. Du kannst trotzdem speichern.'
 		},
 		effort: {
-			1: 'Easy peasy',
+			1: 'Kinderleicht',
 			2: 'Etwas Arbeit',
 			3: 'Kochprojekt'
 		},
@@ -213,7 +210,6 @@ export const de = {
 	},
 	plan: {
 		title: 'Wochenplan',
-		subtitle: 'Was kommt diese Woche auf den Tisch?',
 		dayTitle: 'Tagesplan',
 		slots: {
 			breakfast: 'Frühstück',
@@ -243,7 +239,7 @@ export const de = {
 			title: '{slot} am {date}',
 			description: 'Such dir ein Gericht aus oder leg schnell ein neues an.',
 			searchLabel: 'Gericht suchen',
-			searchPlaceholder: 'Wonach ist euch?',
+			searchPlaceholder: 'Wonach ist dir?',
 			quickCreate: '„{name}“ neu anlegen',
 			empty: 'Noch keine Gerichte da. Tipp oben einen Namen ein und leg los!',
 			noMatch: 'Kein Gericht gefunden.',
@@ -282,13 +278,13 @@ export const de = {
 			not_found: 'Diesen Eintrag gibt es nicht (mehr).',
 			invalid_target: 'Bitte wähl einen gültigen Tag und eine Mahlzeit.',
 			invalid_meal: 'Dieses Gericht kann nicht eingeplant werden.',
-			invalid_cook: 'Diese Person gehört nicht zu eurem Haushalt.',
+			invalid_cook: 'Diese Person gehört nicht zu deinem Haushalt.',
 			nameRequired: 'Gib dem Gericht einen Namen.'
 		}
 	},
 	requests: {
 		title: 'Wünsche',
-		subtitle: 'Worauf habt ihr gerade Lust? Wünscht es euch hier.',
+		subtitle: 'Worauf hast du gerade Lust? Wünsch es dir hier.',
 		request: 'Wünschen',
 		requested: 'Gewünscht!',
 		alreadyRequested: 'schon gewünscht',
@@ -296,7 +292,6 @@ export const de = {
 		noteLabel: 'Notiz zum Wunsch',
 		by: 'von {name}',
 		byUnknown: 'von jemandem',
-		on: 'am {date}',
 		plannedOn: 'geplant am {day}',
 		assign: 'Einplanen',
 		assignTitle: 'Wann soll es das geben?',
@@ -305,19 +300,19 @@ export const de = {
 		removed: 'Wunsch entfernt.',
 		notFound: 'Diesen Wunsch gibt es nicht (mehr).',
 		emptyTitle: 'Keine offenen Wünsche',
-		emptyText: 'Wünsch dir ein Gericht aus der Liste, dann taucht es hier für euch beide auf.',
+		emptyText:
+			'Wünsch dir ein Gericht aus der Liste, dann taucht es hier auf, auch auf dem anderen Handy.',
 		toMeals: 'Zu den Gerichten',
 		pickerHeading: 'Wünsche'
 	},
 	suggest: {
 		stripHeading: 'Wiederentdecken',
-		stripHint: 'Lange nicht gehabt:',
 		emptyTitle: 'Noch nichts zu entdecken',
-		emptyText: 'Leg ein Gericht an oder importiere eure Sammlung, dann gibt es hier Ideen.',
+		emptyText: 'Leg ein Gericht an oder importiere deine Sammlung, dann gibt es hier Ideen.',
 		create: 'Gericht anlegen',
 		import: 'Importieren',
 		surpriseTitle: 'Überrasch uns',
-		surpriseSubtitle: 'Wir würfeln etwas, das ihr länger nicht hattet.',
+		surpriseSubtitle: 'Wir würfeln etwas, das du länger nicht hattest.',
 		surpriseNone: 'Mit diesen Filtern fällt uns nichts ein. Lockere ein paar davon.',
 		pick: 'Überrasch uns!',
 		reroll: 'Nochmal würfeln',
@@ -332,9 +327,9 @@ export const de = {
 	},
 	stats: {
 		title: 'Statistik',
-		subtitle: 'Was habt ihr eigentlich so gegessen?',
+		subtitle: 'Was hast du eigentlich so gegessen?',
 		times: '{count}×',
-		mostEatenTitle: 'Eure Dauerbrenner',
+		mostEatenTitle: 'Deine Dauerbrenner',
 		mostEatenAll: 'Insgesamt',
 		mostEaten30: 'Letzte 30 Tage',
 		mostEatenEmpty: 'Noch nichts gegessen. Plane ein Gericht, dann taucht es hier auf.',
@@ -349,12 +344,12 @@ export const de = {
 		varietyDetail: '{distinct} verschiedene Gerichte bei {total} Mahlzeiten',
 		varietyEmpty: 'Noch keine Mahlzeiten in diesem Zeitraum.',
 		forgottenTitle: 'Vergessene Lieblinge',
-		forgottenHint: 'Lieblinge, die ihr seit 90 Tagen oder länger nicht hattet.',
+		forgottenHint: 'Lieblinge, die du seit 90 Tagen oder länger nicht hattest.',
 		forgottenNever: 'noch nie gegessen',
 		forgottenLast: 'zuletzt {when}',
 		forgottenEmpty:
-			'Keine vergessenen Lieblinge. Entweder esst ihr sie alle regelmäßig, oder es gibt noch keine.',
-		libraryTitle: 'Eure Sammlung',
+			'Keine vergessenen Lieblinge. Entweder isst du sie alle regelmäßig, oder es gibt noch keine.',
+		libraryTitle: 'Deine Sammlung',
 		libraryActive: 'Gerichte',
 		libraryNever: 'noch nie gegessen',
 		libraryLiked: 'Lieblinge',
@@ -363,7 +358,7 @@ export const de = {
 	},
 	search: {
 		title: 'Suche',
-		subtitle: 'Finde genau das, worauf ihr Lust habt.',
+		subtitle: 'Finde genau das, worauf du Lust hast.',
 		label: 'Gericht suchen',
 		placeholder: 'Name oder Notiz …',
 		tags: 'Tags',
@@ -371,11 +366,9 @@ export const de = {
 		tagInclude: '{name}: dabei',
 		tagExclude: '{name}: nicht dabei',
 		tagNeutral: '{name}: egal',
-		noTags: 'Noch keine Tags vorhanden.',
 		maxMinutes: 'Höchstens so lange (Min.)',
 		maxMinutesHint: 'Vorbereitung + Kochen. Gerichte ohne Zeitangabe fallen dann raus.',
 		effort: 'Aufwand',
-		effortUpTo: 'bis {label}',
 		effortAny: 'Egal',
 		liked: 'Nur Lieblinge',
 		reset: 'Zurücksetzen',
@@ -392,7 +385,7 @@ export const de = {
 		title: 'Daten',
 		subtitle: 'Gerichte sichern, umziehen und massenweise reinholen.',
 		exportTitle: 'Exportieren',
-		exportText: 'Lade eure Daten als JSON-Datei herunter.',
+		exportText: 'Lade deine Daten als JSON-Datei herunter.',
 		exportMeals: 'Gerichte-Liste',
 		exportMealsHint: 'Aktive Gerichte mit Tags. Ideal zum Bearbeiten oder für Helferlein.',
 		exportBackup: 'Komplettes Backup',
@@ -401,6 +394,8 @@ export const de = {
 		importText:
 			'Wähl eine JSON-Datei aus. Du siehst erst eine Vorschau, gespeichert wird erst nach deinem OK.',
 		file: 'Datei',
+		chooseFile: 'Datei auswählen',
+		noFileChosen: 'Keine Datei ausgewählt',
 		mode: 'Wenn es ein Gericht schon gibt …',
 		modes: {
 			skip: 'Überspringen',

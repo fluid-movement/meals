@@ -15,6 +15,7 @@
 	import SlotIcon from '#lib/components/plan/slot-icon.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { relativeLabel } from '#lib/date.ts';
+	import { formatDateWithWeekday } from '#lib/i18n/format.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import type { PageProps } from './$types';
 
@@ -24,15 +25,6 @@
 	const effort = $derived(
 		meal.effort === 1 || meal.effort === 2 || meal.effort === 3 ? meal.effort : null
 	);
-
-	const dateFormat = new Intl.DateTimeFormat('de-DE', {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
-	const formatDate = (iso: string) => dateFormat.format(new Date(`${iso}T00:00:00Z`));
 
 	let archiveOpen = $state(false);
 	let busy = $state(false);
@@ -207,7 +199,7 @@
 					{#each data.history as entry (entry.id)}
 						<li class="flex flex-col">
 							<span class="flex items-center gap-1.5 font-medium">
-								{formatDate(entry.date)} ·
+								{formatDateWithWeekday(entry.date)} ·
 								<SlotIcon of={entry.slot} />
 								{de.plan.slots[entry.slot]}
 							</span>

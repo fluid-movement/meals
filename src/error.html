@@ -1,0 +1,102 @@
+<!doctype html>
+<!-- Last resort for failures in server hooks, where no app page can be rendered. Self-contained and
+	 without scripts: nothing from the app can be relied on. Wording mirrors de.errorPage. -->
+<html lang="de">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="color-scheme" content="light dark" />
+		<title>In der Küche brennt was an. · Meal Inspo</title>
+		<style>
+			body {
+				--background: oklch(0.985 0.018 85);
+				--foreground: oklch(0.26 0.045 30);
+				--card: oklch(1 0.005 85);
+				--muted-foreground: oklch(0.46 0.04 50);
+				--primary: oklch(0.54 0.2 29);
+				--primary-foreground: oklch(0.99 0.01 85);
+				--secondary: oklch(0.91 0.08 175);
+				--secondary-foreground: oklch(0.3 0.07 190);
+				box-sizing: border-box;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				min-height: 100dvh;
+				margin: 0;
+				padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+				background: var(--background);
+				color: var(--foreground);
+				font-family: ui-rounded, system-ui, sans-serif;
+				text-align: center;
+			}
+
+			main {
+				box-sizing: border-box;
+				width: 100%;
+				max-width: 28rem;
+				padding: 2rem 1.25rem;
+				border-radius: 1.75rem;
+				background: var(--card);
+				box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+			}
+
+			h1 {
+				margin: 0 0 0.5rem;
+				font-size: 1.5rem;
+			}
+
+			p {
+				margin: 0 0 1.5rem;
+				color: var(--muted-foreground);
+			}
+
+			nav {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: center;
+				gap: 0.5rem;
+			}
+
+			a {
+				display: inline-flex;
+				align-items: center;
+				min-height: 2.75rem;
+				padding: 0 1.25rem;
+				border-radius: 999px;
+				background: var(--primary);
+				color: var(--primary-foreground);
+				font-weight: 600;
+				text-decoration: none;
+			}
+
+			a + a {
+				background: var(--secondary);
+				color: var(--secondary-foreground);
+			}
+
+			@media (prefers-color-scheme: dark) {
+				body {
+					--background: oklch(0.2 0.04 300);
+					--foreground: oklch(0.96 0.02 85);
+					--card: oklch(0.25 0.05 300);
+					--muted-foreground: oklch(0.76 0.04 85);
+					--primary: oklch(0.74 0.17 35);
+					--primary-foreground: oklch(0.22 0.05 30);
+					--secondary: oklch(0.36 0.07 190);
+					--secondary-foreground: oklch(0.93 0.07 175);
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>In der Küche brennt was an.</h1>
+			<p>Das liegt an uns, nicht an dir. Probier es gleich nochmal.</p>
+			<nav>
+				<a href="/plan">Zum Plan</a>
+				<!-- An empty href reloads the current address. -->
+				<a href="">Nochmal versuchen</a>
+			</nav>
+		</main>
+	</body>
+</html>

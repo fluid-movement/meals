@@ -11,6 +11,14 @@ const longDateFmt = new Intl.DateTimeFormat(LOCALE, {
 	timeZone: 'UTC'
 });
 const numberFmt = new Intl.NumberFormat(LOCALE);
+const percentFmt = new Intl.NumberFormat(LOCALE, { style: 'percent' });
+const dateWithWeekdayFmt = new Intl.DateTimeFormat(LOCALE, {
+	weekday: 'short',
+	day: 'numeric',
+	month: 'short',
+	year: 'numeric',
+	timeZone: 'UTC'
+});
 
 function parse(date: string): Date {
 	return new Date(`${date}T00:00:00Z`);
@@ -19,6 +27,14 @@ function parse(date: string): Date {
 export const formatDate = (date: string) => dateFmt.format(parse(date));
 export const formatLongDate = (date: string) => longDateFmt.format(parse(date));
 export const formatNumber = (n: number) => numberFmt.format(n);
+/** A ratio as whole percent, e.g. 0.5 -> "50 %". */
+export const formatPercent = (ratio: number) => percentFmt.format(ratio);
+/** e.g. "Mo., 21. Dez. 2026" */
+export const formatDateWithWeekday = (date: string) => dateWithWeekdayFmt.format(parse(date));
+
+/** The IANA zone of the runtime; meant for the browser, where it is the device's zone. */
+export const deviceTimeZone = (): string | undefined =>
+	Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const dayShortFmt = new Intl.DateTimeFormat(LOCALE, {
 	weekday: 'short',
