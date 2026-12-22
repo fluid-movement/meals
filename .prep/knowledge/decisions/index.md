@@ -334,3 +334,9 @@
 * [Pool timeouts](/decisions/01MAEKRB51WS7S6PW872XK9ZFC.md) - `statement_timeout` 30 s and `query_timeout` 35 s are set in `createDb`, so they apply to the CLI and tests as well as the app.
 * [Process: run independent issues in parallel](/decisions/01MAEKVKEEXZMWV8ZEPW0DXB4J.md) - The user asked to parallelize work where possible to speed it up. Issues with separate footprints run at once in their own git worktrees and are merged one at a time through the full gate.
 * [Import and category creation take the tag lock](/decisions/01MAEMBQ4KHA13V0B1K6C3NJ0G.md) - `runImport` takes `lockTags` right after `lockImport`, before any row lock, for both file kinds and dry runs.
+* [Page freshness lives in its own module with injected browser access](/decisions/01MAENTQYTWR2W268R5MFDM42J.md) - The stale state per page, the page's own check and the message handling are in `createPageFreshness`.
+* [pageKey is the one name for a page in messages and in the banner state](/decisions/01MAENTQYXH6Z90NM4SFW86V1V.md) - `pageKey(url)` is the cache key without the `/__data.json` suffix.
+* [Only the latest check counts, and every navigation voids a running one](/decisions/01MAENTQYZKHZSZPR6C551J99R.md) - Comparing URLs alone would let a slow, older failure bring the banner back after a newer check succeeded, or after the user left the page and came back.
+* [A failed or finished revalidation of another page is ignored](/decisions/01MAENTQZ1JWEMYJ59BDTJBKKQ.md) - SERVED_FROM_CACHE and SERVED_FROM_NETWORK are recorded for any page, because they can arrive before the navigation finishes.
+* [A data reply is parsed once per response](/decisions/01MAENTQZ493M866G9NPTEP647.md) - The parsed body is kept in a WeakMap keyed by the response.
+* [The plan sheet on /search keeps a copy of its meal](/decisions/01MAENTQZ6F0TB8ZD7G22F14Z6.md) - The sheet looked its meal up in the results, so a focus refresh that drops the meal would have closed the sheet and lost the chosen day.
