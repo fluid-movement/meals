@@ -349,3 +349,11 @@
 * [debouncedUrlInputs no longer follows the URL itself](/decisions/01MAES7FRH2GCVTQP6213ZQARA.md) - This changes decision 01MAD45763HJB71A17S1YFQBA1: the `known` comparison and `beforeNavigate` are gone, and `urlFilters` sets the inputs.
 * [A tap also applies text that is still waiting](/decisions/01MAES7FRMB9SE2JPDH6DQM2JN.md) - A chip tap sends typed text or minutes along at once and stops the timer, so there is one request instead of two.
 * [isFiltered is shared](/decisions/01MAES7FRQ6568P637H3B99Q36.md) - It moved from `suggest.ts` to `search-filters.ts` and replaces the copies in both pages.
+* [Kept meal input lives in sessionStorage per form address and is read in an effect](/decisions/01MAESAFDFJGDNTKT4TADCDVRT.md) - The key is the form's path and query.
+* [The duplicate warning's restore button keeps no input](/decisions/01MAESAFDHQ1AV7D2ZYGBDK6RD.md) - "Lieber das wiederherstellen" gives up the new-meal form for the other meal, and the login leads to that meal.
+* [The draft module maps the form data itself](/decisions/01MAESAFDMDYBDQG9ABGQP5TE1.md) - `readMealForm` is in `src/lib/server`, which browser code cannot import, and moving it was outside the footprint.
+* [The link prefill waits one tick after mount](/decisions/01MAESAFDPQR693AJZEFNQZ27M.md) - On `/meals/new?url=…` the fields mount with the server's values and are then replaced by the draft.
+* [Typed tags are added in the form's `formdata` event](/decisions/01MAESAFDRNA4S16HZVHRDBYTT.md) - The handler runs the same `addNew()` as "Hinzufügen" and writes the picked tags into the form data, replacing the `tag` entries.
+* [`App.Error.noAnswer` marks errors without a server answer](/decisions/01MAESAFDTNP8CF4SYBJ2TX7V7.md) - The client `handleError` sets it for `unknown` errors except a `SyntaxError`, which means an answer arrived but was not readable.
+* [Only the action's own 404 means the meal is gone](/decisions/01MAESAFDXKJ8RKKB9W1BFBF40.md) - A 404 that is not an action result (for example from a proxy without a backend) gives the server-error text.
+* [The undo toast does not refresh the page after a server error](/decisions/01MAESAFDZBEERZWAC7S2N43ZA.md) - Refreshing while the server is failing could replace the page with the error page.

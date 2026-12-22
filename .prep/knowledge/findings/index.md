@@ -153,3 +153,4 @@
 * [Suggested follow-up issues](/findings/01MAERCNBVZ9K10Q8TT8W8NVE9.md) - 1.
 * [SvelteKit skips beforeNavigate while another navigation is running](/findings/01MAES7FRVGRYWVS9F9QWXP2GM.md) - In 3.5.3 `_before_navigate` in `client.js` calls the callbacks only when `is_navigating` is false.
 * [/surprise sends the whole scored pool with every filter change](/findings/01MAES7FRYW3CS8KMN1Q76G1FQ.md) - With 2000 meals the unfiltered `/surprise` data reply is about 234 KB uncompressed, because the client rolls from the full list.
+* [After archive or restore with an expired session the address keeps the action](/findings/01MAESAFE1T3ZJQKXFN3EJB8ND.md) - The guard puts path and query of the POST into `redirectTo`, so after signing in the address is `/meals/<id>?/archive` (or `?/restore`).
