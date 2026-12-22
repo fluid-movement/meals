@@ -7,3 +7,5 @@
 - 2026-12-22T10:13:12Z claude-code: gate c518a3f37358711980cce4fafbc479a2fdb7da0a covers c518a3f37358711980cce4fafbc479a2fdb7da0a: 0
 
 - 2026-12-22T10:22:11Z claude-code: Implemented, ready for check: Fixed the deadlock between meal save and overwrite import found by the check; the change is uncommitted in `/Users/andre/coding/web/meal-inspo` (`import.ts`, `tags.ts`, `locks.ts`, `import.spec.ts`). The touched specs (63 tests), `pnpm check` and `pnpm lint` pass; the full unit suite and e2e were not run.
+
+- 2026-12-22T10:23:35Z claude-code: gate c8e610be5784610f494683fe72957d87b4df09ac covers c8e610be5784610f494683fe72957d87b4df09ac: 0 check+lint+unit+e2e
