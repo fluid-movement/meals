@@ -114,3 +114,6 @@
 * [The shared e2e login helper expected `/`](/findings/01MAEHC6DGPG4TAK445P49S1EJ.md) - `e2e/sw.ts` asserted `toHaveURL('/')` after login, which made 6 specs fail until it was changed to `/plan`.
 * [Bottom-bar labels share a baseline](/findings/01MAEHC6DJ10Y4P5716WFJSPGZ.md) - The "Mehr" trigger now has the same 32px icon box as the links; all five label bottoms measured equal at 360px and 375px.
 * [The bottom nav grid has a sixth child](/findings/01MAEHC6DM7A9KZRPJ62JGVKM1.md) - MoreMenu renders its hidden logout form inside the nav grid, so a checker script that walks the nav's children finds a form after the "Mehr" button.
+* [A toast is a list item too](/findings/01MAEJSXPMT7X32JN6S6TWBMFN.md) - Sonner toasts are `li` elements.
+* [sw-freshness "sheet keeps unsaved input" has a latent click race](/findings/01MAEJSXPN2PHHRHT1X9H1VE74.md) - With `workers: 1` (tried, then reverted) it failed 3 of 3 full runs: the database showed its note saved on the golden path's lunch item, not on the fixture's dinner item.
+* [Menu items must hand focus back before opening a sheet](/findings/01MAEJSXPQE5FA1GN7GBFAR5YX.md) - Opening the assign sheet from a dropdown item left focus on `body` after closing.

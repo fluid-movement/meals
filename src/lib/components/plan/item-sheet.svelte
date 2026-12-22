@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { icons } from '#lib/components/app/icons.ts';
 	import SlotIcon from './slot-icon.svelte';
-	import { de } from '#lib/i18n/de.ts';
+	import { de, t } from '#lib/i18n/de.ts';
 	import { formatLongDate } from '#lib/i18n/format.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
@@ -12,6 +12,8 @@
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import CookChoice from './cook-choice.svelte';
 	import { planForm } from './plan-form.ts';
+	import { undoToast } from '#lib/undo-toast.ts';
+	import type { RemovedItem } from '#lib/server/plan.ts';
 	import type { PlanCook, PlanItem } from './types.ts';
 
 	let {
@@ -50,6 +52,23 @@
 	});
 
 	const close = () => (open = false);
+
+	/** Removal happens at once; the toast's "Rückgängig" posts the removed values back. */
+	function removed(data: Record<string, unknown> | undefined, action: URL, name: string) {
+		close();
+		const gone = data?.removed as RemovedItem | undefined;
+		if (!gone) return;
+		const restoreUrl = action.href.replace(/\/remove$/, '/restore');
+		undoToast(t('plan.toast.removed', { name }), restoreUrl, {
+			id: gone.id,
+			date: gone.date,
+			slot: gone.slot,
+			sort_order: String(gone.sort_order),
+			note: gone.note ?? '',
+			cook_user_id: gone.cook_user_id ?? '',
+			meal_id: gone.meal_id
+		});
+	}
 	const onbusy = (b: boolean) => (busy = b);
 </script>
 
@@ -162,7 +181,10 @@
 						method="POST"
 						action="{actionPrefix}/remove"
 						class="flex"
-						{@attach planForm({ success: de.plan.toast.removed, onbusy, onsuccess: close })}
+						{@attach planForm({
+							onbusy,
+							onsuccess: (data, action) => removed(data, action, item.meal.name)
+						})}
 					>
 						<input type="hidden" name="id" value={item.id} />
 						<Button

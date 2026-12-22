@@ -14,6 +14,7 @@ import {
 	movePlannedItem,
 	quickCreateAndPlan,
 	reorderPlannedItem,
+	restorePlannedItem,
 	updatePlannedItem
 } from './plan';
 import { useTestDb } from './test/db';
@@ -182,6 +183,51 @@ describe('move / duplicate / reorder / delete keep sort_order consistent', () =>
 		expect((await deletePlannedItem(t.db, home, b)).ok).toBe(true);
 		expect(await ids(DAY, 'dinner')).toEqual([a, c]);
 		expect(await orders(DAY, 'dinner')).toEqual([0, 1]);
+	});
+});
+
+describe('restorePlannedItem', () => {
+	async function removeMiddle() {
+		const cook = await addUser(home, 'Anna');
+		const [a, b, c] = await planAll(['A', 'B', 'C']);
+		await updatePlannedItem(t.db, home, b, { note: 'doppelt', cook_user_id: cook });
+		const before = await listPlan(t.db, home, DAY, DAY);
+		const result = await deletePlannedItem(t.db, home, b);
+		if (!result.ok) throw new Error(result.reason);
+		return { a, b, c, before, removed: result.removed };
+	}
+
+	it('brings an item back with its day, slot, position, note and cook', async () => {
+		const { a, b, c, before, removed } = await removeMiddle();
+		expect(await restorePlannedItem(t.db, home, removed)).toEqual({ ok: true, id: b });
+		expect(await listPlan(t.db, home, DAY, DAY)).toEqual(before);
+		// A second "Rückgängig" adds nothing.
+		expect(await restorePlannedItem(t.db, home, removed)).toEqual({ ok: true, id: b });
+		expect(await ids(DAY, 'dinner')).toEqual([a, b, c]);
+		expect(await orders(DAY, 'dinner')).toEqual([0, 1, 2]);
+	});
+
+	it('cannot restore into another household', async () => {
+		const { a, c, removed } = await removeMiddle();
+		expect(await restorePlannedItem(t.db, other, removed)).toEqual({
+			ok: false,
+			reason: 'invalid_meal'
+		});
+		const foreign = await addMeal(other, 'Fremd');
+		// Own meal, but the cook and the id belong to the other household.
+		expect(await restorePlannedItem(t.db, other, { ...removed, meal_id: foreign })).toEqual({
+			ok: false,
+			reason: 'invalid_cook'
+		});
+		expect(
+			await restorePlannedItem(t.db, other, {
+				...removed,
+				id: a,
+				meal_id: foreign,
+				cook_user_id: null
+			})
+		).toEqual({ ok: false, reason: 'not_found' });
+		expect(await ids(DAY, 'dinner')).toEqual([a, c]);
 	});
 });
 

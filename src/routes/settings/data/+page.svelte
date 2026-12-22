@@ -6,6 +6,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Badge, type BadgeVariant } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import { chip } from '#lib/components/app/chip.ts';
@@ -22,6 +23,10 @@
 	let report = $state<ImportReport | null>(null);
 	let busy = $state(false);
 	let fileInput: HTMLInputElement | undefined = $state();
+	let confirmOpen = $state(false);
+
+	// A backup replaces data whatever the mode says.
+	const isBackup = $derived(report?.kind === 'backup');
 
 	const exportUrl = (kind: 'meals' | 'backup') =>
 		`${resolve('/settings/data/export')}?kind=${kind}`;
@@ -72,6 +77,11 @@
 					})
 		);
 		reset();
+	}
+
+	function requestImport() {
+		if (isBackup || mode === 'overwrite') confirmOpen = true;
+		else void confirm();
 	}
 
 	function reset() {
@@ -249,7 +259,7 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#if report?.ok}
-			<Button size="touch" class="press" disabled={busy} onclick={confirm}>
+			<Button size="touch" class="press" disabled={busy} onclick={requestImport}>
 				<icons.confirm data-icon="inline-start" aria-hidden="true" />
 				{s.confirm}
 			</Button>
@@ -259,6 +269,11 @@
 				{s.preview}
 			</Button>
 		{/if}
+		{#if mode === 'overwrite' && !isBackup}
+			<p class="flex w-full items-center gap-2 text-sm font-medium text-destructive">
+				<icons.problem aria-hidden="true" class="size-4 shrink-0" />{s.overwriteHint}
+			</p>
+		{/if}
 		{#if file}
 			<Button variant="outline" size="touch" class="press" disabled={busy} onclick={reset}>
 				{s.reset}
@@ -266,3 +281,31 @@
 		{/if}
 	</div>
 </section>
+
+<Dialog.Root bind:open={confirmOpen}>
+	<Dialog.Content>
+		<Dialog.Header>
+			<Dialog.Title class="font-display text-xl">
+				{isBackup ? s.restoreTitle : s.overwriteTitle}
+			</Dialog.Title>
+			<Dialog.Description>{isBackup ? s.restoreText : s.overwriteText}</Dialog.Description>
+		</Dialog.Header>
+		<div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+			<Button variant="ghost" size="touch" class="press" onclick={() => (confirmOpen = false)}>
+				{de.common.cancel}
+			</Button>
+			<Button
+				variant="destructive"
+				size="touch"
+				class="press"
+				disabled={busy}
+				onclick={() => {
+					confirmOpen = false;
+					void confirm();
+				}}
+			>
+				{isBackup ? s.restoreConfirm : s.overwriteConfirm}
+			</Button>
+		</div>
+	</Dialog.Content>
+</Dialog.Root>

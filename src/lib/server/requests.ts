@@ -59,17 +59,75 @@ export function requestMeal(
 	});
 }
 
-/** Deletes an open request; false when it is not in this household. */
+/** What a removed request needs to come back exactly. */
+export type RemovedRequest = {
+	meal_id: string;
+	requested_at: Date;
+	requested_by: string | null;
+	note: string | null;
+};
+
+/** Deletes an open request and returns it; null when it is not in this household. */
 export async function removeRequest(
 	db: Db,
 	householdId: string,
 	requestId: string
-): Promise<boolean> {
-	const removed = await db
+): Promise<RemovedRequest | null> {
+	const [removed] = await db
 		.delete(requestedMeal)
 		.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)))
-		.returning({ id: requestedMeal.id });
-	return removed.length > 0;
+		.returning({
+			meal_id: requestedMeal.meal_id,
+			requested_at: requestedMeal.requested_at,
+			requested_by: requestedMeal.requested_by,
+			note: requestedMeal.note
+		});
+	return removed ?? null;
+}
+
+/**
+ * Undoes a removal. The values come back from the client, so they are checked like any input:
+ * the meal must be an active one of the household, a foreign requester is dropped. A meal that
+ * was requested again meanwhile keeps the newer request ('exists').
+ */
+export function restoreRequest(
+	db: Db,
+	householdId: string,
+	request: RemovedRequest
+): Promise<RequestResult | 'invalid_date'> {
+	if (Number.isNaN(request.requested_at.getTime())) return Promise.resolve('invalid_date');
+	return db.transaction(async (tx) => {
+		const [found] = await tx
+			.select({ id: meal.id })
+			.from(meal)
+			.where(
+				and(
+					eq(meal.id, request.meal_id),
+					eq(meal.household_id, householdId),
+					isNull(meal.archived_at)
+				)
+			)
+			.for('share');
+		if (!found) return 'invalid_meal';
+		const [requester] = request.requested_by
+			? await tx
+					.select({ id: user.id })
+					.from(user)
+					.where(and(eq(user.id, request.requested_by), eq(user.household_id, householdId)))
+			: [];
+		const inserted = await tx
+			.insert(requestedMeal)
+			.values({
+				household_id: householdId,
+				meal_id: request.meal_id,
+				requested_at: request.requested_at,
+				requested_by: requester?.id ?? null,
+				note: cleanNote(request.note)
+			})
+			.onConflictDoNothing()
+			.returning({ id: requestedMeal.id });
+		return inserted.length > 0 ? 'created' : 'exists';
+	});
 }
 
 /** Open requests, oldest first, with the earliest planned date from `today` onward per meal. */

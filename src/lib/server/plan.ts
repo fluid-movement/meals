@@ -329,17 +329,65 @@ export async function updatePlannedItem(
 	});
 }
 
+/** What a removed item needs to come back exactly; `sort_order` is its place in the slot. */
+export type RemovedItem = {
+	id: string;
+	date: string;
+	slot: Slot;
+	sort_order: number;
+	note: string | null;
+	cook_user_id: string | null;
+	meal_id: string;
+};
+
 /** Removes an item; this is also how eaten history is corrected. */
 export async function deletePlannedItem(
 	db: Db,
 	householdId: string,
 	id: string
-): Promise<PlanResult> {
+): Promise<{ ok: true; id: string; removed: RemovedItem } | { ok: false; reason: PlanFailure }> {
 	return db.transaction(async (tx) => {
 		const item = await getItemRow(tx, householdId, id);
-		if (!item) return fail('not_found');
+		if (!item) return { ok: false, reason: 'not_found' } as const;
 		await tx.delete(plannedItem).where(itemIn(householdId, id));
 		await renumber(tx, householdId, item);
-		return { ok: true, id } as const;
+		const { date, slot, sort_order, note, cook_user_id, meal_id } = item;
+		const removed = { id, date, slot, sort_order, note, cook_user_id, meal_id };
+		return { ok: true, id, removed } as const;
+	});
+}
+
+/**
+ * Undoes a removal: re-inserts the item under its old id at its old place in the slot. The values
+ * come back from the client, so they are checked like any input. The meal may have been archived
+ * since. Restoring an item that is already there changes nothing.
+ */
+export async function restorePlannedItem(
+	db: Db,
+	householdId: string,
+	item: RemovedItem
+): Promise<PlanResult> {
+	if (!isTarget(item)) return fail('invalid_target');
+	if (!item.id || !Number.isInteger(item.sort_order) || item.sort_order < 0) {
+		return fail('not_found');
+	}
+	return db.transaction(async (tx) => {
+		if (!(await mealBelongs(tx, householdId, item.meal_id, false))) return fail('invalid_meal');
+		if (!(await cookBelongs(tx, householdId, item.cook_user_id))) return fail('invalid_cook');
+		const inserted = await tx
+			.insert(plannedItem)
+			.values({ ...item, note: cleanNote(item.note), household_id: householdId })
+			.onConflictDoNothing()
+			.returning({ id: plannedItem.id });
+		if (inserted.length === 0) {
+			// Already restored, or the id is taken by a row this household cannot see.
+			return (await getItemRow(tx, householdId, item.id))
+				? ({ ok: true, id: item.id } as const)
+				: fail('not_found');
+		}
+		const ids = (await orderedIds(tx, householdId, item)).filter((other) => other !== item.id);
+		ids.splice(item.sort_order, 0, item.id);
+		await renumber(tx, householdId, item, ids);
+		return { ok: true, id: item.id } as const;
 	});
 }

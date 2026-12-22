@@ -7,7 +7,7 @@
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
 	import MealListItem from '#lib/components/meals/meal-list-item.svelte';
-	import RequestButton from '#lib/components/meals/request-button.svelte';
+	import MealRowMenu from '#lib/components/meals/meal-row-menu.svelte';
 	import TagChip from '#lib/components/search/tag-chip.svelte';
 	import { chip } from '#lib/components/app/chip.ts';
 	import { Toggle } from '#lib/components/ui/toggle/index.js';
@@ -159,6 +159,7 @@
 		<Input
 			id="search-minutes"
 			type="number"
+			enterkeyhint="done"
 			inputmode="numeric"
 			min="1"
 			bind:value={inputs.values.maxMinutes}
@@ -224,26 +225,26 @@
 {:else}
 	<ul class="flex flex-col gap-3">
 		{#each data.meals as meal (meal.id)}
-			<li class="flex items-stretch gap-2">
-				<MealListItem {meal} />
-				<LikeButton
-					mealId={meal.id}
-					liked={meal.liked}
-					class="h-full min-h-12"
-					action={actionUrl('toggleLike')}
-				/>
-				<RequestButton mealId={meal.id} class="h-full" action={actionUrl('request')} />
-				<button
-					type="button"
-					class="press flex h-full min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full px-3 text-base text-muted-foreground transition-colors hover:text-primary"
-					aria-label={de.search.assign}
-					onclick={() => {
-						assignId = meal.id;
-						assignOpen = true;
-					}}
-				>
-					<icons.schedule aria-hidden="true" class="size-6" />
-				</button>
+			<li class="flex">
+				<MealListItem {meal}>
+					{#snippet actions()}
+						<LikeButton
+							mealId={meal.id}
+							liked={meal.liked}
+							class="size-11"
+							action={actionUrl('toggleLike')}
+						/>
+						<MealRowMenu
+							mealId={meal.id}
+							name={meal.name}
+							requestAction={actionUrl('request')}
+							onassign={() => {
+								assignId = meal.id;
+								assignOpen = true;
+							}}
+						/>
+					{/snippet}
+				</MealListItem>
 			</li>
 		{/each}
 	</ul>

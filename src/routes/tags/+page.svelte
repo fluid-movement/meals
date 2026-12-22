@@ -95,6 +95,12 @@
 			};
 		});
 
+	/** Ties a name field to its inline message while there is one. */
+	const invalid = (action: string) =>
+		dialogError?.action === action
+			? { 'aria-invalid': true, 'aria-describedby': `tags-error-${action}` }
+			: {};
+
 	const categoryOptions = $derived([
 		{ value: NO_CATEGORY, label: s.noCategory },
 		...data.categories.map((c) => ({ value: c.id, label: c.name }))
@@ -157,7 +163,7 @@
 	<ul class="flex flex-col gap-2">
 		{#each data.tags as tag (tag.id)}
 			<li class="flex flex-col gap-2 card-surface">
-				<div class="flex flex-wrap items-center justify-between gap-2">
+				<div class="flex flex-nowrap items-center justify-between gap-2">
 					<div class="min-w-0">
 						<p class="font-display text-lg font-semibold">{tag.name}</p>
 						<p class="text-sm text-muted-foreground">
@@ -169,7 +175,7 @@
 							</p>
 						{/if}
 					</div>
-					<div class="flex gap-1">
+					<div class="flex shrink-0 gap-1">
 						<Button
 							type="button"
 							variant="ghost"
@@ -222,7 +228,7 @@
 		{#each data.categories as category (category.id)}
 			<li class="flex items-center justify-between gap-2 card-surface">
 				<span class="min-w-0 font-medium">{category.name}</span>
-				<span class="flex gap-1">
+				<span class="flex shrink-0 gap-1">
 					<Button
 						type="button"
 						variant="ghost"
@@ -250,8 +256,9 @@
 	<form
 		method="POST"
 		action="?/createCategory"
-		class="flex flex-col gap-2 sm:flex-row sm:items-end"
-		{@attach submit(s.saved, false)}
+		novalidate
+		class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end"
+		{@attach submit(s.saved)}
 	>
 		<div class="flex flex-1 flex-col gap-2">
 			<Label for="category-name">{s.newCategory}</Label>
@@ -261,18 +268,20 @@
 				required
 				autocomplete="off"
 				placeholder={s.newCategoryPlaceholder}
+				{...invalid('createCategory')}
 			/>
 		</div>
 		<Button type="submit" disabled={busy} size="touch" class="press">
 			<icons.add data-icon="inline-start" aria-hidden="true" />
 			{s.createCategory}
 		</Button>
+		<div class="empty:hidden sm:w-full">{@render errorLine('createCategory')}</div>
 	</form>
 </section>
 
 {#snippet errorLine(action: string)}
 	{#if dialogError?.action === action}
-		<Alert.Root variant="destructive">
+		<Alert.Root variant="destructive" id="tags-error-{action}">
 			<Alert.Description>{dialogError.text}</Alert.Description>
 		</Alert.Root>
 	{/if}
@@ -293,12 +302,20 @@
 			<form
 				method="POST"
 				action="?/renameTag"
+				novalidate
 				class="flex flex-col gap-3"
 				{@attach submit(s.saved)}
 			>
 				<input type="hidden" name="id" value={current.id} />
 				<Label for="rename-name">{s.name}</Label>
-				<Input id="rename-name" name="name" required value={current.name} autocomplete="off" />
+				<Input
+					id="rename-name"
+					name="name"
+					required
+					value={current.name}
+					autocomplete="off"
+					{...invalid('renameTag')}
+				/>
 				{@render errorLine('renameTag')}
 				<Label for="rename-category">{s.category}</Label>
 				<Select.Root
@@ -407,6 +424,7 @@
 			<form
 				method="POST"
 				action="?/renameCategory"
+				novalidate
 				class="flex flex-col gap-3"
 				{@attach submit(s.saved)}
 			>
@@ -418,6 +436,7 @@
 					required
 					value={currentCategory.name}
 					autocomplete="off"
+					{...invalid('renameCategory')}
 				/>
 				{@render errorLine('renameCategory')}
 				<Button type="submit" disabled={busy} size="touch" class="press">

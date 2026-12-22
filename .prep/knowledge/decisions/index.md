@@ -306,3 +306,11 @@
 * [`/` redirects with 307 and login still targets `/`](/decisions/01MAEHC6DARQ7XW2XTP97NZRPX.md) - Login without `redirectTo` goes to `/`, which redirects to `/plan`, so `safeReturnTo` is unchanged.
 * [The day card drops its whole header on the day page](/decisions/01MAEHC6DC6FXESPAHBJG7HHD6.md) - This includes the "Heute" badge: the page subtitle already says "heute" and today's card keeps its highlighted border.
 * ["Mehr" trigger has the active style, only the menu entry has aria-current](/decisions/01MAEHC6DEZC9H3ZQNPHRZRTXQ.md) - This follows the requirement's wording.
+* [Meal thumbnail moves under the name on phones](/decisions/01MAEJSXP5VH44KFQH3Y3GTRV7.md) - With a thumbnail beside the name, like plus menu cannot leave the name 60% of a 343px row.
+* [Rows show like plus the overflow menu; request is in the menu on /meals too](/decisions/01MAEJSXP73VVKP1DEW7VKNDGP.md) - `/search` offers request and plan in the menu, `/meals` only request (it had no plan action, none was added).
+* [The menu submits a hidden RequestButton](/decisions/01MAEJSXP9E0F69SVR9S6GGWYN.md) - The toast logic stays in one place; menu content unmounts on select, so the form lives outside it and `submit()` is exported.
+* [Restore re-inserts from values the client posts back](/decisions/01MAEJSXPAHC4DVPAQ78K6THGY.md) - `restorePlannedItem` reuses the old id and splices it in at the old `sort_order`, so a second "Rückgängig" adds nothing; the meal may be archived by then.
+* [The undo toast posts with fetch, not through a form](/decisions/01MAEJSXPC2QNNKMGQKZH2NNZP.md) - The removing component (item sheet, wish row) is gone by the time "Rückgängig" is tapped.
+* [Action errors are worded by status](/decisions/01MAEJSXPERJJQ635Z91J5AX44.md) - 404 gives `de.meals.notFound`, an `error` result without a status is a network failure, with a status a server error.
+* [Undo spec runs in its own Playwright project after the others](/decisions/01MAEJSXPGTCG3BX9HV2AA885S.md) - It removes and restores the fixture's planned item, which `sw-freshness.e2e.ts` reads in parallel.
+* [Number fields all use enterkeyhint="done"](/decisions/01MAEJSXPJMNSMA9SADZK4TCG3.md) - Enter submits these forms, so "next" would promise a focus move that does not happen.

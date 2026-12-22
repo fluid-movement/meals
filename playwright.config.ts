@@ -10,6 +10,7 @@ export default defineConfig({
 	projects: [
 		{
 			name: 'chromium',
+			testIgnore: '**/undo.e2e.ts',
 			webServer: {
 				command: 'pnpm run build && node build',
 				url: 'http://localhost:4173/healthz',
@@ -23,6 +24,9 @@ export default defineConfig({
 					SIGN_IN_RATE_LIMIT_MAX: '1000'
 				}
 			}
-		}
+		},
+		// Removes and restores the fixture's planned item, which other specs read in parallel, so
+		// it runs after them (on the same web server).
+		{ name: 'after', testMatch: '**/undo.e2e.ts', dependencies: ['chromium'] }
 	]
 });

@@ -1,10 +1,10 @@
-// Form actions for requests: `request` (reusable on meal pages) and `remove`/`assign`.
+// Form actions for requests: `request` (reusable on meal pages) and `remove`/`restore`/`assign`.
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { de } from '#lib/i18n/de.ts';
 import { getDb } from './app';
 import { householdIdOf } from './household';
 import type { PlanTarget } from './plan';
-import { assignRequest, removeRequest, requestMeal } from './requests';
+import { assignRequest, removeRequest, requestMeal, restoreRequest } from './requests';
 
 type Event = Pick<RequestEvent, 'locals' | 'request'>;
 
@@ -30,10 +30,23 @@ export async function requestAction({ locals, request }: Event) {
 /** Form field `id` (request). */
 export async function removeRequestAction({ locals, request }: Event) {
 	const form = await request.formData();
-	if (!(await removeRequest(getDb(), householdIdOf(locals), text(form, 'id')))) {
-		return fail(404, { error: de.requests.notFound });
-	}
-	return { removed: true };
+	const removed = await removeRequest(getDb(), householdIdOf(locals), text(form, 'id'));
+	if (!removed) return fail(404, { error: de.requests.notFound });
+	return { removed };
+}
+
+/** Form fields `meal_id`, `requested_at` (ISO), optional `requested_by` and `note`. */
+export async function restoreRequestAction({ locals, request }: Event) {
+	const form = await request.formData();
+	const result = await restoreRequest(getDb(), householdIdOf(locals), {
+		meal_id: text(form, 'meal_id'),
+		requested_at: new Date(text(form, 'requested_at')),
+		requested_by: text(form, 'requested_by') || null,
+		note: text(form, 'note') || null
+	});
+	if (result === 'invalid_meal') return fail(404, { error: de.meals.notFound });
+	if (result === 'invalid_date') return fail(400, { error: de.errors.generic });
+	return { restored: result };
 }
 
 /** Form fields `id` (request), `date`, `slot`, optional `cook_user_id`. */

@@ -29,6 +29,7 @@ import DatabaseIcon from '@lucide/svelte/icons/database';
 import DicesIcon from '@lucide/svelte/icons/dices';
 import DownloadIcon from '@lucide/svelte/icons/download';
 import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
+import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
 import EyeIcon from '@lucide/svelte/icons/eye';
 import FlameIcon from '@lucide/svelte/icons/flame';
 import FolderIcon from '@lucide/svelte/icons/folder';
@@ -74,6 +75,7 @@ export const icons = {
 	wish: HandHeartIcon,
 	like: HeartIcon,
 	more: EllipsisIcon,
+	rowMenu: EllipsisVerticalIcon,
 	stats: ChartColumnIcon,
 	surprise: DicesIcon,
 	tag: TagIcon,

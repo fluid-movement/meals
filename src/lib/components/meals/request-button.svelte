@@ -4,6 +4,7 @@
 	import { fromAction } from 'svelte/attachments';
 	import { toast } from 'svelte-sonner';
 	import { icons } from '#lib/components/app/icons.ts';
+	import { actionErrorMessage } from '#lib/action-errors.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { cn } from '#lib/utils.js';
@@ -16,6 +17,12 @@
 	}: { mealId: string; action?: string; withNote?: boolean; class?: string } = $props();
 
 	let busy = $state(false);
+	let form: HTMLFormElement | undefined = $state();
+
+	/** For callers that hide this form and trigger it elsewhere, e.g. from a row menu. */
+	export function submit() {
+		if (!busy) form?.requestSubmit();
+	}
 
 	const requestEnhance = fromAction(enhance, () => () => {
 		busy = true;
@@ -24,14 +31,17 @@
 			if (result.type === 'success') {
 				if (result.data?.requested === 'exists') toast.info(de.requests.alreadyRequested);
 				else toast.success(de.requests.requested);
-			} else if (result.type === 'failure') toast.error(de.meals.notFound);
-			else if (result.type === 'error') toast.error(de.errors.generic);
-			await update({ reset: true });
+			} else if (result.type === 'failure' || result.type === 'error') {
+				toast.error(actionErrorMessage(result));
+			}
+			// update() on an error would swap the whole page for the error page.
+			if (result.type !== 'error') await update({ reset: true });
 		};
 	});
 </script>
 
 <form
+	bind:this={form}
 	method="POST"
 	{action}
 	class={cn('flex items-center gap-2', className)}

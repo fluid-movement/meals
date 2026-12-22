@@ -9,6 +9,7 @@ import {
 	movePlannedItem,
 	quickCreateAndPlan,
 	reorderPlannedItem,
+	restorePlannedItem,
 	updatePlannedItem,
 	type PlanResult,
 	type PlanTarget
@@ -101,6 +102,20 @@ export const planActions = {
 	},
 	remove: async (event: Event) => {
 		const { db, householdId, form } = await read(event);
-		return respond(await deletePlannedItem(db, householdId, text(form, 'id')), 'remove');
+		const result = await deletePlannedItem(db, householdId, text(form, 'id'));
+		if (!result.ok) return respond(result, 'remove');
+		return { action: 'remove', id: result.id, removed: result.removed };
+	},
+	restore: async (event: Event) => {
+		const { db, householdId, form } = await read(event);
+		const result = await restorePlannedItem(db, householdId, {
+			...target(form),
+			id: text(form, 'id'),
+			meal_id: text(form, 'meal_id'),
+			note: text(form, 'note') || null,
+			cook_user_id: cook(form),
+			sort_order: Number(text(form, 'sort_order') || NaN)
+		});
+		return respond(result, 'restore');
 	}
 };
