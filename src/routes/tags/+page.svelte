@@ -433,13 +433,13 @@
 				>
 					<input type="hidden" name="source_id" value={currentCategory.id} />
 					<Label for="category-merge">{s.mergeCategoryInto}</Label>
-					<div class="flex gap-2">
+					<div class="flex flex-col gap-2 sm:flex-row">
 						<Select.Root
 							type="single"
 							name="target_id"
 							bind:value={() => mergeCategoryValue, (v) => (mergeCategoryTarget = v)}
 						>
-							<Select.Trigger id="category-merge" class="min-w-0 flex-1">
+							<Select.Trigger id="category-merge" class="w-full min-w-0 sm:flex-1">
 								<span data-slot="select-value">
 									{labelOf(mergeCategoryOptions, mergeCategoryValue)}
 								</span>

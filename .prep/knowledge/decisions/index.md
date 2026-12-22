@@ -297,3 +297,6 @@
 * [Long user text wraps through one `wrap-anywhere` on `body`](/decisions/01MAEFJ5HWG8Y7G77N9HH9Y037.md) - - `overflow-wrap` is inherited, so the rule reaches every label, heading, chip, dialog, sheet and portalled list, including ones added later.
 * [Do not use `break-words` in app markup](/decisions/01MAEFJ5HZV412V8YJ9XTKJD7K.md) - All `break-words` classes are removed.
 * [Duplicate link on /meals/new is a 44px target](/decisions/01MAEFJ5J1W9784FA7BZK72PNP.md) - The link to the existing meal in the "Gibt es schon!" alert stands alone in a list item and was 20px tall.
+* [Effort chips wrap between flames and label](/decisions/01MAEGP8J873978YJBCRX6MKEK.md) - - The chips got `flex-wrap content-center gap-y-0 py-1`.
+* [Category merge row stacks on phones](/decisions/01MAEGP8J9TF98R9VGM582FXXH.md) - In the category dialog the "Zusammenführen" button left the Select so little room that "Küche" was cut off at 360px and "Hauptzutat" at 375px.
+* [`<main>` has `min-w-0`](/decisions/01MAEGP8JBYAYJG7NTY4C0G8TJ.md) - Next to the sidebar (from 768px), `<main>` could not become narrower than a long unbroken link, so the meal page was 893px wide in a 768px viewport.

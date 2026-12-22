@@ -108,3 +108,6 @@
 * [Full sweep with long values](/findings/01MAEFJ5J5TVRHF81T5MD6KW9M.md) - - **Values:** 72 characters, unbroken, for meal, category, tag, tag alias, user display name (also as cook and requester), meal, plan and wish notes, book title and page, login name, search text and import fields.
 * [Ordinary names look exactly the same](/findings/01MAEFJ5J7EQGY8XEXNR9ZSAKC.md) - 75 screenshots with ordinary names (routes and main dialogs at 375, 1024 and 1280px, light theme) are byte-identical before and after the change.
 * [Checks run](/findings/01MAEFJ5J9YWG4NYBCMYM40S68.md) - - `pnpm check`: 0 errors.
+* [Why the previous comparison missed the split](/findings/01MAEGP8JDFGCJSPNW3KHVMR4G.md) - The earlier round had already added the wrap class to the chips, so the "before" screenshots showed the split too.
+* [Measurements after the fix](/findings/01MAEGP8JFQAYZ790731P0TRY7.md) - - **Ordinary names:** 83 states each at 360px and 375px touch (light and dark), 768px touch (dark) and 1280px (light), covering routes, dialogs, sheets, menus, chips, nav, buttons and Select triggers.
+* [Checks run](/findings/01MAEGP8JHZBZ0N451X1TAGBK6.md) - - `pnpm check`: 0 errors.

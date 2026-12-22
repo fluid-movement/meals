@@ -277,10 +277,14 @@
 				aria-invalid={errors.effort ? true : undefined}
 				class="grid grid-cols-2 gap-2 sm:grid-cols-4"
 			>
+				<!-- flex-wrap: on narrow phones the flames go above the label instead of splitting it. -->
 				{#each efforts as option (option.value)}
 					<RadioGroup.Item
 						value={option.value}
-						class={cn(chip, 'min-h-12 rounded-card-inner px-2 text-center text-sm')}
+						class={cn(
+							chip,
+							'min-h-12 flex-wrap content-center gap-y-0 rounded-card-inner px-2 py-1 text-center text-sm'
+						)}
 					>
 						{#if option.level > 0}<EffortIndicator level={option.level} decorative />{/if}
 						<span>{option.label}</span>

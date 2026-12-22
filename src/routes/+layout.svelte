@@ -129,7 +129,7 @@
 		<!-- The planner's week grid uses the full width on desktop. -->
 		<main
 			class={cn(
-				'mx-auto w-full max-w-3xl flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-28 md:px-8 md:pb-10',
+				'mx-auto w-full max-w-3xl min-w-0 flex-1 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-28 md:px-8 md:pb-10',
 				isActive('/plan') && 'lg:max-w-none'
 			)}
 		>
