@@ -18,6 +18,7 @@ import {
 import { exportBackup, exportMeals } from './export';
 import { runImport } from './import';
 import { archiveMeal, createMeal, getMeal, toggleLike } from './meals';
+import { saveMeal } from './meal-save';
 import { createPlannedItem } from './plan';
 import { requestMeal } from './requests';
 import { applyPickedTags, createCategory, getMealTags, renameTag } from './tags';
@@ -516,4 +517,26 @@ describe('limits', () => {
 		expect(report.ok).toBe(false);
 		expect(report.errors.flatMap((error) => error.messages).join(' ')).toMatch(message);
 	});
+});
+
+it('an overwrite import never collides with a meal save or a new category', async () => {
+	const id = await addMeal(home, { name: 'Suppe' });
+	for (let round = 0; round < 30; round++) {
+		const name = `Tag ${round}`;
+		const category = `Kategorie ${round}`;
+		// The first row creates the tag, the second then needs the meal that the save holds.
+		const file = agentFile([
+			{ name: `Neu ${round}`, tags: [{ name, category }] },
+			{ name: 'Suppe', tags: [name] }
+		]);
+		const [report] = await Promise.all([
+			runImport(t.db, home, file, { mode: 'overwrite', dryRun: false }),
+			saveMeal(t.db, home, id, mealSchema.parse({ name: 'Suppe' }), [
+				{ id: null, name, category_id: null }
+			]),
+			createCategory(t.db, home, category)
+		]);
+		expect(report.applied).toBe(true);
+		expect(await tagNames(home, id)).toEqual([name]);
+	}
 });

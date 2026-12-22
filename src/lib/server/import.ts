@@ -39,7 +39,7 @@ import {
 	tagAlias,
 	tagCategory
 } from './db/schema';
-import { lockImport, lockPlan } from './locks';
+import { lockImport, lockPlan, lockTags } from './locks';
 import { resolveTag } from './tags';
 
 type Tx = Db;
@@ -854,6 +854,9 @@ export async function runImport(
 		// One import per household at a time: a concurrent import waits, then plans against the
 		// rows the first one wrote (no duplicate meals from a double submit).
 		await lockImport(tx, householdId);
+		// Before any row lock: the import creates tags and categories and updates meals, and saveMeal
+		// does the same under this lock.
+		await lockTags(tx, householdId);
 		if (parsed.kind === 'meals') {
 			const plan = await planAgent(tx, householdId, parsed, mode, await loadIndex(tx, householdId));
 			report.rows = plan.rows;

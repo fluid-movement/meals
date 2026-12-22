@@ -124,3 +124,4 @@
 * [UX 2 added no plural address, English text, formatters or unused keys](/findings/01MAEKB15CG3NEPBNVWKABJD2T.md) - Checked on the merged tree with the plural-address grep, the `Intl.`/`toLocale` grep and the unused-key sweep.
 * [SvelteKit trims stacks before handleError](/findings/01MAEKRB53N2388V5S7C8A1WZN.md) - Kit's `fix_stack_trace` rewrites `error.stack` along the cause chain and cuts trailing library frames.
 * [Test databases are safe for parallel runs](/findings/01MAEKRB5B6FRNZJMHDZR4ZP56.md) - The global teardown only drops databases with its own run's random prefix, so I ran the full unit suite.
+* [Import and meal save collided without a shared lock](/findings/01MAEMBQ4QCD639BQK5BDCJ4EY.md) - The save held the meal row and inserted a tag, while an overwrite import had inserted that tag and then needed the meal (40P01); the plain inserts also raised 23505 on tag and category names.

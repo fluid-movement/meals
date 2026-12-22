@@ -353,6 +353,7 @@ export async function createCategory(
 		eq(tagCategory.normalized, normalized)
 	);
 	return db.transaction(async (tx) => {
+		await lockTags(tx, householdId); // an import inserts categories without on-conflict handling
 		const [existing] = await tx.select().from(tagCategory).where(byName);
 		if (existing) return existing;
 		const [row] = await tx

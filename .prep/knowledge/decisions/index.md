@@ -333,3 +333,4 @@
 * [Which Postgres cause messages are logged](/decisions/01MAEKRB4X2V0HWHRAKHJA5H7P.md) - An allow-list of SQLSTATE classes (08, 28, 3D, 40, 42, 53, 57, 58); all others, including 22 and 23, log no message.
 * [Pool timeouts](/decisions/01MAEKRB51WS7S6PW872XK9ZFC.md) - `statement_timeout` 30 s and `query_timeout` 35 s are set in `createDb`, so they apply to the CLI and tests as well as the app.
 * [Process: run independent issues in parallel](/decisions/01MAEKVKEEXZMWV8ZEPW0DXB4J.md) - The user asked to parallelize work where possible to speed it up. Issues with separate footprints run at once in their own git worktrees and are merged one at a time through the full gate.
+* [Import and category creation take the tag lock](/decisions/01MAEMBQ4KHA13V0B1K6C3NJ0G.md) - `runImport` takes `lockTags` right after `lockImport`, before any row lock, for both file kinds and dry runs.
