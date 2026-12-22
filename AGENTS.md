@@ -18,6 +18,7 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 
 - Never render user content with `{@html}`; the CSP (`vite.config.ts`, `kit.csp`) is a second layer, not a licence.
 - Every route needs a session except the public list in `src/lib/server/route-guard.ts`; only the allowlisted `/api/auth` endpoints are reachable, and nothing in the app may create or change users.
+- Fetched pages (`src/lib/server/metadata.ts`): check addresses after URL parsing with `isAllowedAddress`, on every redirect too, and never give a whole page to the HTML parser (quadratic in nesting depth), only short pieces.
 
 ## Testing
 

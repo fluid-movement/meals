@@ -1,13 +1,17 @@
 // URL metadata for the new-meal form: fetches a recipe page server-side (SSRF-hardened) and reads
 // name, image, times and tag suggestions from JSON-LD, then OpenGraph, then <title>.
 //
-// SSRF rules: http/https on ports 80/443 only; non-canonical IPv4 literals (decimal, octal, hex)
-// are rejected; the host is resolved and every address is checked; the connection then goes to
-// the checked address (PinnedAgent's connect.lookup), so DNS rebinding cannot swap the target.
-// Redirects are followed manually (at most 5), each hop validated the same way.
+// SSRF rules: http/https on ports 80/443 only; the host is checked after URL parsing, which turns
+// decimal, octal, hex and short IPv4 forms into dotted form; a name is resolved and every address
+// is checked; the connection then goes to the checked address (PinnedAgent's connect.lookup), so
+// DNS rebinding cannot swap the target. Redirects are followed manually (at most 5), each hop
+// validated the same way.
+//
+// The page itself never goes through the HTML parser, which is quadratic in the nesting depth:
+// scanPage finds the few elements needed in linear time, and only short pieces are parsed.
 import { lookup as dnsLookup } from 'node:dns/promises';
-import { isIP, type LookupFunction } from 'node:net';
-import { parse as parseHtml, type HTMLElement } from 'node-html-parser';
+import { BlockList, isIP, type LookupFunction } from 'node:net';
+import { parse as parseHtml } from 'node-html-parser';
 import { Agent, fetch as undiciFetch, type Dispatcher } from 'undici';
 import { normalizeName } from '#lib/normalize.ts';
 
@@ -20,145 +24,39 @@ const USER_AGENT =
 	'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const MAX_SUGGESTIONS = 10;
 const MAX_TAG_LENGTH = 40;
+/** Longest tag handed to the HTML parser, and how far into a page its charset is looked for. */
+const MAX_PIECE = 4096;
 
 // ---- address checks (pure) ----
 
-/** Strict dotted-decimal IPv4: four parts 0-255, no leading zeros. */
-function parseIPv4(ip: string): number[] | undefined {
-	const parts = ip.split('.');
-	if (parts.length !== 4) return undefined;
-	const out: number[] = [];
-	for (const part of parts) {
-		if (!/^(0|[1-9][0-9]{0,2})$/.test(part)) return undefined;
-		const n = Number(part);
-		if (n > 255) return undefined;
-		out.push(n);
+function blockList(...ranges: string[]): BlockList {
+	const list = new BlockList();
+	for (const range of ranges.flatMap((line) => line.split(' '))) {
+		const [network, prefix] = range.split('/');
+		list.addSubnet(network, Number(prefix), isIP(network) === 6 ? 'ipv6' : 'ipv4');
 	}
-	return out;
+	return list;
 }
 
-/** IPv6 (optionally with an embedded IPv4 tail) as eight 16-bit groups, or undefined. */
-function parseIPv6(ip: string): number[] | undefined {
-	let text = ip.toLowerCase();
-	if (text.includes('%')) return undefined; // zone ids never name a public host
-	const lastColon = text.lastIndexOf(':');
-	if (lastColon < 0) return undefined;
-	let tail: number[] = [];
-	const last = text.slice(lastColon + 1);
-	if (last.includes('.')) {
-		const v4 = parseIPv4(last);
-		if (!v4) return undefined;
-		tail = [(v4[0] << 8) | v4[1], (v4[2] << 8) | v4[3]];
-		text = text.slice(0, lastColon + 1);
-		if (!text.endsWith('::')) text = text.slice(0, -1);
-	}
-	const halves = text.split('::');
-	if (halves.length > 2) return undefined;
-	const toGroups = (s: string) => (s === '' ? [] : s.split(':'));
-	const head = toGroups(halves[0]);
-	const rest = halves.length === 2 ? toGroups(halves[1]) : [];
-	const explicit = head.length + rest.length + tail.length;
-	if (halves.length === 1 ? explicit !== 8 : explicit > 7) return undefined;
-	const parseGroup = (g: string) => (/^[0-9a-f]{1,4}$/.test(g) ? parseInt(g, 16) : NaN);
-	const groups = [
-		...head.map(parseGroup),
-		...(halves.length === 2 ? new Array<number>(8 - explicit).fill(0) : []),
-		...rest.map(parseGroup),
-		...tail
-	];
-	if (groups.length !== 8 || groups.some((g) => Number.isNaN(g))) return undefined;
-	return groups;
-}
-
-const inV4 = (ip: number[], base: number[], bits: number) => {
-	const value = (a: number[]) => ((a[0] << 24) | (a[1] << 16) | (a[2] << 8) | a[3]) >>> 0;
-	const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
-	return (value(ip) & mask) >>> 0 === (value(base) & mask) >>> 0;
-};
-
-/** Loopback, private, link-local, CGNAT, "this network", documentation, multicast, reserved. */
-const BLOCKED_V4: [number[], number][] = [
-	[[0, 0, 0, 0], 8],
-	[[10, 0, 0, 0], 8],
-	[[100, 64, 0, 0], 10],
-	[[127, 0, 0, 0], 8],
-	[[169, 254, 0, 0], 16],
-	[[172, 16, 0, 0], 12],
-	[[192, 0, 0, 0], 24],
-	[[192, 0, 2, 0], 24],
-	[[192, 88, 99, 0], 24],
-	[[192, 168, 0, 0], 16],
-	[[198, 18, 0, 0], 15],
-	[[198, 51, 100, 0], 24],
-	[[203, 0, 113, 0], 24],
-	[[224, 0, 0, 0], 4],
-	[[240, 0, 0, 0], 4]
-];
-
-function isAllowedV4(ip: number[]): boolean {
-	return !BLOCKED_V4.some(([base, bits]) => inV4(ip, base, bits));
-}
+const BLOCKED = blockList(
+	'0.0.0.0/8 127.0.0.0/8', // this network, loopback
+	'10.0.0.0/8 172.16.0.0/12 192.168.0.0/16', // private
+	'100.64.0.0/10 169.254.0.0/16', // carrier-grade NAT, link-local
+	'192.0.2.0/24 198.51.100.0/24 203.0.113.0/24 2001:db8::/32', // documentation
+	'192.0.0.0/24 192.88.99.0/24 198.18.0.0/15', // protocol assignments, 6to4 relay, benchmarking
+	'224.0.0.0/4 240.0.0.0/4', // multicast, reserved
+	'2001::/32 2002::/16' // Teredo, 6to4
+);
+const GLOBAL_V6 = blockList('2000::/3');
 
 /**
- * True only for a public unicast address. IPv4-mapped (::ffff:a.b.c.d), IPv4-compatible
- * (::a.b.c.d) and NAT64 (64:ff9b::/96) addresses are checked as the IPv4 address they carry.
- * IPv6 must be global unicast (2000::/3), minus documentation, 6to4 and Teredo ranges; this
- * excludes ::, ::1, fc00::/7, fe80::/10 and ff00::/8.
+ * True only for a public unicast address. IPv6 must be global unicast, which excludes loopback,
+ * unique-local, link-local, multicast and every IPv4-in-IPv6 form (also of a public IPv4).
  */
 export function isAllowedAddress(ip: string): boolean {
-	const v4 = parseIPv4(ip);
-	if (v4) return isAllowedV4(v4);
-	const g = parseIPv6(ip);
-	if (!g) return false;
-	const embedded = [g[6] >> 8, g[6] & 0xff, g[7] >> 8, g[7] & 0xff];
-	const firstFiveZero = g.slice(0, 5).every((x) => x === 0);
-	if (firstFiveZero && (g[5] === 0xffff || g[5] === 0)) {
-		// ::ffff:a.b.c.d and ::a.b.c.d (this also covers :: and ::1, which map into 0.0.0.0/8).
-		return isAllowedV4(embedded);
-	}
-	if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) {
-		return isAllowedV4(embedded);
-	}
-	if ((g[0] & 0xe000) !== 0x2000) return false; // not 2000::/3
-	if (g[0] === 0x2001 && g[1] === 0x0db8) return false; // documentation
-	if (g[0] === 0x2001 && g[1] === 0) return false; // Teredo
-	if (g[0] === 0x2002) return false; // 6to4
-	return true;
-}
-
-export type HostLiteral =
-	| { kind: 'ipv4'; address: string }
-	| { kind: 'ipv6'; address: string }
-	| { kind: 'name'; name: string }
-	| { kind: 'invalid' };
-
-/** Labels made only of digits or 0x-hex: the WHATWG URL parser would read them as an IPv4. */
-const NUMERIC_HOST = /^(0x[0-9a-f]*|[0-9]+)(\.(0x[0-9a-f]*|[0-9]+))*\.?$/i;
-
-/**
- * Classifies a raw host as written in the URL (before the URL parser normalizes it). Numeric
- * hosts must be canonical dotted-decimal IPv4: decimal (2130706433), octal (0177.0.0.1), hex
- * (0x7f.0.0.1) and short forms (127.1) are invalid. Percent-encoded hosts are invalid too.
- */
-export function parseHostLiteral(host: string): HostLiteral {
-	const h = host.trim().toLowerCase();
-	if (h === '' || h.includes('%')) return { kind: 'invalid' };
-	if (h.startsWith('[')) {
-		if (!h.endsWith(']')) return { kind: 'invalid' };
-		const inner = h.slice(1, -1);
-		return parseIPv6(inner) ? { kind: 'ipv6', address: inner } : { kind: 'invalid' };
-	}
-	if (NUMERIC_HOST.test(h)) {
-		return parseIPv4(h) ? { kind: 'ipv4', address: h } : { kind: 'invalid' };
-	}
-	if (!/^[^\s/\\?#@:[\]]+$/u.test(h)) return { kind: 'invalid' };
-	return { kind: 'name', name: h };
-}
-
-/** The host exactly as written in an absolute http(s) URL string, or undefined. */
-function rawHostOf(url: string): string | undefined {
-	const match = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/?#\\]*@)?(\[[^\]]*\]|[^:/?#\\]*)/i.exec(url.trim());
-	return match?.[1];
+	const family = isIP(ip);
+	if (family === 4) return !BLOCKED.check(ip, 'ipv4');
+	return family === 6 && GLOBAL_V6.check(ip, 'ipv6') && !BLOCKED.check(ip, 'ipv6');
 }
 
 export type FetchFailure =
@@ -178,15 +76,16 @@ class FetchError extends Error {
 }
 
 /**
- * Checks scheme, port and the raw host of a URL string. Returns the parsed URL and, for an IP
- * literal, the address to connect to.
+ * Checks scheme, port, user info and host of a URL, which may be relative to a base. Returns the
+ * parsed URL and, for an IP literal, the address to connect to.
  */
 export function checkUrl(
-	input: string
+	input: string,
+	base?: URL
 ): { ok: true; url: URL; literal?: string } | { ok: false; reason: 'invalid_url' | 'blocked' } {
 	let url: URL;
 	try {
-		url = new URL(input);
+		url = new URL(input, base);
 	} catch {
 		return { ok: false, reason: 'invalid_url' };
 	}
@@ -196,13 +95,11 @@ export function checkUrl(
 	const port = url.port === '' ? (url.protocol === 'https:' ? 443 : 80) : Number(url.port);
 	if (!ALLOWED_PORTS.has(port)) return { ok: false, reason: 'blocked' };
 	if (url.username || url.password) return { ok: false, reason: 'blocked' };
-	const raw = rawHostOf(input);
-	if (raw === undefined) return { ok: false, reason: 'invalid_url' };
-	const literal = parseHostLiteral(raw);
-	if (literal.kind === 'invalid') return { ok: false, reason: 'blocked' };
-	if (literal.kind === 'name') return { ok: true, url };
-	if (!isAllowedAddress(literal.address)) return { ok: false, reason: 'blocked' };
-	return { ok: true, url, literal: literal.address };
+	const host = url.hostname.replace(/^\[|\]$/g, '');
+	if (!isIP(host)) return { ok: true, url };
+	return isAllowedAddress(host)
+		? { ok: true, url, literal: host }
+		: { ok: false, reason: 'blocked' };
 }
 
 // ---- pinned connection ----
@@ -253,11 +150,11 @@ async function vetHost(hostname: string, lookup: Lookup): Promise<LookupResult> 
 	return results[0];
 }
 
-/** Reads the body as text, stopping as soon as it exceeds the cap. */
-async function readCapped(response: Response, limit: number): Promise<string> {
+/** Reads the body, stopping as soon as it exceeds the cap. */
+async function readCapped(response: Response, limit: number): Promise<Buffer> {
 	const declared = Number(response.headers.get('content-length'));
 	if (declared > limit) throw new FetchError('too_large');
-	if (!response.body) return '';
+	if (!response.body) return Buffer.alloc(0);
 	const reader = response.body.getReader();
 	const chunks: Uint8Array[] = [];
 	let size = 0;
@@ -271,7 +168,19 @@ async function readCapped(response: Response, limit: number): Promise<string> {
 		}
 		chunks.push(value);
 	}
-	return new TextDecoder().decode(Buffer.concat(chunks));
+	return Buffer.concat(chunks);
+}
+
+/** Decodes a page with the charset of its header, else of its <meta>, else as UTF-8. */
+function decodePage(body: Buffer, contentType: string): string {
+	const declared =
+		/charset\s*=\s*["']?([^\s"';]+)/i.exec(contentType) ??
+		/<meta\s[^>]*?charset\s*=\s*["']?([^\s"';/>]+)/i.exec(body.toString('latin1', 0, MAX_PIECE));
+	try {
+		return new TextDecoder(declared?.[1]).decode(body);
+	} catch {
+		return new TextDecoder().decode(body); // unknown charset name
+	}
 }
 
 function rejectAfter(signal: AbortSignal): Promise<never> {
@@ -297,8 +206,9 @@ export async function fetchHtml(
 
 	const run = async () => {
 		let current = input;
+		let base: URL | undefined;
 		for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-			const checked = checkUrl(current);
+			const checked = checkUrl(current, base);
 			if (!checked.ok) throw new FetchError(checked.reason);
 			const target = checked.literal
 				? { address: checked.literal, family: isIP(checked.literal) }
@@ -315,33 +225,20 @@ export async function fetchHtml(
 						'accept-language': 'de-DE,de;q=0.9,en;q=0.8'
 					}
 				});
-				if (response.status >= 300 && response.status < 400) {
+				const redirected = response.status >= 300 && response.status < 400;
+				const contentType = response.headers.get('content-type') ?? '';
+				const isHtml = HTML_TYPES.has(contentType.split(';')[0].trim().toLowerCase());
+				if (redirected || !response.ok || !isHtml) await response.body?.cancel().catch(() => {});
+				if (redirected) {
 					const location = response.headers.get('location');
-					await response.body?.cancel().catch(() => {});
 					if (!location) throw new FetchError('http_error');
-					let next: URL;
-					try {
-						next = new URL(location, checked.url);
-					} catch {
-						throw new FetchError('invalid_url');
-					}
-					// A relative Location keeps the checked host; an absolute one is checked as written.
-					current = /^[a-z][a-z0-9+.-]*:\/\//i.test(location.trim()) ? location.trim() : next.href;
+					current = location;
+					base = checked.url;
 					continue;
 				}
-				if (!response.ok) {
-					await response.body?.cancel().catch(() => {});
-					throw new FetchError('http_error');
-				}
-				const type = (response.headers.get('content-type') ?? '')
-					.split(';')[0]
-					.trim()
-					.toLowerCase();
-				if (!HTML_TYPES.has(type)) {
-					await response.body?.cancel().catch(() => {});
-					throw new FetchError('not_html');
-				}
-				const html = await readCapped(response, MAX_BODY_BYTES);
+				if (!response.ok) throw new FetchError('http_error');
+				if (!isHtml) throw new FetchError('not_html');
+				const html = decodePage(await readCapped(response, MAX_BODY_BYTES), contentType);
 				return { html, url: checked.url.href };
 			} finally {
 				agent.destroy().catch(() => {});
@@ -373,19 +270,20 @@ export type PageMetadata = {
 	tags: string[];
 };
 
+/** Minutes per year, month, week, day, hour, minute and second. */
+const DURATION_UNITS = [525600, 43200, 10080, 1440, 60, 1, 1 / 60];
+const DURATION =
+	/^P(?!$)(?:([\d.,]+)Y)?(?:([\d.,]+)M)?(?:([\d.,]+)W)?(?:([\d.,]+)D)?(?:T(?!$)(?:([\d.,]+)H)?(?:([\d.,]+)M)?(?:([\d.,]+)S)?)?$/i;
+
 /** ISO 8601 duration (P1DT2H30M, PT1.5H, PT90M) in whole minutes; undefined if unparseable or 0. */
 export function durationToMinutes(value: unknown): number | undefined {
-	if (typeof value !== 'string') return undefined;
-	const match =
-		/^P(?:(\d+(?:[.,]\d+)?)D)?(?:T(?:(\d+(?:[.,]\d+)?)H)?(?:(\d+(?:[.,]\d+)?)M)?(?:(\d+(?:[.,]\d+)?)S)?)?$/i.exec(
-			value.trim()
-		);
-	if (!match || value.trim().toUpperCase() === 'P' || /T$/i.test(value.trim())) return undefined;
-	const num = (s: string | undefined) => (s ? Number(s.replace(',', '.')) : 0);
-	const minutes = Math.round(
-		num(match[1]) * 1440 + num(match[2]) * 60 + num(match[3]) + num(match[4]) / 60
+	const match = typeof value === 'string' && DURATION.exec(value.trim());
+	if (!match) return undefined;
+	const minutes = DURATION_UNITS.reduce(
+		(sum, unit, i) => sum + Number((match[i + 1] ?? '0').replace(',', '.')) * unit,
+		0
 	);
-	return minutes > 0 ? minutes : undefined;
+	return Math.round(minutes) || undefined;
 }
 
 type JsonNode = Record<string, unknown>;
@@ -393,28 +291,20 @@ type JsonNode = Record<string, unknown>;
 const isNode = (v: unknown): v is JsonNode =>
 	typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** All objects of a JSON-LD document: arrays and @graph are flattened. */
-function flattenJsonLd(value: unknown, out: JsonNode[] = []): JsonNode[] {
-	if (Array.isArray(value)) {
-		for (const item of value) flattenJsonLd(item, out);
-	} else if (isNode(value)) {
-		out.push(value);
-		if (value['@graph'] !== undefined) flattenJsonLd(value['@graph'], out);
-	}
-	return out;
-}
-
 function isRecipe(node: JsonNode): boolean {
 	const type = node['@type'];
 	const types = Array.isArray(type) ? type : [type];
 	return types.some((t) => typeof t === 'string' && (t === 'Recipe' || /[/:#]Recipe$/.test(t)));
 }
 
-/** Decodes HTML entities and collapses whitespace. */
+/**
+ * Drops tags, decodes HTML entities and collapses whitespace. The HTML parser only gets plain text
+ * here, since a name can hold nested tags too.
+ */
 function cleanText(value: unknown): string | undefined {
 	if (typeof value !== 'string') return undefined;
-	const text = parseHtml(value).text.replace(/\s+/g, ' ').trim();
-	return text || undefined;
+	const plain = value.replace(/<[a-z/!][^<>]*>/gi, '').replaceAll('<', '&lt;');
+	return parseHtml(plain).text.replace(/\s+/g, ' ').trim() || undefined;
 }
 
 function httpsImage(value: unknown, base: string): string | undefined {
@@ -438,7 +328,7 @@ function jsonLdImage(value: unknown, base: string): string | undefined {
 }
 
 function textList(value: unknown, splitCommas: boolean): string[] {
-	const items = Array.isArray(value) ? value : [value];
+	const items = (Array.isArray(value) ? value : [value]).slice(0, 10 * MAX_SUGGESTIONS);
 	const out: string[] = [];
 	for (const item of items) {
 		const text = cleanText(isNode(item) ? item.name : item);
@@ -467,34 +357,92 @@ function suggestTags(recipe: JsonNode): string[] {
 	return out;
 }
 
-function findRecipe(root: HTMLElement): JsonNode | undefined {
-	for (const script of root.querySelectorAll('script[type="application/ld+json"]')) {
-		let data: unknown;
-		try {
-			data = JSON.parse(script.rawText);
-		} catch {
-			continue;
-		}
-		const recipe = flattenJsonLd(data).find(isRecipe);
-		if (recipe) return recipe;
+/**
+ * JSON of a script block. Tolerates raw line breaks in strings and whatever surrounds the outermost
+ * brackets: an HTML comment, CDATA markers, a trailing semicolon.
+ */
+function parseJsonLd(raw: string): unknown {
+	const text = raw
+		.replace(/\p{Cc}+/gu, ' ')
+		.replace('<![CDATA[', '')
+		.replace(']]>', '');
+	const end = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']')) + 1;
+	try {
+		return JSON.parse(text.slice(Math.max(text.search(/[[{]/), 0), end));
+	} catch {
+		return undefined;
+	}
+}
+
+/** The Recipe closest to the top of the given JSON-LD documents, at any depth (breadth-first). */
+function findRecipe(documents: unknown[]): JsonNode | undefined {
+	const queue = [...documents];
+	for (const value of queue) {
+		if (isNode(value) && isRecipe(value)) return value;
+		if (typeof value !== 'object' || value === null) continue;
+		for (const child of Object.values(value)) queue.push(child);
 	}
 	return undefined;
 }
 
-function meta(root: HTMLElement, ...keys: string[]): string | undefined {
-	for (const key of keys) {
-		const el =
-			root.querySelector(`meta[property="${key}"]`) ?? root.querySelector(`meta[name="${key}"]`);
-		const content = el?.getAttribute('content');
-		if (content?.trim()) return content.trim();
+/** End of the tag whose attributes start at `from` (a quoted value may hold ">"), or -1. */
+function tagEnd(html: string, from: number): number {
+	const token = /=\s*(["'])|>/g;
+	token.lastIndex = from;
+	for (let match = token.exec(html); match; match = token.exec(html)) {
+		if (!match[1]) return token.lastIndex;
+		const close = html.indexOf(match[1], token.lastIndex);
+		if (close < 0) return -1;
+		token.lastIndex = close + 1;
 	}
-	return undefined;
+	return -1;
+}
+
+/**
+ * Collects JSON-LD blocks, OpenGraph and Twitter <meta> values and the first <title> in one forward
+ * pass. As in a browser, an element or comment that never ends swallows the rest of the page.
+ */
+function scanPage(html: string) {
+	const jsonLd: unknown[] = [];
+	const meta = new Map<string, string>();
+	let title: string | undefined;
+	const open = /<!--|<(script|title|meta)(?=[\s/>])/gi;
+	for (let match = open.exec(html); match; match = open.exec(html)) {
+		const name = match[1]?.toLowerCase();
+		// "<!-->" is a complete comment, so its end is searched from the first dash.
+		const start = name ? tagEnd(html, open.lastIndex) : match.index + 2;
+		if (start < 0) break;
+		const tag = html.slice(match.index, start);
+		let content = '';
+		open.lastIndex = start;
+		if (name !== 'meta' && !tag.endsWith('/>')) {
+			const closing = name ? new RegExp(`</${name}[\\s/>]`, 'gi') : /-->/g;
+			closing.lastIndex = start;
+			const close = closing.exec(html);
+			if (!close) break;
+			content = html.slice(start, close.index);
+			open.lastIndex = closing.lastIndex;
+		}
+		if (name === 'title') title ||= content;
+		if (!name || tag.length > MAX_PIECE || !/ld\+json|og:|twitter:/i.test(tag)) continue;
+		const element = parseHtml(tag).querySelector(name);
+		if (name === 'meta') {
+			const key = element?.getAttribute('property') ?? element?.getAttribute('name');
+			const value = element?.getAttribute('content')?.trim();
+			if (key && value && !meta.has(key)) meta.set(key, value);
+		} else if (name === 'script') {
+			const type = element?.getAttribute('type')?.split(';')[0].trim().toLowerCase();
+			if (type === 'application/ld+json') jsonLd.push(parseJsonLd(content));
+		}
+	}
+	return { jsonLd, meta, title };
 }
 
 /** Reads metadata from HTML: JSON-LD Recipe first, then OpenGraph, then <title>. */
 export function parseMetadata(html: string, baseUrl: string): PageMetadata {
-	const root = parseHtml(html);
-	const recipe = findRecipe(root);
+	const { jsonLd, meta, title } = scanPage(html);
+	const firstMeta = (...keys: string[]) => keys.map((key) => meta.get(key)).find(Boolean);
+	const recipe = findRecipe(jsonLd);
 	const result: PageMetadata = { tags: [] };
 
 	if (recipe) {
@@ -506,12 +454,12 @@ export function parseMetadata(html: string, baseUrl: string): PageMetadata {
 		result.tags = suggestTags(recipe);
 	}
 
-	result.name ??= cleanText(meta(root, 'og:title', 'twitter:title'));
+	result.name ??= cleanText(firstMeta('og:title', 'twitter:title'));
 	result.image ??= httpsImage(
-		meta(root, 'og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image'),
+		firstMeta('og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image'),
 		baseUrl
 	);
-	result.name ??= cleanText(root.querySelector('title')?.text);
+	result.name ??= cleanText(title);
 
 	for (const key of Object.keys(result) as (keyof PageMetadata)[]) {
 		if (result[key] === undefined) delete result[key];
