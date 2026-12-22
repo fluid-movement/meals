@@ -63,19 +63,7 @@
 	<title>{meal.name} · {de.app.name}</title>
 </svelte:head>
 
-<div class="mb-4">
-	<Button
-		href={resolve('/meals')}
-		variant="ghost"
-		size="touch"
-		class="press -ml-3 px-3 text-muted-foreground"
-	>
-		<icons.back data-icon="inline-start" aria-hidden="true" />
-		{de.common.back}
-	</Button>
-</div>
-
-<PageHeader title={meal.name}>
+<PageHeader title={meal.name} backHref={resolve('/meals')}>
 	{#snippet actions()}
 		<LikeButton mealId={meal.id} liked={meal.liked} />
 	{/snippet}

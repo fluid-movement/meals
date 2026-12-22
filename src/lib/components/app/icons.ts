@@ -47,6 +47,8 @@ import PencilIcon from '@lucide/svelte/icons/pencil';
 import PlusIcon from '@lucide/svelte/icons/plus';
 import SaladIcon from '@lucide/svelte/icons/salad';
 import SearchIcon from '@lucide/svelte/icons/search';
+import SearchXIcon from '@lucide/svelte/icons/search-x';
+import ServerCrashIcon from '@lucide/svelte/icons/server-crash';
 import ShuffleIcon from '@lucide/svelte/icons/shuffle';
 import SoupIcon from '@lucide/svelte/icons/soup';
 import SparklesIcon from '@lucide/svelte/icons/sparkles';
@@ -54,6 +56,7 @@ import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
 import SunIcon from '@lucide/svelte/icons/sun';
 import TagIcon from '@lucide/svelte/icons/tag';
 import TrashIcon from '@lucide/svelte/icons/trash';
+import TriangleIcon from '@lucide/svelte/icons/triangle-exclamation-point';
 import TrophyIcon from '@lucide/svelte/icons/trophy';
 import UploadIcon from '@lucide/svelte/icons/upload';
 import UsersIcon from '@lucide/svelte/icons/users';
@@ -78,6 +81,10 @@ export const icons = {
 	data: DatabaseIcon,
 	backup: DatabaseBackupIcon,
 	logout: LogOutIcon,
+	// Error page
+	notFound: SearchXIcon,
+	serverError: ServerCrashIcon,
+	problem: TriangleIcon,
 	// Theme choice
 	themeLight: SunIcon,
 	themeDark: MoonIcon,

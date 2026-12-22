@@ -111,3 +111,6 @@
 * [Why the previous comparison missed the split](/findings/01MAEGP8JDFGCJSPNW3KHVMR4G.md) - The earlier round had already added the wrap class to the chips, so the "before" screenshots showed the split too.
 * [Measurements after the fix](/findings/01MAEGP8JFQAYZ790731P0TRY7.md) - - **Ordinary names:** 83 states each at 360px and 375px touch (light and dark), 768px touch (dark) and 1280px (light), covering routes, dialogs, sheets, menus, chips, nav, buttons and Select triggers.
 * [Checks run](/findings/01MAEGP8JHZBZ0N451X1TAGBK6.md) - - `pnpm check`: 0 errors.
+* [The shared e2e login helper expected `/`](/findings/01MAEHC6DGPG4TAK445P49S1EJ.md) - `e2e/sw.ts` asserted `toHaveURL('/')` after login, which made 6 specs fail until it was changed to `/plan`.
+* [Bottom-bar labels share a baseline](/findings/01MAEHC6DJ10Y4P5716WFJSPGZ.md) - The "Mehr" trigger now has the same 32px icon box as the links; all five label bottoms measured equal at 360px and 375px.
+* [The bottom nav grid has a sixth child](/findings/01MAEHC6DM7A9KZRPJ62JGVKM1.md) - MoreMenu renders its hidden logout form inside the nav grid, so a checker script that walks the nav's children finds a form after the "Mehr" button.

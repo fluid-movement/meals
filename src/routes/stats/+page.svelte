@@ -37,6 +37,10 @@
 	</ul>
 {/snippet}
 
+<svelte:head>
+	<title>{de.stats.title} · {de.app.name}</title>
+</svelte:head>
+
 <PageHeader title={de.stats.title} subtitle={de.stats.subtitle} />
 
 <div class="flex flex-col gap-4">

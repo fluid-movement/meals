@@ -23,7 +23,11 @@
 	<title>{de.meals.editTitle} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={de.meals.editTitle} subtitle={data.name} />
+<PageHeader
+	title={de.meals.editTitle}
+	subtitle={data.name}
+	backHref={resolve('/meals/[id]', { id: data.id })}
+/>
 
 <form
 	method="POST"

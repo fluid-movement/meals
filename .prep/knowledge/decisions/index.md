@@ -300,3 +300,9 @@
 * [Effort chips wrap between flames and label](/decisions/01MAEGP8J873978YJBCRX6MKEK.md) - - The chips got `flex-wrap content-center gap-y-0 py-1`.
 * [Category merge row stacks on phones](/decisions/01MAEGP8J9TF98R9VGM582FXXH.md) - In the category dialog the "Zusammenführen" button left the Select so little room that "Küche" was cut off at 360px and "Hauptzutat" at 375px.
 * [`<main>` has `min-w-0`](/decisions/01MAEGP8JBYAYJG7NTY4C0G8TJ.md) - Next to the sidebar (from 768px), `<main>` could not become narrower than a long unbroken link, so the meal page was 893px wide in a 768px viewport.
+* [Back links are a `backHref` prop of PageHeader](/decisions/01MAEHC6D45DC535KX7399RJH0.md) - The detail, new and edit pages share one back link above the title, moved out of the detail page's own markup.
+* [Error page wording depends on the status only](/decisions/01MAEHC6D6TCD02PETYA4K3ZRB.md) - `page.error.message` is never shown, so a framework message in English cannot appear.
+* [No new wrap classes in headers](/decisions/01MAEHC6D8D96WA5HH6N2DAS0Z.md) - The inherited `wrap-anywhere` on `body` and the existing `min-w-0` on the PageHeader text block already cover the long-name requirement.
+* [`/` redirects with 307 and login still targets `/`](/decisions/01MAEHC6DARQ7XW2XTP97NZRPX.md) - Login without `redirectTo` goes to `/`, which redirects to `/plan`, so `safeReturnTo` is unchanged.
+* [The day card drops its whole header on the day page](/decisions/01MAEHC6DC6FXESPAHBJG7HHD6.md) - This includes the "Heute" badge: the page subtitle already says "heute" and today's card keeps its highlighted border.
+* ["Mehr" trigger has the active style, only the menu entry has aria-current](/decisions/01MAEHC6DEZC9H3ZQNPHRZRTXQ.md) - This follows the requirement's wording.

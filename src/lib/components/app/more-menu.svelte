@@ -7,7 +7,18 @@
 	import { setMode, userPrefersMode } from 'mode-watcher';
 	import { moreIcon, moreNav, logoutIcon, themeChoices } from './nav-items.ts';
 
-	let { class: className, side = 'top' }: { class?: string; side?: 'top' | 'right' } = $props();
+	let {
+		class: className,
+		iconClass,
+		side = 'top',
+		isActive
+	}: {
+		class?: string;
+		/** Box around the trigger icon (the bottom bar's active pill). */
+		iconClass?: string;
+		side?: 'top' | 'right';
+		isActive: (href: string) => boolean;
+	} = $props();
 
 	const MoreIcon = moreIcon;
 	const LogoutIcon = logoutIcon;
@@ -24,14 +35,14 @@
 
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger class={className} aria-label={de.nav.moreMenu}>
-		<MoreIcon aria-hidden="true" class="size-6" />
+		<span class={iconClass}><MoreIcon aria-hidden="true" class="size-6" /></span>
 		<span>{de.nav.more}</span>
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content {side} align="end" class={cn('min-w-48')}>
 		{#each moreNav as item (item.href)}
 			<DropdownMenu.Item class="min-h-11 text-base">
 				{#snippet child({ props })}
-					<a href={item.href} {...props}>
+					<a href={item.href} {...props} aria-current={isActive(item.href) ? 'page' : undefined}>
 						<item.icon aria-hidden="true" />
 						{item.label}
 					</a>

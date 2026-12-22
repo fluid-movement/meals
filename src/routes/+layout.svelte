@@ -9,7 +9,7 @@
 	import { ModeWatcher } from 'mode-watcher';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
 	import MoreMenu from '#lib/components/app/more-menu.svelte';
-	import { mainNav } from '#lib/components/app/nav-items.ts';
+	import { mainNav, moreNav } from '#lib/components/app/nav-items.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { refreshDeviceToday } from '#lib/client-today.svelte.ts';
 	import { TZ_COOKIE } from '#lib/date.ts';
@@ -62,6 +62,8 @@
 	const isActive = (href: string) =>
 		page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 
+	const moreActive = $derived(moreNav.some((item) => isActive(item.href)));
+
 	const BrandIcon = icons.brand;
 
 	const linkBase =
@@ -94,7 +96,7 @@
 			class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-2 border-r bg-sidebar p-4 text-sidebar-foreground md:flex"
 		>
 			<a
-				href="/"
+				href="/plan"
 				class="wobble mb-4 flex min-h-11 items-center gap-2 px-3 font-display text-2xl font-semibold"
 			>
 				<BrandIcon aria-hidden="true" class="size-7 shrink-0 text-primary" />{de.app.name}
@@ -118,9 +120,13 @@
 				{/each}
 				<MoreMenu
 					side="right"
+					{isActive}
 					class={cn(
 						linkBase,
-						'min-h-12 w-full justify-start gap-2 rounded-2xl px-3 text-base hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+						'min-h-12 w-full justify-start gap-2 rounded-2xl px-3 text-base',
+						moreActive
+							? 'bg-sidebar-primary text-sidebar-primary-foreground'
+							: 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 					)}
 				/>
 			</nav>
@@ -163,7 +169,19 @@
 						<span>{item.label}</span>
 					</a>
 				{/each}
-				<MoreMenu class={cn(linkBase, 'min-h-16 flex-col py-2 text-muted-foreground')} />
+				<!-- Same icon box as the links, so all labels share one baseline. -->
+				<MoreMenu
+					{isActive}
+					class={cn(
+						linkBase,
+						'min-h-16 flex-col py-2',
+						moreActive ? 'text-primary' : 'text-muted-foreground'
+					)}
+					iconClass={cn(
+						'flex h-8 w-14 items-center justify-center rounded-full transition-colors',
+						moreActive && 'bg-primary/15'
+					)}
+				/>
 			</div>
 		</nav>
 	</div>

@@ -44,11 +44,6 @@ export const de = {
 		title: 'Befehle',
 		description: 'Such nach einem Befehl …'
 	},
-	home: {
-		title: 'Hallo, Hunger!',
-		intro: 'Hier landet bald euer Wochenplan. Bis dahin: Gerichte sammeln und Appetit holen.',
-		cta: 'Zu den Gerichten'
-	},
 	login: {
 		title: 'Schön, dass du da bist!',
 		subtitle: 'Melde dich an und hol dir Appetit.',
@@ -487,6 +482,15 @@ export const de = {
 		generic: 'Huch, da ist etwas schiefgelaufen.',
 		notFound: 'Diese Seite ist wohl schon aufgegessen.',
 		network: 'Keine Verbindung. Probier es gleich nochmal.'
+	},
+	errorPage: {
+		// The 404 heading is errors.notFound.
+		notFoundText: 'Hier gibt es nichts zu holen. Schau lieber in den Wochenplan.',
+		serverTitle: 'In der Küche brennt was an.',
+		serverText: 'Das liegt an uns, nicht an dir. Probier es gleich nochmal.',
+		otherTitle: 'Das hat nicht geklappt.',
+		otherText: 'Diese Anfrage konnten wir nicht servieren. Vom Plan aus geht es weiter.',
+		toPlan: 'Zum Plan'
 	}
 } as const;
 

@@ -9,7 +9,7 @@ export async function login(page: Page): Promise<void> {
 	await page.getByLabel('Benutzername').fill(E2E_USER.username);
 	await page.getByLabel('Passwort').fill(E2E_USER.password);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL('/plan');
 }
 
 const isControlled = (page: Page) =>

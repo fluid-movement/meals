@@ -25,6 +25,7 @@
 		today: string;
 		/** true: all four slots (desktop grid, day view); false: collapsed phone view. */
 		full: boolean;
+		/** false on the day page, whose own header already names the date. */
 		showDayLink?: boolean;
 		onadd: (slot: PlanSlot) => void;
 		onopen: (item: PlanItem) => void;
@@ -51,21 +52,22 @@
 		isToday && 'border-2 border-primary shadow-md'
 	)}
 >
-	<header class="flex items-center justify-between gap-2">
-		<svelte:element
-			this={showDayLink ? 'a' : 'div'}
-			href={showDayLink ? resolve('/plan/[date]', { date }) : undefined}
-			class={cn('flex min-h-11 min-w-0 items-center', showDayLink && 'press hover:underline')}
-		>
-			<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
-				<span class="font-display text-lg font-semibold">{formatWeekdayShort(date)}</span>
-				<span class="text-sm text-muted-foreground">{formatDayMonth(date)}</span>
-			</span>
-		</svelte:element>
-		{#if isToday}
-			<Badge class="shrink-0 font-semibold">{de.plan.today}</Badge>
-		{/if}
-	</header>
+	{#if showDayLink}
+		<header class="flex items-center justify-between gap-2">
+			<a
+				href={resolve('/plan/[date]', { date })}
+				class="press flex min-h-11 min-w-0 items-center hover:underline"
+			>
+				<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+					<span class="font-display text-lg font-semibold">{formatWeekdayShort(date)}</span>
+					<span class="text-sm text-muted-foreground">{formatDayMonth(date)}</span>
+				</span>
+			</a>
+			{#if isToday}
+				<Badge class="shrink-0 font-semibold">{de.plan.today}</Badge>
+			{/if}
+		</header>
+	{/if}
 
 	{#each shownSlots as slot (slot)}
 		<div class="flex flex-col gap-1.5">

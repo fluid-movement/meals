@@ -27,7 +27,7 @@
 	<title>{de.meals.new} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={de.meals.new} />
+<PageHeader title={de.meals.new} backHref={resolve('/meals')} />
 
 <form
 	method="POST"
@@ -113,7 +113,12 @@
 		</Alert.Root>
 	{/if}
 
-	<Button type="submit" disabled={submitting} size="touch" class="press">
-		{de.common.save}
-	</Button>
+	<div class="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
+		<Button type="submit" disabled={submitting} size="touch" class="press">
+			{de.common.save}
+		</Button>
+		<Button href={resolve('/meals')} variant="ghost" size="touch" class="press">
+			{de.common.cancel}
+		</Button>
+	</div>
 </form>

@@ -62,7 +62,7 @@
 							href={resolve('/meals/[id]', { id: r.meal.id })}
 							class="flex min-h-11 min-w-0 items-center font-display text-lg font-semibold hover:underline"
 						>
-							<span class="truncate">{r.meal.name}</span>
+							<span class="min-w-0">{r.meal.name}</span>
 						</a>
 						<span class="text-sm text-muted-foreground">
 							{r.requested_by_name
