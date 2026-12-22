@@ -178,13 +178,15 @@
 				<icons.history aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.meals.history
 					.title}
 			</Card.Title>
-			{#if data.lastEaten}
+			{#if data.history.length > 0}
 				<p class="flex flex-wrap gap-2 text-sm">
 					<Badge variant="accent" size="lg">
-						{t('meals.history.lastBadge', { when: relativeLabel(data.lastEaten, data.today) })}
+						{t('meals.history.lastBadge', {
+							when: relativeLabel(data.history[0].date, data.today)
+						})}
 					</Badge>
 					<Badge variant="secondary" size="lg" class="font-normal">
-						{t('meals.history.times', { n: data.timesEaten })}
+						{t('meals.history.times', { n: data.history.length })}
 					</Badge>
 				</p>
 			{/if}

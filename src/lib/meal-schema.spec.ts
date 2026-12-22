@@ -113,8 +113,8 @@ describe('mealSchema limits', () => {
 		}
 	);
 
-	it('refuses a URL that would not fit into the index once percent-encoded', () => {
-		expect(errorsOf({ urls: [`https://a.de/${'€'.repeat(600)}`] }).urls).toBeDefined();
+	it('counts the typed characters of a URL, not its percent-encoded form', () => {
+		expect(errorsOf({ urls: [`https://a.de/${'€'.repeat(600)}`] })).toEqual({});
 	});
 });
 

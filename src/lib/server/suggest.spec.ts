@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { emptyFilters } from '#lib/search-filters.ts';
 import { household, meal, plannedItem, requestedMeal } from './db/schema';
-import { archiveMeal, createMeal, toggleLike } from './meals';
+import { archiveMeal, createMeal, setLiked } from './meals';
 import { requestMeal } from './requests';
 import { SEARCH_LIMIT } from './search';
 import { loadSuggestions } from './suggest';
@@ -87,7 +87,7 @@ describe('loadSuggestions', () => {
 	it('honours filters and shows what exists for a tiny library', async () => {
 		const easy = await add(home, 'Easy', { effort: 1 });
 		await add(home, 'Hard', { effort: 3 });
-		await toggleLike(t.db, home, easy);
+		await setLiked(t.db, home, easy, true);
 		const out = await loadSuggestions(t.db, home, TODAY, { ...emptyFilters, effort: 1 });
 		expect(ids(out.scored)).toEqual([easy]);
 		expect(out.scored[0].liked).toBe(true);

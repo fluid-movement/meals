@@ -2,7 +2,6 @@
 // It accepts raw form values (strings, "" for empty fields) as well as typed JSON values.
 import { z } from 'zod';
 import { de, t } from '#lib/i18n/de.ts';
-import { normalizeUrl } from '#lib/normalize.ts';
 
 const msg = de.meals.errors;
 
@@ -27,9 +26,6 @@ export const MEAL_LIMITS = {
 	minutes: 10_000,
 	servings: 1000
 } as const;
-
-/** Bytes a normalized URL may have to fit into the URL index (percent-encoding expands it). */
-const MAX_INDEXED_URL = 2500;
 
 const f = de.meals.fields;
 const tooLong = (field: string, max: number) => t('meals.errors.tooLong', { field, max });
@@ -58,7 +54,6 @@ const optionalCount = (field: string, max: number) =>
 const limited = <T extends z.ZodType<string, string>>(url: T, field: string) =>
 	url
 		.refine((v) => v.length <= MEAL_LIMITS.url, tooLong(field, MEAL_LIMITS.url))
-		.refine((v) => normalizeUrl(v).length <= MAX_INDEXED_URL, tooLong(field, MEAL_LIMITS.url))
 		.refine(hasNoNul, t('meals.errors.nul', { field }));
 
 /** Only http and https: rejects javascript:, data:, ftp: and friends. */

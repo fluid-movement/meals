@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { Db } from '../lib/server/db/index';
 import { household } from '../lib/server/db/schema';
+import type { ReadDb } from '../lib/server/db/write';
 
 export const DEFAULT_HOUSEHOLD_NAME = 'Household';
 
@@ -39,7 +40,7 @@ async function createHousehold(db: Db, name: string): Promise<string> {
 	return row.id;
 }
 
-export async function findHouseholdById(db: Db, id: string) {
+export async function findHouseholdById(db: ReadDb, id: string) {
 	const [row] = await db.select().from(household).where(eq(household.id, id));
 	return row;
 }

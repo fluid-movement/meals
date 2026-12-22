@@ -12,6 +12,7 @@ import {
 	timestamp,
 	uniqueIndex
 } from 'drizzle-orm/pg-core';
+import { SLOTS, type PlanSlot } from '#lib/plan-view.ts';
 import { user } from './auth.schema';
 import { household } from './household.schema';
 
@@ -76,26 +77,21 @@ export const meal = pgTable(
 			.on(t.household_id, t.external_id)
 			.where(sql`${t.external_id} is not null`),
 		index('meal_household_name_normalized_idx').on(t.household_id, t.name_normalized),
-		index('meal_name_normalized_trgm_idx').using('gin', t.name_normalized.op('gin_trgm_ops')),
 		index('meal_household_archived_idx').on(t.household_id, t.archived_at),
 		check('meal_effort_range', sql`${t.effort} is null or ${t.effort} between 1 and 3`)
 	]
 );
 
-export const mealUrl = pgTable(
-	'meal_url',
-	{
-		id: id(),
-		household_id: householdId(),
-		meal_id: text('meal_id')
-			.notNull()
-			.references(() => meal.id, { onDelete: 'cascade' }),
-		url: text('url').notNull(),
-		url_normalized: text('url_normalized').notNull(),
-		sort_order: integer('sort_order').notNull().default(0)
-	},
-	(t) => [index('meal_url_household_url_normalized_idx').on(t.household_id, t.url_normalized)]
-);
+export const mealUrl = pgTable('meal_url', {
+	id: id(),
+	household_id: householdId(),
+	meal_id: text('meal_id')
+		.notNull()
+		.references(() => meal.id, { onDelete: 'cascade' }),
+	url: text('url').notNull(),
+	url_normalized: text('url_normalized').notNull(),
+	sort_order: integer('sort_order').notNull().default(0)
+});
 
 export const tagCategory = pgTable(
 	'tag_category',
@@ -170,8 +166,7 @@ export const requestedMeal = pgTable(
 	(t) => [uniqueIndex('requested_meal_household_meal_unique').on(t.household_id, t.meal_id)]
 );
 
-export const slots = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
-export type Slot = (typeof slots)[number];
+export type Slot = PlanSlot;
 
 export const plannedItem = pgTable(
 	'planned_item',
@@ -180,7 +175,7 @@ export const plannedItem = pgTable(
 		household_id: householdId(),
 		/** Local date, read and written as YYYY-MM-DD. */
 		date: date('date', { mode: 'string' }).notNull(),
-		slot: text('slot', { enum: slots }).notNull(),
+		slot: text('slot', { enum: SLOTS }).notNull(),
 		// Meals are archived, never hard-deleted, so the plan (and derived history) never breaks.
 		meal_id: text('meal_id')
 			.notNull()
@@ -193,7 +188,10 @@ export const plannedItem = pgTable(
 	},
 	(t) => [
 		index('planned_item_household_date_idx').on(t.household_id, t.date),
-		check('planned_item_slot_valid', sql`${t.slot} in ('breakfast', 'lunch', 'dinner', 'snack')`)
+		check(
+			'planned_item_slot_valid',
+			sql`${t.slot} in (${sql.raw(SLOTS.map((s) => `'${s}'`).join(', '))})`
+		)
 	]
 );
 

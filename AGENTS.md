@@ -24,6 +24,11 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 - Every migration works with the previous release still running: remove a column or table that release reads or writes one release after its last use; an index may go at once.
 - A migration that is older than the newest applied one stops the start: generate it again after merging, with a newer date.
 
+## Data
+
+- Every write to household data goes through `householdWrite` (`src/lib/server/db/write.ts`): one transaction under the household's lock, with no other application lock and no row lock. Data functions take `ReadDb`.
+- One submit is one transaction, and a result with `ok: false` leaves nothing behind.
+
 ## Testing
 
 Keep the suite small and meaningful; test behavior that can break quietly, not markup.

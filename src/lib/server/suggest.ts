@@ -3,9 +3,9 @@
 // excluded everywhere. Filters reuse the search filter builder.
 import { and, eq, gte, lte } from 'drizzle-orm';
 import { addDays } from '#lib/date.ts';
-import { emptyFilters, isFiltered, type SearchFilters } from '#lib/search-filters.ts';
+import { emptyFilters, type SearchFilters } from '#lib/search-filters.ts';
 import { scoreMeals } from '#lib/suggest.ts';
-import type { Db } from './db/index';
+import type { ReadDb } from './db/write';
 import { plannedItem } from './db/schema';
 import { lastEaten } from './history';
 import { listRequests } from './requests';
@@ -21,7 +21,7 @@ export type Suggestions = {
 };
 
 export async function loadSuggestions(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	today: string,
 	filters: SearchFilters = emptyFilters
@@ -45,17 +45,16 @@ export async function loadSuggestions(
 		).map((r) => r.meal_id)
 	);
 
-	const filtered = isFiltered(filters);
 	const requested: SuggestedMeal[] = [];
 	for (const r of await listRequests(db, householdId, today)) {
 		if (planned.has(r.meal.id)) continue;
 		const found = byId.get(r.meal.id);
-		if (filtered && !found) continue;
+		if (!found) continue;
 		requested.push({
 			id: r.meal.id,
 			name: r.meal.name,
 			image: r.meal.image,
-			liked: found?.liked ?? false
+			liked: found.liked
 		});
 	}
 	const requestedIds = new Set(requested.map((r) => r.id));

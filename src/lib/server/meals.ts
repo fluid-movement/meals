@@ -1,11 +1,11 @@
 // Meal data access. Every function takes (db, householdId, ...): householdId always comes from
 // locals, and every query and write is scoped to it.
-import { and, asc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import type { MealInput } from '#lib/meal-schema.ts';
 import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
 import type { Db } from './db/index';
 import { meal, mealUrl, requestedMeal } from './db/schema';
-import { lockPlan } from './locks';
+import { householdWrite, type ReadDb } from './db/write';
 import { contains, fuzzyName, substringFirst } from './name-match';
 
 export type Meal = typeof meal.$inferSelect;
@@ -53,9 +53,9 @@ function mealColumns(input: MealInput) {
 	};
 }
 
-async function insertUrls(db: Db, householdId: string, mealId: string, urls: string[]) {
+async function insertUrls(tx: Db, householdId: string, mealId: string, urls: string[]) {
 	if (urls.length === 0) return;
-	await db.insert(mealUrl).values(
+	await tx.insert(mealUrl).values(
 		urls.map((url, i) => ({
 			household_id: householdId,
 			meal_id: mealId,
@@ -70,8 +70,8 @@ const scoped = (householdId: string, id: string) =>
 	and(eq(meal.id, id), eq(meal.household_id, householdId));
 
 /** Creates a meal with its URLs and returns the new id. Duplicates are allowed. */
-export function createMeal(db: Db, householdId: string, input: MealInput): Promise<string> {
-	return db.transaction(async (tx) => {
+export function createMeal(db: ReadDb, householdId: string, input: MealInput): Promise<string> {
+	return householdWrite(db, householdId, async (tx) => {
 		const [row] = await tx
 			.insert(meal)
 			.values({ household_id: householdId, ...mealColumns(input) })
@@ -83,12 +83,12 @@ export function createMeal(db: Db, householdId: string, input: MealInput): Promi
 
 /** Replaces all fields and URLs. Returns false if the meal is not in the household. */
 export function updateMeal(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	id: string,
 	input: MealInput
 ): Promise<boolean> {
-	return db.transaction(async (tx) => {
+	return householdWrite(db, householdId, async (tx) => {
 		const updated = await tx
 			.update(meal)
 			.set(mealColumns(input))
@@ -107,15 +107,17 @@ export function updateMeal(
  * Archives a meal and deletes its open requests in the same transaction. Returns false if the
  * meal is not in the household. Archiving an archived meal keeps its original archived_at.
  */
-export function archiveMeal(db: Db, householdId: string, id: string, now: Date): Promise<boolean> {
-	return db.transaction(async (tx) => {
-		// assignRequest locks the request and then needs the meal; we lock them the other way round.
-		await lockPlan(tx, householdId);
+export function archiveMeal(
+	db: ReadDb,
+	householdId: string,
+	id: string,
+	now: Date
+): Promise<boolean> {
+	return householdWrite(db, householdId, async (tx) => {
 		const [found] = await tx
 			.select({ archived_at: meal.archived_at })
 			.from(meal)
-			.where(scoped(householdId, id))
-			.for('update');
+			.where(scoped(householdId, id));
 		if (!found) return false;
 		if (!found.archived_at) {
 			await tx.update(meal).set({ archived_at: now }).where(scoped(householdId, id));
@@ -128,50 +130,40 @@ export function archiveMeal(db: Db, householdId: string, id: string, now: Date):
 }
 
 /** Un-archives a meal. Returns false if the meal is not in the household. */
-export async function restoreMeal(db: Db, householdId: string, id: string): Promise<boolean> {
-	const restored = await db
-		.update(meal)
-		.set({ archived_at: null })
-		.where(scoped(householdId, id))
-		.returning({ id: meal.id });
-	return restored.length > 0;
+export function restoreMeal(db: ReadDb, householdId: string, id: string): Promise<boolean> {
+	return householdWrite(db, householdId, async (tx) => {
+		const restored = await tx
+			.update(meal)
+			.set({ archived_at: null })
+			.where(scoped(householdId, id))
+			.returning({ id: meal.id });
+		return restored.length > 0;
+	});
 }
 
 /**
  * Sets the shared heart to the given state (idempotent). Returns the stored value, or undefined
  * if the meal is not in the household.
  */
-export async function setLiked(
-	db: Db,
+export function setLiked(
+	db: ReadDb,
 	householdId: string,
 	id: string,
 	liked: boolean
 ): Promise<boolean | undefined> {
-	const [row] = await db
-		.update(meal)
-		.set({ liked })
-		.where(scoped(householdId, id))
-		.returning({ liked: meal.liked });
-	return row?.liked;
-}
-
-/** Flips the shared heart. Returns the new value, or undefined if the meal is not in the household. */
-export async function toggleLike(
-	db: Db,
-	householdId: string,
-	id: string
-): Promise<boolean | undefined> {
-	const [row] = await db
-		.update(meal)
-		.set({ liked: sql`not ${meal.liked}` })
-		.where(scoped(householdId, id))
-		.returning({ liked: meal.liked });
-	return row?.liked;
+	return householdWrite(db, householdId, async (tx) => {
+		const [row] = await tx
+			.update(meal)
+			.set({ liked })
+			.where(scoped(householdId, id))
+			.returning({ liked: meal.liked });
+		return row?.liked;
+	});
 }
 
 /** A meal of the household with its URLs in order, archived or not. */
 export async function getMeal(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	id: string
 ): Promise<MealWithUrls | undefined> {
@@ -193,7 +185,7 @@ export type ListMealsOptions = {
 };
 
 export function listMeals(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	{ archived = false, query }: ListMealsOptions = {}
 ): Promise<MealListItem[]> {
@@ -218,7 +210,7 @@ export function listMeals(
 
 /** Meals of the household (archived or not) whose normalized name equals the given name's. */
 export function findByNormalizedName(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	name: string
 ): Promise<DuplicateMeal[]> {
