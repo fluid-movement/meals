@@ -13,6 +13,7 @@
 	import Combobox from '#lib/components/app/combobox.svelte';
 	import { NO_CATEGORY } from '#lib/category-choice.ts';
 	import { icons } from '#lib/components/app/icons.ts';
+	import { actionErrorMessage } from '#lib/action-errors.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
 
@@ -80,21 +81,27 @@
 	const mergeSource = $derived(view.mergeSource);
 	const mergeTarget = $derived(view.mergeTarget);
 
-	/** `inDialog` forms show failures inline in the dialog; the others toast. */
+	/** `inDialog` forms show failures and errors inline in the open dialog; the others toast. */
 	const submit = (message: string, inDialog = true) =>
 		fromAction(enhance, () => ({ action }) => {
 			busy = true;
 			dialogError = null;
 			return async ({ result, update }) => {
+				const showError = (text: string) => {
+					// A dialog closed meanwhile has no place for the message.
+					if (inDialog && open) dialogError = { action: action.search.replace(/^.*\//, ''), text };
+					else toast.error(text);
+				};
 				if (result.type === 'success') {
 					toast.success(message);
 					open = false;
 				} else if (result.type === 'failure') {
-					const text = (result.data as { error?: string } | undefined)?.error ?? s.errors.generic;
-					if (inDialog) dialogError = { action: action.search.replace(/^.*\//, ''), text };
-					else toast.error(text);
+					showError((result.data as { error?: string } | undefined)?.error ?? s.errors.generic);
+				} else if (result.type === 'error') {
+					showError(actionErrorMessage(result));
 				}
-				await update({ reset: false });
+				// update() on an error would swap the whole page for the error page.
+				if (result.type !== 'error') await update({ reset: false });
 				busy = false;
 			};
 		});

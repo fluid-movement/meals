@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
+	import { toast } from 'svelte-sonner';
 	import { icons } from '#lib/components/app/icons.ts';
+	import { actionErrorMessage } from '#lib/action-errors.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { cn } from '#lib/utils.js';
 
@@ -26,10 +28,12 @@
 		optimistic = desired;
 		formData.set('liked', desired ? '1' : '0');
 		const mine = ++latest;
-		return async ({ update }) => {
+		return async ({ result, update }) => {
 			// A newer tap owns the display; its own response settles it.
 			if (mine !== latest) return;
-			await update({ reset: false });
+			// update() on an error would swap the whole page for the error page.
+			if (result.type === 'error') toast.error(actionErrorMessage(result));
+			else await update({ reset: false });
 			if (mine === latest) optimistic = null;
 		};
 	});

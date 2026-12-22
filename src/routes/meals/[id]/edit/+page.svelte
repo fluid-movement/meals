@@ -8,6 +8,7 @@
 	import TagPicker from '#lib/components/meals/tag-picker.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { actionErrorMessage } from '#lib/action-errors.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
 
@@ -37,7 +38,9 @@
 		submitting = true;
 		return async ({ result, update }) => {
 			if (result.type === 'redirect') toast.success(de.meals.updated);
-			await update({ reset: false });
+			// update() on an error would swap the whole page for the error page.
+			if (result.type === 'error') toast.error(actionErrorMessage(result));
+			else await update({ reset: false });
 			submitting = false;
 		};
 	})}

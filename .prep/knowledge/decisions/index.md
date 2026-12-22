@@ -340,3 +340,6 @@
 * [A failed or finished revalidation of another page is ignored](/decisions/01MAENTQZ1JWEMYJ59BDTJBKKQ.md) - SERVED_FROM_CACHE and SERVED_FROM_NETWORK are recorded for any page, because they can arrive before the navigation finishes.
 * [A data reply is parsed once per response](/decisions/01MAENTQZ493M866G9NPTEP647.md) - The parsed body is kept in a WeakMap keyed by the response.
 * [The plan sheet on /search keeps a copy of its meal](/decisions/01MAENTQZ6F0TB8ZD7G22F14Z6.md) - The sheet looked its meal up in the results, so a focus refresh that drops the meal would have closed the sheet and lost the chosen day.
+* [A /tags error toasts if the dialog is already closed](/decisions/01MAEPJFV6SCYQZ0HCNGDFZ7TK.md) - `dialogError` is only rendered inside a dialog, so a submit whose dialog was dismissed while in flight would otherwise say nothing.
+* [A stale like response stays silent](/decisions/01MAEPJFV8R5QP9JD3FMSXN347.md) - Only the latest tap toasts and resets `optimistic`.
+* [planForm and the like button are tested through real components](/decisions/01MAEPJFVB84WV9N6XVNZE5VN3.md) - `planForm` is an attachment, so the spec drives it through `RediscoverStrip` (it has a visible busy state).

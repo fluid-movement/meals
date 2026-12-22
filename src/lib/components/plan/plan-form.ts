@@ -2,6 +2,7 @@
 import { enhance } from '$app/forms';
 import { fromAction } from 'svelte/attachments';
 import { toast } from 'svelte-sonner';
+import { actionErrorMessage } from '#lib/action-errors.ts';
 import { de } from '#lib/i18n/de.ts';
 
 export type PlanFormOptions = {
@@ -24,9 +25,10 @@ export function planForm({ success, onsuccess, onbusy }: PlanFormOptions = {}) {
 				const message = result.data?.error;
 				toast.error(typeof message === 'string' ? message : de.errors.generic);
 			} else if (result.type === 'error') {
-				toast.error(de.errors.generic);
+				toast.error(actionErrorMessage(result));
 			}
-			await update({ reset: false });
+			// update() on an error would swap the whole page for the error page.
+			if (result.type !== 'error') await update({ reset: false });
 		};
 	});
 }

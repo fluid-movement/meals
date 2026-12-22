@@ -9,6 +9,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { icons } from '#lib/components/app/icons.ts';
+	import { actionErrorMessage } from '#lib/action-errors.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import type { TagSuggestion } from '#lib/server/metadata-tags.ts';
 	import type { PageProps } from './$types';
@@ -40,7 +41,9 @@
 			if (result.type === 'redirect') {
 				toast.success(restoring ? de.meals.restored : de.meals.created);
 			}
-			await update({ reset: false });
+			// update() on an error would swap the whole page for the error page.
+			if (result.type === 'error') toast.error(actionErrorMessage(result));
+			else await update({ reset: false });
 			submitting = false;
 		};
 	})}
