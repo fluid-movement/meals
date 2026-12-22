@@ -1,0 +1,18 @@
+- [ ] Vitest against real Postgres: over at least 10 rounds, parallel deletes and parallel reorders of different items in one slot all succeed, and 8 parallel adds give sort_order 0..7 without gaps or duplicates
+- [ ] Vitest: parallel assignRequest and archiveMeal of the same meal, over at least 10 rounds, never reject with a deadlock; code review confirms every planned_item write path, including restore and backup import, takes the household plan lock before any row lock
+- [ ] Vitest: for a real failed query whose params contain a marker string, neither the handleError output nor the Better Auth logger output contains the marker (message, stack, nested cause, Postgres detail), while SQL text and SQLSTATE code are logged
+- [ ] Checker: log in to the built app, stop its throwaway Postgres, open /plan; the server log contains neither the session token nor a line starting with 'params:'
+- [ ] Vitest: saving a meal with picked tags [deleted id, merged id, new name] keeps the new tag, links the surviving tag of the merge, does not re-create the deleted tag, and never links another household's tag
+- [ ] Vitest: a failure while saving tags rolls back the meal create and the meal update; both meal routes use this one transactional save
+- [ ] Vitest: saving a meal's tags in parallel with deleting or merging one of them, over at least 10 rounds, never throws
+- [ ] Vitest: mealSchema rejects over-long texts and URLs, more than 100 URLs, minutes over 10000, servings over 1000 and NUL characters with a German message for the field, and accepts the values exactly at each limit
+- [ ] Checker on the built app: /plan?week=9999-12-31, /plan?week=0000-01-01, /search?q=%00abcd and /meals?q=%00abcd answer 200, and the meal form with prep_minutes=99999999999 answers 400 with a German field message
+- [ ] Vitest: an import dry run refuses, with a German message, files over the limits for tags per meal, distinct tags per file, servings, planned dates out of range, and backup tags, categories, aliases and requests; the import fixtures still pass and the generated JSON schemas are up to date
+- [ ] Vitest: the health check reports unavailable within about 3 s when its ping never settles; checker: with the throwaway Postgres paused (docker pause) /healthz answers 503 within 5 s and 200 again after unpause
+- [ ] Checker: docker stop of the production image right after a /healthz request finishes in under 5 s with exit code 0
+- [ ] Vitest: the CLI password check accepts 128 characters and rejects 129 with a clear message, and Better Auth uses the same maximum constant
+- [ ] docker compose config succeeds without BETTER_AUTH_SECRET in the environment or an .env file, and the app container still refuses to start without a valid secret
+- [ ] The built image has APP_TIMEZONE=Europe/Berlin by default (docker inspect), docs/deploy.md describes it as the image default, and the code fallback is still UTC
+- [ ] de.offline.stale and de.offline.title no longer say 'offline' and use informal du where they address the user
+- [ ] git diff touches no file reserved for the sibling issue (src/service-worker, src/lib/sw, src/routes/+layout.svelte, settings/data/+page.svelte, e2e, README.md)
+- [ ] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass, and the e2e output lists golden-path.e2e.ts
