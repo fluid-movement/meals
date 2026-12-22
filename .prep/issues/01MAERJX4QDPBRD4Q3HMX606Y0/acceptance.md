@@ -1,0 +1,10 @@
+- [ ] suggest.spec.ts (real Postgres): with more than 200 meals in the household, loadSuggestions returns every eligible meal, including the alphabetically last one, and a filter still applies to meals beyond the first 200
+- [ ] suggest.spec.ts: with more than 200 meals in two households, no meal of the other household is returned
+- [ ] search.spec.ts: searchMeals for the search page still returns at most 200 meals
+- [ ] Checker, 2000 imported meals on the production build: repeated 'Nochmal würfeln' gives meals from across the alphabet, and the median data request of /plan and of /surprise stays under 300 ms locally (numbers in the report)
+- [ ] One new test in e2e/search.e2e.ts with delayed data replies: tapping two tags in quick succession on /search ends with both in the URL and both chips active, and the first chip changes before its reply arrives
+- [ ] Checker, with 150 ms latency on /surprise and /search: tag then effort, tag then 'Nur Lieblinge', the same chip twice ('nicht dabei') and three times (neutral) all end in the requested state, in 5 of 5 runs each
+- [ ] Checker: text or minutes typed right before a chip tap, and a chip tapped right before typing, are both applied; 'Zurücksetzen' during a pending request clears everything
+- [ ] Checker: nav link, back, forward and opening a bookmarked filter URL set chips, effort, liked and inputs to the URL's values, and a window focus refresh does not undo a pending tap
+- [ ] src/lib/i18n/de.ts and README.md are unchanged
+- [ ] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass, and the e2e output lists golden-path.e2e.ts

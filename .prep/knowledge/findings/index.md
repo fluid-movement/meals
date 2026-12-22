@@ -132,3 +132,22 @@
 * [A server 500 from the hook is worded as "Keine Verbindung"](/findings/01MAEPJFVDV4PXJ4WTSH251AD5.md) - With only Postgres stopped (production build), the heart, the `/tags` rename and `/meals/new` showed `de.errors.network`, not `de.errors.server`.
 * [Login with Postgres stopped is a failure, not an error result](/findings/01MAEPJFVF1NJG7K5AYAXJQBFF.md) - In a throwaway run the login page stayed and showed the existing inline alert `de.login.failed` ("Anmelden hat gerade nicht geklappt…"), with the username kept.
 * [Smoke run of the outage flows](/findings/01MAEPJFVH4N296HR5XQZ825AE.md) - Production build on port 4611 with an own Postgres container (removed afterwards).
+* [High 1: saving with an expired session says "Gericht gespeichert. Lecker!" but nothing is saved](/findings/01MAERCNAJYH39ZM6DQ2W5JFMX.md) - - Repro: open `/meals/new`, type a name, delete the cookies (an expired session), tap Speichern.
+* [High 2: suggestions only ever use the alphabetically first 200 meals](/findings/01MAERCNANM4E9W6WQYBM61VPT.md) - - Repro: import 2000 meals and press "Nochmal würfeln" on `/surprise` 300 times.
+* [Medium 3: tapping two filters quickly loses the first one](/findings/01MAERCNAQCMH5XK68SKBA43Y3.md) - - Repro: on `/search` with 150 ms network latency, tap "Gemüse", then "Schnell" 100 ms later.
+* [Medium 4: "Überrasch uns" tells people with meals to create or import meals](/findings/01MAERCNAS7BSDRZTNKXNJF4AB.md) - - Repro: a household with 3 meals, all planned for this week.
+* [Medium 5: a typed tag is dropped without a word if "Hinzufügen" was not tapped](/findings/01MAERCNAWQQ471FW7AQSXZ43P.md) - - Repro: on `/meals/new`, type a name and "Vergessen" under "Neuer Tag", then tap Speichern.
+* [Medium 6: correcting an import file as instructed ends in "Keine Verbindung"](/findings/01MAERCNAY740GV72MNB47MBHW.md) - - Repro: pick a JSON file with an error; the page says "Korrigier die Datei und probier es nochmal".
+* [Low 7: an open item sheet goes blank when the partner removes the item](/findings/01MAERCNB0SN54Z7XFVG3F5AX8.md) - - Repro: anna has the sheet of a planned item open and is typing a note; ben removes the item; anna's window regains focus.
+* [Low 8: a second wish for the same meal drops the note](/findings/01MAERCNB2GQW8SFC9QTZZ5WQV.md) - - Repro: wish for a meal with a note, then again with the note "mit Guacamole".
+* [Low 9: double tapping a wish in the slot picker shows a false error](/findings/01MAERCNB50MHVQ6APC9394A69.md) - - Repro: two clicks in a row on a wish.
+* [Low 10: screen reader labels](/findings/01MAERCNB7SDY7VYVV3RSZ3VQP.md) - - The toast region is labelled "Notifications alt+T" in English on every page (Sonner's default; `src/lib/components/ui/sonner/sonner.svelte` does not override it).
+* [Low 11: small wording and layout slips](/findings/01MAERCNB9QTJ729HTHEGAFQGG.md) - - Deleting a tag used once says "wird von 1 Gerichten entfernt".
+* [Low 12: the "Komplettes Backup" does not contain who cooks or who made a wish](/findings/01MAERCNBBVBA833B2RPJ8FJ7Z.md) - - Repro: a planned item with "Ben kocht" is exported without a cook, and a request without its requester.
+* [Low 13: gaps in everyday use](/findings/01MAERCNBE2P236XYWM7QM8QJD.md) - - The meal page does not show the meal's tags; they are visible only in the edit form.
+* [Already known, still present](/findings/01MAERCNBG79H36EQGDA1HYSR3.md) - - With the database down, a form toast says "Keine Verbindung" instead of the server-error text (reproduced with the heart button).
+* [Fixes from the early audit that hold](/findings/01MAERCNBJ5Z86028HMVXE5ZF1.md) - - Parallel plan writes: 48 adds and 36 mixed removes and reorders, no failure, and the order stays contiguous.
+* [Coverage](/findings/01MAERCNBM3SY506CSB605368D.md) - - **Route scan:** overflow, tap targets, labels, native selects, emojis, duplicate ids and console output, on all pages including 404s, a 75-character single-word name and a 140-character name.
+* [Performance with 2000 meals](/findings/01MAERCNBQ71M536W39VQE00MW.md) - - Search data request, median and maximum of 12: all meals 7 and 18 ms, "suppe" 12 and 13 ms, a typo 13 and 32 ms, no match 10 and 12 ms.
+* [Not verified](/findings/01MAERCNBSSJ9VVK3GZPAW2GZE.md) - - A real phone, the iOS install and Safari, the Android install and the Android share sheet (only the `/share` URL was tested).
+* [Suggested follow-up issues](/findings/01MAERCNBVZ9K10Q8TT8W8NVE9.md) - 1.
