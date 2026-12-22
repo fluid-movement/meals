@@ -1,0 +1,1 @@
+- 2026-12-22T07:46:50Z claude-code: orchestrate: impl opus, check sonnet, direct mode B=7eb469780cda57ba5eb272ab9a8c98aea6b328b7
