@@ -362,3 +362,4 @@
 * [The import file is read into memory on every send, and the input is emptied at once](/decisions/01MAESD73XBA02CSSB34759H2A.md) - `file.arrayBuffer()` has its own `try`, so a read error (`de.data.errors.unreadable`, selection cleared) is told apart from a network error.
 * [A second note keeps the field by skipping the form reset](/decisions/01MAESD7400WJR34PYCMG3EQ5X.md) - `update({ reset: false })` only when the answer is `exists` and a non-blank note was typed.
 * [Wording of the new and changed texts](/decisions/01MAESD742C3WCV6VJ58FH5H5B.md) - Empty suggestions: "Im Moment haben wir keinen Vorschlag für dich.
+* [Suggestions draw from the whole library; the 200 cap is only for search results](/decisions/01MAESGG2KX4H0943T8KZQ2NM9.md) - Replaces the 200-cap clause of the requested-meals decision: suggestion candidates load without SEARCH_LIMIT, so large libraries are fully used. Requested meals are otherwise handled as before.
