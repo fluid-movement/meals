@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createAuth, MAX_PASSWORD_LENGTH, type Auth } from '../lib/server/auth';
 import {
+	account,
 	household,
 	meal,
 	plannedItem,
@@ -174,6 +175,23 @@ describe('passwords', () => {
 		expect(
 			await c.password.verify({ hash: found[0].password!, password: 'another long password' })
 		).toBe(true);
+	});
+});
+
+describe('reset-password without a credential account', () => {
+	it('creates the account, so the login works again', async () => {
+		const a = await addUser('anna');
+		await t.db.delete(account).where(eq(account.userId, a.userId));
+		await resetPassword(ctx(), 'anna', 'another long password');
+		const response = await signInViaHandler(
+			auth,
+			new Request('http://localhost/login', { method: 'POST' }),
+			{ username: 'anna', password: 'another long password' }
+		);
+		expect(response.status).toBe(200);
+		// A second reset updates that account instead of adding another one.
+		await resetPassword(ctx(), 'anna', PASSWORD);
+		expect(await t.db.select().from(account)).toHaveLength(1);
 	});
 });
 

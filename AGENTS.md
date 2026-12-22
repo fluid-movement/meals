@@ -17,7 +17,13 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 ## Security
 
 - Never render user content with `{@html}`; the CSP (`vite.config.ts`, `kit.csp`) is a second layer, not a licence.
-- Every route needs a session except the public list in `src/lib/server/route-guard.ts`; only the allowlisted `/api/auth` endpoints are reachable, and nothing in the app may create or change users.
+- Every route needs a session except the public list in `src/lib/server/route-guard.ts`; no `/api/auth` endpoint is reachable over HTTP, and nothing in the app may create or change users.
+- Fetched pages (`src/lib/server/metadata.ts`): check addresses after URL parsing with `isAllowedAddress`, on every redirect too. Page text can be hostile: give the HTML parser only single tags or text without tags (it is quadratic in nesting depth), and limit the length before `normalizeName` (quadratic in combining marks).
+
+## Migrations
+
+- Every migration works with the previous release still running: remove a column or table that release reads or writes one release after its last use; an index may go at once.
+- A migration that is older than the newest applied one stops the start: generate it again after merging, with a newer date.
 
 ## Data
 

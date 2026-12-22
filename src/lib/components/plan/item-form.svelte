@@ -78,7 +78,16 @@
 				<form method="POST" action="{actionPrefix}/reorder" class="flex" {@attach submitForm()}>
 					<input type="hidden" name="id" value={item.id} />
 					<input type="hidden" name="direction" value={btn.dir} />
-					<Button type="submit" variant="outline" disabled={btn.off} class="w-full">
+					<!-- Not `disabled` at the ends of the list: that would drop the keyboard focus. -->
+					<Button
+						type="submit"
+						variant="outline"
+						aria-disabled={btn.off}
+						onclick={(event: MouseEvent) => {
+							if (btn.off) event.preventDefault();
+						}}
+						class="w-full aria-disabled:pointer-events-none aria-disabled:opacity-50"
+					>
 						<btn.icon data-icon="inline-start" aria-hidden="true" />
 						{btn.label}
 					</Button>

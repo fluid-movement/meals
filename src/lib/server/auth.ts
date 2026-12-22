@@ -30,42 +30,6 @@ export const MAX_PASSWORD_LENGTH = 128;
 export const DEFAULT_SIGN_IN_RATE_LIMIT: RateLimitRule = { window: 60, max: 5 };
 
 /**
- * Every Better Auth endpoint that could create or change a user, an account or a password.
- * Users and the household are managed only via the CLI. The auth hook additionally allowlists
- * the few endpoints the app needs (see route-guard.ts), so this is a second layer.
- */
-export const DISABLED_AUTH_PATHS = [
-	'/sign-in/email',
-	'/sign-up/email',
-	'/is-username-available',
-	'/update-user',
-	'/change-password',
-	'/change-email',
-	'/delete-user',
-	'/delete-user/callback',
-	'/set-password',
-	'/request-password-reset',
-	'/reset-password',
-	'/reset-password/:token',
-	'/verify-password',
-	'/send-verification-email',
-	'/verify-email',
-	'/sign-in/social',
-	'/link-social',
-	'/unlink-account',
-	'/callback/:id',
-	'/get-access-token',
-	'/refresh-token',
-	'/account-info',
-	'/list-accounts',
-	'/update-session',
-	'/revoke-session',
-	'/revoke-sessions',
-	'/revoke-other-sessions',
-	'/list-sessions'
-];
-
-/**
  * Better Auth factory. It imports no SvelteKit virtual modules, so the CLI and
  * `pnpm auth:schema` can load it; the app wraps it with its env in app.ts.
  */
@@ -86,8 +50,8 @@ export function createAuth(db: Db, opts: CreateAuthOptions = {}) {
 				);
 			}
 		},
-		// Kept for the password rules and disableSignUp. Its /sign-in/email endpoint is disabled;
-		// users log in through the username plugin's /sign-in/username.
+		// Kept for the password rules and disableSignUp; users log in through the username plugin's
+		// /sign-in/username. No endpoint is reachable over HTTP (see route-guard.ts).
 		emailAndPassword: {
 			enabled: true,
 			disableSignUp: true,
@@ -112,7 +76,6 @@ export function createAuth(db: Db, opts: CreateAuthOptions = {}) {
 			// Traefik (Coolify) sets x-real-ip to the peer address and overwrites any client value.
 			ipAddress: { ipAddressHeaders: ['x-real-ip'] }
 		},
-		disabledPaths: DISABLED_AUTH_PATHS,
 		user: {
 			additionalFields: {
 				household_id: {

@@ -60,6 +60,22 @@ Application:
       commands). On Coolify, use the container's _Terminal_ tab or `docker ps` on the server to find
       the container name. The CLI uses the container's `DATABASE_URL` and never runs migrations.
 
+## Migrations
+
+During a rolling update the old and the new container run side by side on the migrated schema, and a
+rollback starts the old release on it. Therefore **every migration works with the previous release
+still running**:
+
+- A column or table that the previous release reads or writes is removed one release after its last
+  use: first deploy the code that no longer uses it, then the migration that drops it.
+- An index may go at once.
+
+**The start stops with "Skipped migration: ..."** when a migration in the image is older than the
+newest applied one and was never applied itself (typically from a parallel branch). Drizzle would
+skip it silently. Nothing is applied in that case and Coolify keeps the old container running.
+Generate the named file again with a newer date (remove its `.sql` file, snapshot and journal entry,
+then `pnpm db:generate`) and deploy again. Extra applied migrations, as after a rollback, are fine.
+
 ## Backups
 
 The app has no backup code; Coolify's scheduled database backups (above) cover everything.

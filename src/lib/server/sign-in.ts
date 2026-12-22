@@ -7,8 +7,8 @@ import { AUTH_BASE_PATH } from './route-guard';
 const FORWARDED_HEADERS = ['x-real-ip', 'user-agent'];
 
 /**
- * Signs in through Better Auth's HTTP handler, never `auth.api.signInUsername`, so the
- * rate limiter and the disabled-path checks apply exactly as for a direct API call.
+ * Signs in through Better Auth's HTTP handler, never `auth.api.signInUsername`, so its
+ * rate limiter applies.
  */
 export function signInViaHandler(
 	auth: Auth,

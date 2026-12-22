@@ -10,9 +10,11 @@
 	let { ...restProps }: SonnerProps = $props();
 </script>
 
+<!-- Over an open sheet only a toast with a button (undo, sign in) takes taps: a plain one would cover
+	the sheet's buttons, and stay for good when it slides through a resting mouse pointer. -->
 <Sonner
 	theme={mode.current}
-	class="toaster group pointer-events-auto"
+	class="toaster group has-data-button:pointer-events-auto"
 	style="--normal-bg: var(--color-popover); --normal-text: var(--color-popover-foreground); --normal-border: var(--color-border);"
 	toastOptions={{
 		classes: {

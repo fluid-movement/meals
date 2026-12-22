@@ -36,7 +36,7 @@ test('typed text survives a refresh, and the login link opens beside it', async 
 	// The message lies over this sheet, where a tap never counts as outside. Beside a lower sheet
 	// or a dialog it does, so move it there.
 	await page.addStyleTag({
-		content: '[data-sonner-toaster] { top: 1rem !important; bottom: auto !important; }'
+		content: '[data-sonner-toaster] { top: 8rem !important; bottom: auto !important; }'
 	});
 	await context.clearCookies();
 	await sheet.getByRole('button', { name: de.plan.item.save, exact: true }).click();

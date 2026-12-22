@@ -15,6 +15,15 @@ test('home page without a session shows the login page', async ({ page }) => {
 	await expect(page.locator('h1')).toBeVisible();
 });
 
+test('pages carry the headers that forbid framing and sniffing', async ({ page }) => {
+	const response = await page.goto('/login');
+	const headers = response!.headers();
+	for (const directive of ["frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'"]) {
+		expect(headers['content-security-policy']).toContain(directive);
+	}
+	expect(headers['x-content-type-options']).toBe('nosniff');
+});
+
 test('an unknown page shows the styled 404 with a way back to the plan', async ({ page }) => {
 	await page.goto('/login');
 	await page.getByLabel('Benutzername').fill(E2E_USER.username);

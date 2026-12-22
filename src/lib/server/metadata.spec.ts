@@ -11,7 +11,6 @@ import {
 	fetchHtml,
 	fetchMetadata,
 	isAllowedAddress,
-	parseHostLiteral,
 	parseMetadata,
 	type Fetch,
 	type FetchInit,
@@ -75,6 +74,12 @@ describe('isAllowedAddress', () => {
 		['240.0.0.1', 'reserved'],
 		['255.255.255.255', 'broadcast'],
 		['192.0.2.1', 'documentation'],
+		['198.51.100.1', 'documentation'],
+		['203.0.113.1', 'documentation'],
+		['192.0.0.1', 'protocol assignments'],
+		['192.88.99.1', '6to4 relay'],
+		['198.18.0.1', 'benchmarking'],
+		['198.19.255.255', 'benchmarking'],
 		['::', 'unspecified'],
 		['::1', 'IPv6 loopback'],
 		['fe80::1', 'IPv6 link-local'],
@@ -88,7 +93,13 @@ describe('isAllowedAddress', () => {
 		['::ffff:169.254.169.254', 'IPv4-mapped link-local'],
 		['::127.0.0.1', 'IPv4-compatible loopback'],
 		['64:ff9b::10.0.0.1', 'NAT64 to private'],
+		['::ffff:93.184.216.34', 'IPv4-mapped public'],
+		['::93.184.216.34', 'IPv4-compatible public'],
+		['64:ff9b::93.184.216.34', 'NAT64 to public'],
 		['2001:db8::1', 'IPv6 documentation'],
+		['2001::1', 'Teredo'],
+		['2002:7f00:1::', '6to4 of loopback'],
+		['fe80::1%en0', 'zone id'],
 		['2130706433', 'decimal literal'],
 		['0177.0.0.1', 'octal literal'],
 		['0x7f.0.0.1', 'hex literal'],
@@ -102,30 +113,12 @@ describe('isAllowedAddress', () => {
 		'8.8.8.8',
 		'172.32.0.1',
 		'100.128.0.1',
+		'198.20.0.1',
+		'223.255.255.255',
 		'2606:4700::6810:84e5',
-		'::ffff:93.184.216.34'
+		'2001:4860:4860::8888'
 	])('allows public %s', (ip) => {
 		expect(isAllowedAddress(ip)).toBe(true);
-	});
-});
-
-describe('parseHostLiteral', () => {
-	it.each([
-		'2130706433',
-		'0177.0.0.1',
-		'0x7f.0.0.1',
-		'0x7f000001',
-		'127.1',
-		'1572395042',
-		'%31.0.0.1'
-	])('rejects non-canonical numeric host %s', (host) => {
-		expect(parseHostLiteral(host)).toEqual({ kind: 'invalid' });
-	});
-
-	it('classifies canonical literals and names', () => {
-		expect(parseHostLiteral('93.184.216.34')).toEqual({ kind: 'ipv4', address: '93.184.216.34' });
-		expect(parseHostLiteral('[::1]')).toEqual({ kind: 'ipv6', address: '::1' });
-		expect(parseHostLiteral('www.chefkoch.de')).toEqual({ kind: 'name', name: 'www.chefkoch.de' });
 	});
 });
 
@@ -134,7 +127,19 @@ describe('checkUrl', () => {
 		['http://2130706433/', 'blocked'],
 		['http://0177.0.0.1/', 'blocked'],
 		['http://0x7f.0.0.1/', 'blocked'],
-		['http://1572395042/', 'blocked'],
+		['http://1572395042/', 'ok'],
+		['http://0x7f000001/', 'blocked'],
+		['http://127.1/', 'blocked'],
+		['http://127.0.0.1./', 'blocked'],
+		['http://%31%32%37.0.0.1/', 'blocked'],
+		['http://①②⑦.0.0.1/', 'blocked'],
+		['http://012.0.0.1/', 'blocked'],
+		['http://192.168.257/', 'blocked'],
+		['http://[64:ff9b::a00:1]/', 'blocked'],
+		['http://[fd00::1]/', 'blocked'],
+		['http://user:pw@example.com/', 'blocked'],
+		['http://93.184.216.34/', 'ok'],
+		['http://[2606:4700::6810:84e5]/', 'ok'],
 		['http://127.0.0.1/', 'blocked'],
 		['http://[::1]/', 'blocked'],
 		['http://[::ffff:127.0.0.1]/', 'blocked'],
@@ -162,7 +167,8 @@ describe('fetchHtml (SSRF)', () => {
 		['zero.example', ['0.0.0.0']],
 		['unspecified.example', ['::']],
 		['mapped.example', ['::ffff:10.0.0.1']],
-		['mixed.example', [PUBLIC_IP, '10.0.0.1']]
+		['mixed.example', [PUBLIC_IP, '10.0.0.1']],
+		['mixed-first.example', ['10.0.0.1', PUBLIC_IP]]
 	])('blocks %s resolving to %j without fetching', async (host, addresses) => {
 		const lookup = fakeLookup({ [host]: addresses });
 		const fetch = fakeFetch({});
@@ -210,7 +216,13 @@ describe('fetchHtml (SSRF)', () => {
 	it.each([
 		'http://127.0.0.1/',
 		'http://2130706433/',
+		'http://0177.0.0.1/',
+		'http://0x7f.0.0.1/',
+		'http://127.1/',
+		'//127.0.0.1/',
+		'http://[::1]/',
 		'http://[::ffff:127.0.0.1]/',
+		'http://user@recipes.example/',
 		'http://recipes.example:8080/'
 	])('blocks a redirect to %s', async (location) => {
 		const lookup = fakeLookup({ 'recipes.example': [PUBLIC_IP] });
@@ -343,6 +355,10 @@ describe('durationToMinutes', () => {
 		['PT1.5H', 90],
 		['P1D', 1440],
 		['PT90S', 2],
+		['P0Y0M0DT0H30M0.000S', 30],
+		['P1W', 10080],
+		['P1Y1M', 525600 + 43200],
+		['P1DT', undefined],
 		['PT0M', undefined],
 		['30 Minuten', undefined],
 		['P', undefined],
@@ -395,7 +411,102 @@ describe('parseMetadata', () => {
 	});
 });
 
+describe('parseMetadata (markup variants)', () => {
+	const recipe = '{"@type":"Recipe","name":"Suppe","totalTime":"PT30M"}';
+	const page = (json: string, type = 'type="application/ld+json"') =>
+		`<title>Nur der Titel</title><script ${type}>${json}</script>`;
+
+	it.each([
+		['mainEntity', page(`{"@type":"WebPage","mainEntity":${recipe}}`)],
+		['a deeper nested object', page(`[{"@type":"Article","about":[{"item":${recipe}}]}]`)],
+		['a type with charset', page(recipe, 'type="application/ld+json; charset=utf-8"')],
+		['a type in capitals', page(recipe, 'TYPE="application/LD+JSON"')],
+		['an unquoted type after another attribute', page(recipe, 'class=x type=application/ld+json')],
+		['a type with a hex entity', page(recipe, 'type="application/ld&#x2B;json"')],
+		['a type with a decimal entity', page(recipe, 'type="application/ld&#43;json"')],
+		['a comment start in an attribute before it', `<div data-a="<!--">${page(recipe)}`],
+		['a script tag in an attribute before it', `<div data-a='<script>'>${page(recipe)}`],
+		['a comment start in a style before it', `<style><!-- a{}</style>${page(recipe)}`],
+		['a comment start in a textarea before it', `<textarea><!--</textarea>${page(recipe)}`],
+		['an HTML comment', page(`<!--\n${recipe}\n//-->`)],
+		['CDATA', page(`//<![CDATA[\n${recipe}\n//]]>`)],
+		['a trailing semicolon', page(`${recipe};`)],
+		['a raw line break', page(recipe.replace('{', '{"description":"eins\nzwei",'))],
+		['a self-closing script before it', `<script src="a.js"/>${page(recipe)}`]
+	])('reads a Recipe with %s', (_, html) => {
+		expect(parseMetadata(html, 'https://x.example/')).toEqual({
+			name: 'Suppe',
+			totalMinutes: 30,
+			tags: []
+		});
+	});
+
+	it('prefers the page recipe over one nested deeper in an earlier block', () => {
+		const teaser =
+			'{"@type":"ItemList","itemListElement":[{"item":{"@type":"Recipe","name":"X"}}]}';
+		expect(parseMetadata(page(teaser) + page(`[${recipe}]`), 'https://x.example/').name).toBe(
+			'Suppe'
+		);
+	});
+
+	it('reads a <meta> whose name is written with entities', () => {
+		const html = '<meta property="og&#58;title" content="Suppe"><title>Nur der Titel</title>';
+		expect(parseMetadata(html, 'https://x.example/').name).toBe('Suppe');
+	});
+
+	it('skips commented-out elements and reads ">" inside a quoted value', () => {
+		const html = `<!-- <title>alt</title> ${page(recipe)} --><meta content="Pasta > Pizza" name="og:title">`;
+		expect(parseMetadata(html, 'https://x.example/').name).toBe('Pasta > Pizza');
+	});
+});
+
+describe('parseMetadata (hostile pages)', () => {
+	const marks = '\u0301\u0323'.repeat(200_000);
+	const fill = (piece: string) => piece.repeat(Math.ceil(400_000 / piece.length));
+	const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
+
+	it.each([
+		['nested tags', fill('<div>')],
+		['nested tags in the title', `<title>${fill('<b>')}</title>`],
+		['nested tags in a recipe name', ld(`{"@type":"Recipe","name":"${fill('<b>')}"}`)],
+		['combining marks in a keyword', ld(`{"@type":"Recipe","keywords":"a${marks}"}`)],
+		['open quotes in any tag', fill('<a b="')],
+		['nested JSON', ld('['.repeat(200_000) + ']'.repeat(200_000))],
+		['open comments', fill('<!--')],
+		['open quotes', fill('<meta a="')],
+		['open scripts', fill('<script>')]
+	])('reads 400 KB of %s in under 500 ms', (_, hostile) => {
+		const start = performance.now();
+		const result = parseMetadata(`<title>Suppe</title>${hostile}`, 'https://x.example/');
+		expect(performance.now() - start).toBeLessThan(500);
+		expect(result.name).toBe('Suppe');
+	});
+});
+
 describe('fetchMetadata', () => {
+	it.each([
+		['the header', 'text/html; charset=ISO-8859-1', '', 'latin1'],
+		['a meta charset', 'text/html', '<meta charset="iso-8859-1">', 'latin1'],
+		[
+			'a meta http-equiv',
+			'text/html',
+			'<meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">',
+			'latin1'
+		],
+		['UTF-8 for an unknown name', 'text/html; charset=quatsch', '', 'utf8'],
+		['UTF-8 without a declaration', 'text/html', '', 'utf8']
+	] as const)('decodes the page by %s', async (_, type, meta, encoding) => {
+		const lookup = fakeLookup({ 'alt.example': [PUBLIC_IP] });
+		const body = Buffer.from(`${meta}<title>Käsespätzle</title>`, encoding);
+		const fetch = fakeFetch({
+			'https://alt.example/': () => new Response(body, { headers: { 'content-type': type } })
+		});
+		expect(await fetchMetadata('https://alt.example/', { lookup, fetch })).toEqual({
+			ok: true,
+			metadata: { name: 'Käsespätzle', tags: [] }
+		});
+	});
+
 	it('fetches and parses through the vetted connection', async () => {
 		const lookup = fakeLookup({ 'blog.example': [PUBLIC_IP] });
 		const fetch = fakeFetch({

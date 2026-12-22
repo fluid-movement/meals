@@ -28,7 +28,10 @@ export default defineConfig({
 					'default-src': ['self'],
 					'img-src': ['self', 'https:', 'data:'],
 					'connect-src': ['self'],
-					'style-src': ['self', 'unsafe-inline']
+					'style-src': ['self', 'unsafe-inline'],
+					'frame-ancestors': ['none'],
+					'base-uri': ['none'],
+					'form-action': ['self']
 				}
 			}
 		})

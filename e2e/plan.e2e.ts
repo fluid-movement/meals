@@ -98,4 +98,18 @@ test('reordering with the keyboard keeps the focus on the button and the address
 	await page.waitForTimeout(300);
 	await expect(down).toBeFocused();
 	await expect(page).toHaveURL('/plan');
+
+	// Also on the last place, where the button is off: Enter then sends nothing.
+	await page.keyboard.press('Enter');
+	await expect.poll(snacks).toEqual([names[1], names[2], names[0]]);
+	await expect(down).toBeDisabled();
+	await page.waitForTimeout(300);
+	await expect(down).toBeFocused();
+	let sent = 0;
+	page.on('request', (request) => {
+		if (request.method() === 'POST') sent++;
+	});
+	await page.keyboard.press('Enter');
+	await page.waitForTimeout(300);
+	expect(sent).toBe(0);
 });
