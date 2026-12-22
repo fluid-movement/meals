@@ -136,8 +136,11 @@
 	* {
 		@apply border-border outline-ring/50;
 	}
+	/* Names, notes and links are user text of any length: long unbroken words wrap instead of
+	   widening the page. Inherited everywhere, portalled dialogs and sheets included. `anywhere`
+	   (not `break-word`) also shrinks the min-content size that flex and grid items use. */
 	body {
-		@apply bg-background text-foreground;
+		@apply bg-background wrap-anywhere text-foreground;
 	}
 	html {
 		@apply font-sans;

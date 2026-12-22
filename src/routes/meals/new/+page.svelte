@@ -78,7 +78,7 @@
 					<li class="flex flex-wrap items-center gap-2">
 						<a
 							href={resolve('/meals/[id]', { id: dup.id })}
-							class="font-medium break-words text-primary underline underline-offset-4"
+							class="flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
 						>
 							{dup.name}
 						</a>

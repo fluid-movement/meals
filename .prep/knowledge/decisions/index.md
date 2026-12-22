@@ -294,3 +294,6 @@
 * [Long names are handled in the shared components, not per dialog](/decisions/01MAEE9FENVJMNRTGX6F4YJYY1.md) - - Dialog.Content is now `grid-cols-1` (`minmax(0,1fr)`).
 * [Options in Select and Combobox lists wrap instead of widening the list](/decisions/01MAEE9FEQKDQ3NBVAYRC2H00M.md) - - Select.Content is capped at `--bits-select-content-available-width`, and the Select.Item label wraps (it was `shrink-0 whitespace-nowrap`).
 * [Tag chips and page headers wrap long names](/decisions/01MAEE9FESHNPRKAFD8MQ6QXC1.md) - Both chip classes and the PageHeader title block got `wrap-anywhere`.
+* [Long user text wraps through one `wrap-anywhere` on `body`](/decisions/01MAEFJ5HWG8Y7G77N9HH9Y037.md) - - `overflow-wrap` is inherited, so the rule reaches every label, heading, chip, dialog, sheet and portalled list, including ones added later.
+* [Do not use `break-words` in app markup](/decisions/01MAEFJ5HZV412V8YJ9XTKJD7K.md) - All `break-words` classes are removed.
+* [Duplicate link on /meals/new is a 44px target](/decisions/01MAEFJ5J1W9784FA7BZK72PNP.md) - The link to the existing meal in the "Gibt es schon!" alert stands alone in a list item and was 20px tall.

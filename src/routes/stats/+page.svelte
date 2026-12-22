@@ -51,7 +51,7 @@
 						<dd class="font-display text-3xl font-semibold tabular-nums">
 							{formatNumber(stat.n)}
 						</dd>
-						<dt class="text-sm break-words text-muted-foreground">{stat.label}</dt>
+						<dt class="text-sm text-muted-foreground">{stat.label}</dt>
 					</div>
 				{/each}
 			</dl>

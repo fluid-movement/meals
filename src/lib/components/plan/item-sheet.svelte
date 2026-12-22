@@ -60,7 +60,7 @@
 	>
 		{#if item}
 			<Sheet.Header>
-				<Sheet.Title class="font-display text-xl break-words">
+				<Sheet.Title class="font-display text-xl">
 					<SlotIcon of={item.slot} class="mr-1 inline-block size-5 align-[-0.15em] text-primary" />
 					{item.meal.name}
 				</Sheet.Title>

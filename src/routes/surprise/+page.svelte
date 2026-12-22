@@ -145,7 +145,7 @@
 					<icons.meal aria-hidden="true" class="size-12 shrink-0" />
 				</div>
 			{/if}
-			<h2 class="font-display text-2xl font-semibold break-words" aria-live="polite">
+			<h2 class="font-display text-2xl font-semibold" aria-live="polite">
 				{picked.name}
 			</h2>
 			<div class="flex flex-wrap justify-center gap-2">

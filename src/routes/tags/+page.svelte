@@ -159,7 +159,7 @@
 			<li class="flex flex-col gap-2 card-surface">
 				<div class="flex flex-wrap items-center justify-between gap-2">
 					<div class="min-w-0">
-						<p class="font-display text-lg font-semibold break-words">{tag.name}</p>
+						<p class="font-display text-lg font-semibold">{tag.name}</p>
 						<p class="text-sm text-muted-foreground">
 							{categoryName(tag.category_id)} · {count(tag.meal_count)}
 						</p>
@@ -221,7 +221,7 @@
 	<ul class="flex flex-col gap-2">
 		{#each data.categories as category (category.id)}
 			<li class="flex items-center justify-between gap-2 card-surface">
-				<span class="min-w-0 font-medium break-words">{category.name}</span>
+				<span class="min-w-0 font-medium">{category.name}</span>
 				<span class="flex gap-1">
 					<Button
 						type="button"

@@ -72,7 +72,7 @@
 			<div class="flex items-center justify-between gap-1">
 				<h3 class="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-muted-foreground">
 					<SlotIcon of={slot} />
-					<span class="min-w-0 break-words">{de.plan.slots[slot]}</span>
+					<span class="min-w-0">{de.plan.slots[slot]}</span>
 				</h3>
 				<Button
 					variant="ghost"
@@ -94,7 +94,7 @@
 								aria-label={t('plan.openItem', { name: item.meal.name })}
 								onclick={() => onopen(item)}
 							>
-								<span class="w-full font-medium break-words">
+								<span class="w-full font-medium">
 									{item.meal.name}
 									{#if item.meal.archived_at}
 										<span class="text-xs text-muted-foreground">({de.plan.archivedMeal})</span>

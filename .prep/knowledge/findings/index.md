@@ -104,3 +104,7 @@
 * [Long names also overflowed whole pages, not only the merge dialog](/findings/01MAEE9FEV8RYF8D4TF1AJC0WT.md) - With a 72-character unbroken tag name at 375px, html scrolled sideways on /search (564px) and /meals/<id>/edit (601px) because of the tag chips.
 * [Long-name measurements](/findings/01MAEE9FEXPMCDK2A22839S7XY.md) - - **Data:** a 72-character unbroken name for a tag, a category and a meal, plus a 77-character multi-word tag and a long multi-word meal name.
 * [Checks run after the fix](/findings/01MAEE9FEZPZCHXX92J5ZDFWW3.md) - - `pnpm check`: 0 errors.
+* [Why the category overflow was missed in the previous round](/findings/01MAEFJ5J3Z3K26438PW0J82TK.md) - The earlier seed had a 72-character category, but no tag was in it.
+* [Full sweep with long values](/findings/01MAEFJ5J5TVRHF81T5MD6KW9M.md) - - **Values:** 72 characters, unbroken, for meal, category, tag, tag alias, user display name (also as cook and requester), meal, plan and wish notes, book title and page, login name, search text and import fields.
+* [Ordinary names look exactly the same](/findings/01MAEFJ5J7EQGY8XEXNR9ZSAKC.md) - 75 screenshots with ordinary names (routes and main dialogs at 375, 1024 and 1280px, light theme) are byte-identical before and after the change.
+* [Checks run](/findings/01MAEFJ5J9YWG4NYBCMYM40S68.md) - - `pnpm check`: 0 errors.

@@ -79,7 +79,7 @@
 					</div>
 				</div>
 				{#if r.note}
-					<p class="rounded-card-inner bg-muted px-3 py-2 break-words">{r.note}</p>
+					<p class="rounded-card-inner bg-muted px-3 py-2">{r.note}</p>
 				{/if}
 				<div class="flex gap-2">
 					<Button

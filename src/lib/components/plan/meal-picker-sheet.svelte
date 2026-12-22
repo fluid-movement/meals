@@ -96,7 +96,7 @@
 						class="{row} border-2 border-dashed border-primary/60 font-medium text-primary"
 					>
 						<icons.add aria-hidden="true" class="size-5 shrink-0" />
-						<span class="min-w-0 break-words">
+						<span class="min-w-0">
 							{t('plan.picker.quickCreate', { name: query.trim() })}
 						</span>
 					</button>

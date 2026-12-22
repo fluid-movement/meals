@@ -165,7 +165,7 @@
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-2">
 				{#if meal.book_title || meal.book_page}
-					<p class="flex items-center gap-2 break-words">
+					<p class="flex items-center gap-2">
 						<icons.book aria-hidden="true" class="size-4 shrink-0" />
 						{#if meal.book_title && meal.book_page}
 							{t('meals.detail.book', { title: meal.book_title, page: meal.book_page })}
@@ -224,7 +224,7 @@
 								{de.plan.slots[entry.slot]}
 							</span>
 							{#if entry.note}
-								<span class="text-sm break-words text-muted-foreground">{entry.note}</span>
+								<span class="text-sm text-muted-foreground">{entry.note}</span>
 							{/if}
 						</li>
 					{/each}
@@ -242,7 +242,7 @@
 				</Card.Title>
 			</Card.Header>
 			<Card.Content>
-				<p class="break-words whitespace-pre-line">{meal.notes}</p>
+				<p class="whitespace-pre-line">{meal.notes}</p>
 			</Card.Content>
 		</Card.Root>
 	{/if}
