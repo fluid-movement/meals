@@ -66,13 +66,9 @@
 </script>
 
 <Sheet.Root bind:open>
-	<Sheet.Content
-		{onOpenAutoFocus}
-		side="bottom"
-		class="mx-auto flex h-[85dvh] w-full max-w-lg flex-col rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
-	>
+	<Sheet.Content {onOpenAutoFocus} side="bottom" class="h-[85dvh]">
 		<Sheet.Header class="pb-3">
-			<Sheet.Title bind:ref={title} tabindex={-1} class="font-display text-xl outline-none">
+			<Sheet.Title bind:ref={title} tabindex={-1} class="text-xl outline-none">
 				<SlotIcon of={slot} class="mr-1 inline-block size-5 align-[-0.15em] text-primary" />
 				{t('plan.picker.title', { slot: de.plan.slots[slot], date: formatLongDate(date) })}
 			</Sheet.Title>

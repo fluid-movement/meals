@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { actionErrorMessage, isLoginRedirect } from '#lib/action-errors.ts';
-import { de } from '#lib/i18n/de.ts';
+import { de, t } from '#lib/i18n/de.ts';
 import { handleError } from '../../hooks.client.ts';
 import LikeButton from './meals/like-button.svelte';
 import RediscoverStrip from './rediscover-strip.svelte';
@@ -103,8 +103,8 @@ describe('error results keep the page', () => {
 	});
 
 	it('like button names the error and returns to the server value', async () => {
-		await render(LikeButton, { mealId: 'm1', liked: false });
-		const heart = page.getByRole('button', { name: de.meals.like });
+		await render(LikeButton, { mealId: 'm1', name: 'Linsensuppe', liked: false });
+		const heart = page.getByRole('button', { name: t('meals.like', { name: 'Linsensuppe' }) });
 		await heart.click();
 		await expect.element(heart).toHaveAttribute('aria-pressed', 'true');
 		await stub.pending[0](serverError);
@@ -114,8 +114,8 @@ describe('error results keep the page', () => {
 	});
 
 	it('like button lets only the latest response reset the heart', async () => {
-		await render(LikeButton, { mealId: 'm1', liked: false });
-		const heart = page.getByRole('button', { name: de.meals.like });
+		await render(LikeButton, { mealId: 'm1', name: 'Linsensuppe', liked: false });
+		const heart = page.getByRole('button', { name: t('meals.like', { name: 'Linsensuppe' }) });
 		await heart.click();
 		await heart.click();
 		await heart.click();

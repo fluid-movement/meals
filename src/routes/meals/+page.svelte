@@ -38,7 +38,7 @@
 >
 	{#snippet actions()}
 		{#if !data.archived}
-			<Button href={resolve('/meals/new')} size="touch" class="press">
+			<Button href={resolve('/meals/new')}>
 				<icons.add data-icon="inline-start" aria-hidden="true" />
 				{de.meals.newShort}
 			</Button>
@@ -58,7 +58,7 @@
 		autocomplete="off"
 		class="min-w-0 flex-1"
 	/>
-	<Button type="submit" variant="secondary" size="touch" class="press shrink-0">
+	<Button type="submit" variant="secondary" class="shrink-0">
 		{de.meals.filterSubmit}
 	</Button>
 </form>
@@ -78,7 +78,7 @@
 		/>
 	{:else}
 		<EmptyState icon={icons.meal} title={de.meals.emptyTitle} text={de.meals.emptyText}>
-			<Button href={resolve('/meals/new')} size="touch" class="press">
+			<Button href={resolve('/meals/new')}>
 				{de.meals.new}
 			</Button>
 		</EmptyState>
@@ -91,6 +91,7 @@
 					{#snippet actions()}
 						<LikeButton
 							mealId={meal.id}
+							name={meal.name}
 							liked={meal.liked}
 							class="size-11"
 							action={`?${data.archived ? 'archived=1&' : ''}/toggleLike`}
@@ -103,7 +104,7 @@
 								{@attach restoreEnhance}
 							>
 								<input type="hidden" name="id" value={meal.id} />
-								<Button type="submit" variant="secondary" size="touch" class="press min-w-11 px-3">
+								<Button type="submit" variant="secondary" class="min-w-11 px-3">
 									<icons.restore aria-hidden="true" class="size-5" />
 									<span class="sr-only sm:not-sr-only">{de.meals.restore}</span>
 								</Button>
@@ -122,8 +123,7 @@
 	<Button
 		href={data.archived ? resolve('/meals') : `${resolve('/meals')}?archived=1`}
 		variant="ghost"
-		size="touch"
-		class="press text-muted-foreground"
+		class="text-muted-foreground"
 	>
 		{#if data.archived}
 			{de.meals.showActive}

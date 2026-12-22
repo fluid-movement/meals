@@ -4,15 +4,23 @@
 	import { toast } from 'svelte-sonner';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { actionErrorMessage } from '#lib/action-errors.ts';
-	import { de } from '#lib/i18n/de.ts';
+	import { t } from '#lib/i18n/de.ts';
 	import { cn } from '#lib/utils.js';
 
 	let {
 		mealId,
+		name,
 		liked,
 		action = '?/toggleLike',
 		class: className
-	}: { mealId: string; liked: boolean; action?: string; class?: string } = $props();
+	}: {
+		mealId: string;
+		/** The meal's name, for the heart's label. */
+		name: string;
+		liked: boolean;
+		action?: string;
+		class?: string;
+	} = $props();
 
 	const HeartIcon = icons.like;
 
@@ -44,7 +52,7 @@
 	<button
 		type="submit"
 		aria-pressed={shown}
-		aria-label={de.meals.like}
+		aria-label={t('meals.like', { name })}
 		class={cn(
 			'press flex size-12 shrink-0 items-center justify-center rounded-full transition-colors',
 			shown ? 'text-primary' : 'text-muted-foreground hover:text-primary',

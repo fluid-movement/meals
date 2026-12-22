@@ -28,14 +28,11 @@ export default defineConfig(
 		}
 	},
 	{
+		// Type-aware linting of Svelte files costs most of the lint time and `pnpm check` types
+		// them already, so only plain .ts files keep the type-aware rules.
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
-		languageOptions: {
-			parserOptions: {
-				projectService: true,
-				extraFileExtensions: ['.svelte'],
-				parser: ts.parser
-			}
-		}
+		extends: [ts.configs.disableTypeChecked],
+		languageOptions: { parserOptions: { parser: ts.parser } }
 	},
 	{
 		// Generated shadcn-svelte components render hrefs handed in by the app.

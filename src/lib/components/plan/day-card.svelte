@@ -79,7 +79,7 @@
 				<Button
 					variant="ghost"
 					size="icon-touch"
-					class="press text-muted-foreground"
+					class="text-muted-foreground"
 					aria-label={t('plan.addTo', { slot: de.plan.slots[slot] })}
 					onclick={() => onadd(slot)}
 				>

@@ -11,7 +11,6 @@
 
 	let {
 		ref = $bindable(null),
-		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- HTMLInputAttributes types value as any
 		value = $bindable(),
 		type,
 		files = $bindable(),

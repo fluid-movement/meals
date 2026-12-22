@@ -1,6 +1,6 @@
 import { defineConfig } from 'drizzle-kit';
 
-// `pnpm db:generate` needs no database; `db:push`, `db:migrate` and `db:studio` use DATABASE_URL
+// `pnpm db:generate` needs no database; `db:studio` uses DATABASE_URL
 // (the compose database by default, see .env.example).
 export default defineConfig({
 	schema: './src/lib/server/db/schema.ts',

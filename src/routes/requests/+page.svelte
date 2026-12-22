@@ -47,7 +47,7 @@
 
 {#if data.requests.length === 0}
 	<EmptyState icon={icons.wish} title={de.requests.emptyTitle} text={de.requests.emptyText}>
-		<Button href={resolve('/meals')} size="touch" class="press">
+		<Button href={resolve('/meals')}>
 			{de.requests.toMeals}
 		</Button>
 	</EmptyState>
@@ -99,8 +99,7 @@
 				<div class="flex gap-2">
 					<Button
 						type="button"
-						size="touch"
-						class="press flex-1"
+						class="flex-1"
 						onclick={() => {
 							assignId = r.id;
 							assignOpen = true;
@@ -123,8 +122,6 @@
 							type="submit"
 							variant="secondary"
 							disabled={busy}
-							size="touch"
-							class="press"
 							aria-label={de.requests.remove}
 						>
 							<icons.delete aria-hidden="true" class="size-5" />

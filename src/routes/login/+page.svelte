@@ -27,7 +27,7 @@
 			<div aria-hidden="true" class="wobble mb-2 flex justify-center text-primary">
 				<icons.brand aria-hidden="true" class="size-16 shrink-0" />
 			</div>
-			<Card.Title class="font-display text-2xl"><h1>{de.login.title}</h1></Card.Title>
+			<Card.Title class="text-2xl"><h1>{de.login.title}</h1></Card.Title>
 			<Card.Description>{de.login.subtitle}</Card.Description>
 		</Card.Header>
 		<Card.Content>
@@ -73,7 +73,7 @@
 						<Alert.Description>{form.error}</Alert.Description>
 					</Alert.Root>
 				{/if}
-				<Button type="submit" disabled={submitting} size="touch" class="press">
+				<Button type="submit" disabled={submitting}>
 					{submitting ? de.login.submitting : de.login.submit}
 				</Button>
 			</form>

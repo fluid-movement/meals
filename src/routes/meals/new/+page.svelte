@@ -106,8 +106,6 @@
 								variant="secondary"
 								formaction="{resolve('/meals/[id]', { id: dup.id })}?/restore"
 								formnovalidate
-								size="touch"
-								class="press"
 							>
 								<icons.restore data-icon="inline-start" aria-hidden="true" />
 								{de.meals.duplicateRestore}
@@ -122,8 +120,7 @@
 				value="1"
 				variant="outline"
 				disabled={submitting}
-				size="touch"
-				class="press justify-self-start"
+				class="justify-self-start"
 			>
 				{de.meals.saveAnyway}
 			</Button>
@@ -131,10 +128,10 @@
 	{/if}
 
 	<div class="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-		<Button type="submit" disabled={submitting} size="touch" class="press">
+		<Button type="submit" disabled={submitting}>
 			{de.common.save}
 		</Button>
-		<Button href={resolve('/meals')} variant="ghost" size="touch" class="press">
+		<Button href={resolve('/meals')} variant="ghost">
 			{de.common.cancel}
 		</Button>
 	</div>

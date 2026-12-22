@@ -71,8 +71,9 @@
 
 	const BrandIcon = icons.brand;
 
-	// Keeps toasts below the iPhone status bar and notch (viewport-fit=cover).
-	const toastOffset = { top: 'max(1rem, env(safe-area-inset-top))' };
+	// Toasts sit above the phone's tab bar and home indicator, clear of the page header's buttons.
+	// Also used on desktop: the tab bar shows up to `md`, past sonner's own mobile breakpoint.
+	const toastOffset = { bottom: 'calc(5rem + env(safe-area-inset-bottom))' };
 
 	const linkBase =
 		'press flex items-center justify-center gap-1 text-sm font-medium transition-colors';
@@ -85,7 +86,7 @@
 
 <ModeWatcher disableHeadScriptInjection />
 <Toaster
-	position="top-center"
+	position="bottom-center"
 	richColors
 	offset={toastOffset}
 	mobileOffset={toastOffset}

@@ -185,8 +185,6 @@
 		<div class="flex flex-wrap items-center gap-3">
 			<Button
 				variant="secondary"
-				size="touch"
-				class="press"
 				aria-describedby="import-file-name"
 				onclick={() => fileInput?.click()}
 			>
@@ -300,12 +298,12 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#if report?.ok}
-			<Button size="touch" class="press" disabled={busy} onclick={requestImport}>
+			<Button disabled={busy} onclick={requestImport}>
 				<icons.confirm data-icon="inline-start" aria-hidden="true" />
 				{s.confirm}
 			</Button>
 		{:else}
-			<Button size="touch" class="press" disabled={busy || !file} onclick={preview}>
+			<Button disabled={busy || !file} onclick={preview}>
 				<icons.preview data-icon="inline-start" aria-hidden="true" />
 				{s.preview}
 			</Button>
@@ -316,7 +314,7 @@
 			</p>
 		{/if}
 		{#if file}
-			<Button variant="outline" size="touch" class="press" disabled={busy} onclick={reset}>
+			<Button variant="outline" disabled={busy} onclick={reset}>
 				{s.reset}
 			</Button>
 		{/if}
@@ -326,19 +324,17 @@
 <Dialog.Root bind:open={confirmOpen}>
 	<Dialog.Content>
 		<Dialog.Header>
-			<Dialog.Title class="font-display text-xl">
+			<Dialog.Title class="text-xl">
 				{isBackup ? s.restoreTitle : s.overwriteTitle}
 			</Dialog.Title>
 			<Dialog.Description>{isBackup ? s.restoreText : s.overwriteText}</Dialog.Description>
 		</Dialog.Header>
 		<div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-			<Button variant="ghost" size="touch" class="press" onclick={() => (confirmOpen = false)}>
+			<Button variant="ghost" onclick={() => (confirmOpen = false)}>
 				{de.common.cancel}
 			</Button>
 			<Button
 				variant="destructive"
-				size="touch"
-				class="press"
 				disabled={busy}
 				onclick={() => {
 					confirmOpen = false;

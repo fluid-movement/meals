@@ -72,15 +72,10 @@
 	{/if}
 
 	<div class="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-		<Button type="submit" disabled={submitting} size="touch" class="press">
+		<Button type="submit" disabled={submitting}>
 			{de.common.save}
 		</Button>
-		<Button
-			href={resolve('/meals/[id]', { id: data.id })}
-			variant="ghost"
-			size="touch"
-			class="press"
-		>
+		<Button href={resolve('/meals/[id]', { id: data.id })} variant="ghost">
 			{de.common.cancel}
 		</Button>
 	</div>

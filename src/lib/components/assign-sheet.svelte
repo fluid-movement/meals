@@ -83,12 +83,9 @@
 </script>
 
 <Sheet.Root bind:open>
-	<Sheet.Content
-		side="bottom"
-		class="mx-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
-	>
+	<Sheet.Content side="bottom" class="max-h-[90dvh] overflow-y-auto">
 		<Sheet.Header>
-			<Sheet.Title class="font-display text-xl">{title}</Sheet.Title>
+			<Sheet.Title class="text-xl">{title}</Sheet.Title>
 			{#if description}<Sheet.Description>{description}</Sheet.Description>{/if}
 		</Sheet.Header>
 		<form
@@ -160,7 +157,7 @@
 				<CookChoice {cooks} bind:value={cookId} />
 			{/if}
 
-			<Button type="submit" disabled={busy || !isIsoDate(date)} size="touch" class="press">
+			<Button type="submit" disabled={busy || !isIsoDate(date)}>
 				{submitLabel}
 			</Button>
 		</form>

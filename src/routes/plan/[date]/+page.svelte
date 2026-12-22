@@ -22,12 +22,7 @@
 
 <PageHeader title={formatLongDate(data.date)} subtitle={relativeLabel(data.date, today.current)}>
 	{#snippet actions()}
-		<Button
-			href="{resolve('/plan')}?week={data.date}"
-			variant="secondary"
-			size="touch"
-			class="press"
-		>
+		<Button href="{resolve('/plan')}?week={data.date}" variant="secondary">
 			<icons.plan data-icon="inline-start" aria-hidden="true" />
 			{de.plan.weekView}
 		</Button>
@@ -35,28 +30,16 @@
 </PageHeader>
 
 <nav class="mb-4 flex items-center justify-between gap-2" aria-label={de.plan.dayTitle}>
-	<Button
-		href={dayHref(addDays(data.date, -1))}
-		variant="secondary"
-		size="touch"
-		class="press"
-		aria-label={de.plan.prevDay}
-	>
+	<Button href={dayHref(addDays(data.date, -1))} variant="secondary" aria-label={de.plan.prevDay}>
 		<icons.prev aria-hidden="true" class="size-5" />
 	</Button>
 	{#if data.date !== today.current}
-		<Button href={dayHref(today.current)} variant="ghost" size="touch" class="press">
+		<Button href={dayHref(today.current)} variant="ghost">
 			<icons.today data-icon="inline-start" aria-hidden="true" />
 			{de.plan.todayView}
 		</Button>
 	{/if}
-	<Button
-		href={dayHref(addDays(data.date, 1))}
-		variant="secondary"
-		size="touch"
-		class="press"
-		aria-label={de.plan.nextDay}
-	>
+	<Button href={dayHref(addDays(data.date, 1))} variant="secondary" aria-label={de.plan.nextDay}>
 		<icons.next aria-hidden="true" class="size-5" />
 	</Button>
 </nav>

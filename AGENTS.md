@@ -12,6 +12,8 @@ Private meal inspiration PWA for two people (SvelteKit, Drizzle on PostgreSQL, B
 
 Fun and functional, colorful and a bit silly. Playful palette, rounded shapes and friendly microcopy; no emojis in the UI; icons are lucide (`@lucide/svelte`, one icon per concept via `src/lib/components/app/icons.ts`); illustrations are fine. Tap targets stay large and layouts stay clear. Mobile-first (installed PWA on phones), desktop must work too. Build UI with shadcn-svelte (see `.agents/skills/shadcn-svelte`) and theme via the CSS variables in `src/routes/layout.css`.
 
+Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat them.
+
 ## Security
 
 - Never render user content with `{@html}`; the CSP (`vite.config.ts`, `kit.csp`) is a second layer, not a licence.

@@ -21,12 +21,7 @@
 <header class="mb-6">
 	{#if backHref}
 		<div class="mb-4">
-			<Button
-				href={backHref}
-				variant="ghost"
-				size="touch"
-				class="press -ml-3 px-3 text-muted-foreground"
-			>
+			<Button href={backHref} variant="ghost" class="-ml-3 px-3 text-muted-foreground">
 				<icons.back data-icon="inline-start" aria-hidden="true" />
 				{de.common.back}
 			</Button>

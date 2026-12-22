@@ -37,7 +37,7 @@
 				bind:ref={trigger}
 				variant="ghost"
 				size="icon"
-				class="press size-11 text-muted-foreground"
+				class="size-11 text-muted-foreground"
 				aria-label={t('meals.rowActions', { name })}
 			>
 				<icons.rowMenu aria-hidden="true" class="size-6" />

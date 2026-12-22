@@ -166,7 +166,7 @@
 			{de.search.liked}
 		</Toggle>
 		{#if active}
-			<Button type="button" variant="ghost" size="touch" class="press" onclick={filters.reset}>
+			<Button type="button" variant="ghost" onclick={filters.reset}>
 				{de.search.reset}
 			</Button>
 		{/if}
@@ -189,6 +189,7 @@
 					{#snippet actions()}
 						<LikeButton
 							mealId={meal.id}
+							name={meal.name}
 							liked={meal.liked}
 							class="size-11"
 							action={actionUrl('toggleLike')}

@@ -28,9 +28,9 @@
 <div class="mx-auto w-full max-w-3xl">
 	<EmptyState icon={view.icon} title={view.title} text={view.text} level={1}>
 		<div class="flex flex-wrap justify-center gap-2">
-			<Button href={resolve('/plan')} size="touch" class="press">{s.toPlan}</Button>
+			<Button href={resolve('/plan')}>{s.toPlan}</Button>
 			{#if page.status >= 500}
-				<Button variant="secondary" size="touch" class="press" onclick={() => location.reload()}>
+				<Button variant="secondary" onclick={() => location.reload()}>
 					{de.common.retry}
 				</Button>
 			{/if}

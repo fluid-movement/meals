@@ -39,10 +39,6 @@ export const de = {
 		search: 'Suchen …',
 		empty: 'Nichts gefunden.'
 	},
-	command: {
-		title: 'Befehle',
-		description: 'Such nach einem Befehl …'
-	},
 	login: {
 		title: 'Schön, dass du da bist!',
 		subtitle: 'Melde dich an und hol dir Appetit.',
@@ -126,7 +122,7 @@ export const de = {
 			3: 'Kochprojekt'
 		},
 		effortLevel: 'Aufwand {n} von 3',
-		like: 'Gefällt mir',
+		like: '{name} gefällt mir',
 		rowActions: 'Weitere Aktionen für {name}',
 		history: {
 			title: 'Schon gegessen',
@@ -140,6 +136,7 @@ export const de = {
 			prep: '{n} Min. vorbereiten',
 			cook: '{n} Min. kochen',
 			servings: '{n} Portionen',
+			servingsOne: '1 Portion',
 			notes: 'Notizen',
 			source: 'Quelle'
 		},
@@ -528,8 +525,15 @@ export const de = {
 	}
 } as const;
 
+/** Every dotted path that leads to a string. */
+type Paths<T> = {
+	[K in keyof T & (string | number)]: T[K] extends string ? `${K}` : `${K}.${Paths<T[K]>}`;
+}[keyof T & (string | number)];
+
+export type TextPath = Paths<typeof de>;
+
 /** Looks up a dotted path ("nav.plan") and replaces {name} placeholders. */
-export function t(path: string, params: Record<string, string | number> = {}): string {
+export function t(path: TextPath, params: Record<string, string | number> = {}): string {
 	let value: unknown = de;
 	for (const part of path.split('.')) {
 		value = (value as Record<string, unknown> | undefined)?.[part];

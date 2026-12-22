@@ -84,10 +84,10 @@
 {#if libraryEmpty}
 	<EmptyState icon={icons.meal} title={de.suggest.emptyTitle} text={de.suggest.emptyText}>
 		<div class="flex flex-wrap justify-center gap-2">
-			<Button href={resolve('/meals/new')} size="touch" class="press">
+			<Button href={resolve('/meals/new')}>
 				{de.suggest.create}
 			</Button>
-			<Button href={resolve('/settings/data')} variant="secondary" size="touch" class="press">
+			<Button href={resolve('/settings/data')} variant="secondary">
 				{de.suggest.import}
 			</Button>
 		</div>
@@ -100,7 +100,7 @@
 			<div class="bob text-primary" aria-hidden="true">
 				<icons.surprise aria-hidden="true" class="size-16 shrink-0" />
 			</div>
-			<Button size="touch" class="press px-8" onclick={roll}>
+			<Button class="px-8" onclick={roll}>
 				{de.suggest.pick}
 			</Button>
 		{:else}
@@ -123,11 +123,11 @@
 				{picked.name}
 			</h2>
 			<div class="flex flex-wrap justify-center gap-2">
-				<Button size="touch" class="press" onclick={() => (assignOpen = true)}>
+				<Button onclick={() => (assignOpen = true)}>
 					<icons.schedule data-icon="inline-start" aria-hidden="true" />
 					{de.suggest.accept}
 				</Button>
-				<Button variant="secondary" size="touch" class="press" onclick={roll}>
+				<Button variant="secondary" onclick={roll}>
 					<icons.surprise data-icon="inline-start" aria-hidden="true" />
 					{de.suggest.reroll}
 				</Button>
@@ -210,7 +210,7 @@
 				{de.suggest.liked}
 			</Toggle>
 			{#if active}
-				<Button type="button" variant="ghost" size="touch" class="press" onclick={filters.reset}>
+				<Button type="button" variant="ghost" onclick={filters.reset}>
 					{de.suggest.reset}
 				</Button>
 			{/if}

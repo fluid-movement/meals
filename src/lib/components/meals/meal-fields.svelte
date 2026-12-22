@@ -185,13 +185,7 @@
 </div>
 
 {#if pasteUrl}
-	<Button
-		type="button"
-		variant="outline"
-		size="touch"
-		class="press self-start"
-		onclick={pasteFromClipboard}
-	>
+	<Button type="button" variant="outline" class="self-start" onclick={pasteFromClipboard}>
 		<icons.paste data-icon="inline-start" aria-hidden="true" />
 		{f.pasteUrl}
 	</Button>
@@ -234,7 +228,7 @@
 							type="button"
 							variant="ghost"
 							size="icon-touch"
-							class="press shrink-0"
+							class="shrink-0"
 							aria-label={f.removeUrl}
 							onclick={() => {
 								urls.splice(i, 1);
@@ -247,13 +241,7 @@
 				</div>
 			{/each}
 			{@render fieldError(errors.urls, 'meal-urls-error')}
-			<Button
-				type="button"
-				variant="outline"
-				size="touch"
-				class="press self-start"
-				onclick={() => urls.push('')}
-			>
+			<Button type="button" variant="outline" class="self-start" onclick={() => urls.push('')}>
 				<icons.add data-icon="inline-start" aria-hidden="true" />
 				{f.addUrl}
 			</Button>

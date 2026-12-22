@@ -42,10 +42,10 @@
 		<div class="flex flex-col gap-2 text-sm">
 			<p class="text-muted-foreground">{de.suggest.emptyText}</p>
 			<div class="flex flex-wrap gap-2">
-				<Button href={resolve('/meals/new')} variant="outline" size="touch" class="press">
+				<Button href={resolve('/meals/new')} variant="outline">
 					{de.suggest.create}
 				</Button>
-				<Button href={resolve('/settings/data')} variant="outline" size="touch" class="press">
+				<Button href={resolve('/settings/data')} variant="outline">
 					{de.suggest.import}
 				</Button>
 			</div>

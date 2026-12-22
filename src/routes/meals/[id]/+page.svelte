@@ -59,7 +59,7 @@
 
 <PageHeader title={meal.name} backHref={resolve('/meals')}>
 	{#snippet actions()}
-		<LikeButton mealId={meal.id} liked={meal.liked} />
+		<LikeButton mealId={meal.id} name={meal.name} liked={meal.liked} />
 	{/snippet}
 </PageHeader>
 
@@ -72,13 +72,7 @@
 			<icons.archive aria-hidden="true" class="size-5 shrink-0" />{de.meals.archivedNotice}
 		</p>
 		<form method="POST" action="?/restore" {@attach actionEnhance(de.meals.restored)}>
-			<Button
-				type="submit"
-				variant="secondary"
-				disabled={busy}
-				size="touch"
-				class="press w-full sm:w-auto"
-			>
+			<Button type="submit" variant="secondary" disabled={busy} class="w-full sm:w-auto">
 				<icons.restore data-icon="inline-start" aria-hidden="true" />
 				{de.meals.restore}
 			</Button>
@@ -130,7 +124,9 @@
 				<li>
 					<Badge variant="secondary" size="lg" class="font-normal">
 						<icons.servings aria-hidden="true" />
-						{t('meals.detail.servings', { n: meal.servings })}
+						{meal.servings === 1
+							? de.meals.detail.servingsOne
+							: t('meals.detail.servings', { n: meal.servings })}
 					</Badge>
 				</li>
 			{/if}
@@ -140,7 +136,7 @@
 	{#if meal.urls.length > 0 || meal.book_title || meal.book_page}
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center gap-2 font-display text-lg">
+				<Card.Title class="flex items-center gap-2 text-lg">
 					<icons.book aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.meals.detail
 						.source}
 				</Card.Title>
@@ -178,7 +174,7 @@
 
 	<Card.Root>
 		<Card.Header>
-			<Card.Title class="flex items-center gap-2 font-display text-lg">
+			<Card.Title class="flex items-center gap-2 text-lg">
 				<icons.history aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.meals.history
 					.title}
 			</Card.Title>
@@ -218,7 +214,7 @@
 	{#if meal.notes}
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center gap-2 font-display text-lg">
+				<Card.Title class="flex items-center gap-2 text-lg">
 					<icons.note aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.meals.detail
 						.notes}
 				</Card.Title>
@@ -230,7 +226,7 @@
 	{/if}
 
 	<div class="mt-2 flex flex-col gap-2 sm:flex-row">
-		<Button href={resolve('/meals/[id]/edit', { id: meal.id })} size="touch" class="press">
+		<Button href={resolve('/meals/[id]/edit', { id: meal.id })}>
 			<icons.edit data-icon="inline-start" aria-hidden="true" />
 			{de.common.edit}
 		</Button>
@@ -238,7 +234,7 @@
 			<Dialog.Root bind:open={archiveOpen}>
 				<Dialog.Trigger>
 					{#snippet child({ props })}
-						<Button {...props} variant="outline" size="touch" class="press">
+						<Button {...props} variant="outline">
 							<icons.archive data-icon="inline-start" aria-hidden="true" />
 							{de.meals.archive}
 						</Button>
@@ -246,7 +242,7 @@
 				</Dialog.Trigger>
 				<Dialog.Content>
 					<Dialog.Header>
-						<Dialog.Title class="font-display text-xl">{de.meals.archiveConfirmTitle}</Dialog.Title>
+						<Dialog.Title class="text-xl">{de.meals.archiveConfirmTitle}</Dialog.Title>
 						<Dialog.Description>{de.meals.archiveConfirmText}</Dialog.Description>
 					</Dialog.Header>
 					<form
@@ -255,16 +251,10 @@
 						class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
 						{@attach actionEnhance(de.meals.archived)}
 					>
-						<Button
-							type="button"
-							variant="ghost"
-							size="touch"
-							class="press"
-							onclick={() => (archiveOpen = false)}
-						>
+						<Button type="button" variant="ghost" onclick={() => (archiveOpen = false)}>
 							{de.common.cancel}
 						</Button>
-						<Button type="submit" variant="destructive" disabled={busy} size="touch" class="press">
+						<Button type="submit" variant="destructive" disabled={busy}>
 							{de.meals.archive}
 						</Button>
 					</form>

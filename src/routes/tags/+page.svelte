@@ -155,8 +155,6 @@
 					<Button
 						type="button"
 						variant="secondary"
-						size="touch"
-						class="press"
 						onclick={() => openDialog({ kind: 'merge', source: pair.a, target: pair.b })}
 					>
 						<icons.merge data-icon="inline-start" aria-hidden="true" />
@@ -191,7 +189,6 @@
 							type="button"
 							variant="ghost"
 							size="icon-touch"
-							class="press"
 							aria-label={t('tags.renameLabel', { name: tag.name })}
 							onclick={() => openDialog({ kind: 'tag', id: tag.id })}
 						>
@@ -201,7 +198,6 @@
 							type="button"
 							variant="ghost"
 							size="icon-touch"
-							class="press"
 							aria-label={t('tags.mergeLabel', { name: tag.name })}
 							disabled={data.tags.length < 2}
 							onclick={() =>
@@ -217,7 +213,6 @@
 							type="button"
 							variant="ghost"
 							size="icon-touch"
-							class="press"
 							aria-label={t('tags.deleteLabel', { name: tag.name })}
 							onclick={() => openDialog({ kind: 'delete', id: tag.id })}
 						>
@@ -244,7 +239,6 @@
 						type="button"
 						variant="ghost"
 						size="icon-touch"
-						class="press"
 						aria-label={t('tags.renameCategoryLabel', { name: category.name })}
 						onclick={() => openDialog({ kind: 'category', id: category.id })}
 					>
@@ -254,7 +248,6 @@
 						type="button"
 						variant="ghost"
 						size="icon-touch"
-						class="press"
 						aria-label={t('tags.deleteCategoryLabel', { name: category.name })}
 						onclick={() => openDialog({ kind: 'deleteCategory', id: category.id })}
 					>
@@ -282,7 +275,7 @@
 				{...invalid('createCategory')}
 			/>
 		</div>
-		<Button type="submit" disabled={busy} size="touch" class="press">
+		<Button type="submit" disabled={busy}>
 			<icons.add data-icon="inline-start" aria-hidden="true" />
 			{s.createCategory}
 		</Button>
@@ -307,7 +300,7 @@
 	<Dialog.Content>
 		{#if dialog?.kind === 'tag' && current}
 			<Dialog.Header>
-				<Dialog.Title class="font-display text-xl">{s.rename}</Dialog.Title>
+				<Dialog.Title class="text-xl">{s.rename}</Dialog.Title>
 				<Dialog.Description>{s.renameHint}</Dialog.Description>
 			</Dialog.Header>
 			<form
@@ -343,13 +336,13 @@
 						{/each}
 					</Select.Content>
 				</Select.Root>
-				<Button type="submit" disabled={busy} size="touch" class="press">
+				<Button type="submit" disabled={busy}>
 					{de.common.save}
 				</Button>
 			</form>
 		{:else if dialog?.kind === 'merge' && mergeSource && mergeTarget}
 			<Dialog.Header>
-				<Dialog.Title class="font-display text-xl">{s.mergeTitle}</Dialog.Title>
+				<Dialog.Title class="text-xl">{s.mergeTitle}</Dialog.Title>
 				<Dialog.Description>
 					{t('tags.mergeText', { source: mergeSource.name, target: mergeTarget.name })}
 				</Dialog.Description>
@@ -380,8 +373,6 @@
 					<Button
 						type="button"
 						variant="outline"
-						size="touch"
-						class="press"
 						onclick={() => {
 							if (dialog?.kind === 'merge')
 								dialog = { kind: 'merge', source: dialog.target, target: dialog.source };
@@ -395,14 +386,14 @@
 					{t('tags.mergeAffected', { n: mergeSource.meal_count })}
 				</p>
 				{@render errorLine('mergeTags')}
-				<Button type="submit" disabled={busy} size="touch" class="press">
+				<Button type="submit" disabled={busy}>
 					<icons.merge data-icon="inline-start" aria-hidden="true" />
 					{s.merge}
 				</Button>
 			</form>
 		{:else if dialog?.kind === 'delete' && current}
 			<Dialog.Header>
-				<Dialog.Title class="font-display text-xl">{s.deleteTitle}</Dialog.Title>
+				<Dialog.Title class="text-xl">{s.deleteTitle}</Dialog.Title>
 				<Dialog.Description>
 					{t(current.meal_count === 1 ? 'tags.deleteTextOne' : 'tags.deleteText', {
 						name: current.name,
@@ -418,22 +409,16 @@
 			>
 				<input type="hidden" name="id" value={current.id} />
 				{@render errorLine('deleteTag')}
-				<Button
-					type="button"
-					variant="ghost"
-					size="touch"
-					class="press"
-					onclick={() => (open = false)}
-				>
+				<Button type="button" variant="ghost" onclick={() => (open = false)}>
 					{de.common.cancel}
 				</Button>
-				<Button type="submit" variant="destructive" disabled={busy} size="touch" class="press">
+				<Button type="submit" variant="destructive" disabled={busy}>
 					{de.common.delete}
 				</Button>
 			</form>
 		{:else if dialog?.kind === 'category' && currentCategory}
 			<Dialog.Header>
-				<Dialog.Title class="font-display text-xl">{s.rename}</Dialog.Title>
+				<Dialog.Title class="text-xl">{s.rename}</Dialog.Title>
 			</Dialog.Header>
 			<form
 				method="POST"
@@ -453,7 +438,7 @@
 					{...invalid('renameCategory')}
 				/>
 				{@render errorLine('renameCategory')}
-				<Button type="submit" disabled={busy} size="touch" class="press">
+				<Button type="submit" disabled={busy}>
 					{de.common.save}
 				</Button>
 			</form>
@@ -483,13 +468,7 @@
 								{/each}
 							</Select.Content>
 						</Select.Root>
-						<Button
-							type="submit"
-							variant="secondary"
-							disabled={busy || !mergeCategoryValue}
-							size="touch"
-							class="press"
-						>
+						<Button type="submit" variant="secondary" disabled={busy || !mergeCategoryValue}>
 							<icons.merge data-icon="inline-start" aria-hidden="true" />
 							{s.merge}
 						</Button>
@@ -499,7 +478,7 @@
 			{/if}
 		{:else if dialog?.kind === 'deleteCategory' && currentCategory}
 			<Dialog.Header>
-				<Dialog.Title class="font-display text-xl">{s.deleteCategoryTitle}</Dialog.Title>
+				<Dialog.Title class="text-xl">{s.deleteCategoryTitle}</Dialog.Title>
 				<Dialog.Description>{s.deleteCategoryText}</Dialog.Description>
 			</Dialog.Header>
 			<form
@@ -510,16 +489,10 @@
 			>
 				<input type="hidden" name="id" value={currentCategory.id} />
 				{@render errorLine('deleteCategory')}
-				<Button
-					type="button"
-					variant="ghost"
-					size="touch"
-					class="press"
-					onclick={() => (open = false)}
-				>
+				<Button type="button" variant="ghost" onclick={() => (open = false)}>
 					{de.common.cancel}
 				</Button>
-				<Button type="submit" variant="destructive" disabled={busy} size="touch" class="press">
+				<Button type="submit" variant="destructive" disabled={busy}>
 					{de.common.delete}
 				</Button>
 			</form>

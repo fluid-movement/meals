@@ -80,13 +80,10 @@
 </script>
 
 <Sheet.Root bind:open>
-	<Sheet.Content
-		side="bottom"
-		class="mx-auto max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
-	>
+	<Sheet.Content side="bottom" class="max-h-[90dvh] overflow-y-auto">
 		{#if item}
 			<Sheet.Header>
-				<Sheet.Title class="font-display text-xl">
+				<Sheet.Title class="text-xl">
 					<SlotIcon of={item.slot} class="mr-1 inline-block size-5 align-[-0.15em] text-primary" />
 					{item.meal.name}
 				</Sheet.Title>
@@ -108,13 +105,7 @@
 							>
 								<input type="hidden" name="id" value={item.id} />
 								<input type="hidden" name="direction" value={btn.dir} />
-								<Button
-									type="submit"
-									variant="outline"
-									disabled={busy || btn.off}
-									size="touch"
-									class="press w-full"
-								>
+								<Button type="submit" variant="outline" disabled={busy || btn.off} class="w-full">
 									<btn.icon data-icon="inline-start" aria-hidden="true" />
 									{btn.label}
 								</Button>
@@ -143,7 +134,7 @@
 						/>
 					</div>
 					<CookChoice {cooks} bind:value={cookId} />
-					<Button type="submit" disabled={busy} size="touch" class="press">
+					<Button type="submit" disabled={busy}>
 						{de.plan.item.save}
 					</Button>
 				</form>
@@ -152,8 +143,6 @@
 					<Button
 						type="button"
 						variant="secondary"
-						size="touch"
-						class="press"
 						onclick={() => {
 							close();
 							onmove(item);
@@ -165,8 +154,6 @@
 					<Button
 						type="button"
 						variant="secondary"
-						size="touch"
-						class="press"
 						onclick={() => {
 							close();
 							onduplicate(item);
@@ -175,12 +162,7 @@
 						<icons.duplicate data-icon="inline-start" aria-hidden="true" />
 						{de.plan.item.duplicate}
 					</Button>
-					<Button
-						href={resolve('/meals/[id]', { id: item.meal.id })}
-						variant="outline"
-						size="touch"
-						class="press"
-					>
+					<Button href={resolve('/meals/[id]', { id: item.meal.id })} variant="outline">
 						<icons.meal data-icon="inline-start" aria-hidden="true" />
 						{de.plan.item.showMeal}
 					</Button>
@@ -191,13 +173,7 @@
 						{@attach removeForm(item.meal.name)}
 					>
 						<input type="hidden" name="id" value={item.id} />
-						<Button
-							type="submit"
-							variant="destructive"
-							disabled={busy}
-							size="touch"
-							class="press w-full"
-						>
+						<Button type="submit" variant="destructive" disabled={busy} class="w-full">
 							<icons.delete data-icon="inline-start" aria-hidden="true" />
 							{de.plan.item.remove}
 						</Button>

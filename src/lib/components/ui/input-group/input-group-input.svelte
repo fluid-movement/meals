@@ -1,5 +1,4 @@
 <script lang="ts">
-	/* eslint-disable @typescript-eslint/no-unsafe-argument -- lint cannot type props of a .svelte component imported through an index.ts */
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { cn } from '#lib/utils.js';
 	import type { ComponentProps } from 'svelte';
