@@ -158,7 +158,8 @@
 				<Button
 					type="button"
 					variant="ghost"
-					class="press size-11 shrink-0 rounded-full"
+					size="icon-touch"
+					class="press shrink-0"
 					aria-label={p.dismiss}
 					onclick={() => (suggestionsHidden = true)}
 				>
@@ -238,12 +239,7 @@
 				</Select.Root>
 			</div>
 		{/if}
-		<Button
-			type="button"
-			variant="outline"
-			class="press h-12 rounded-full px-5 text-base"
-			onclick={addNew}
-		>
+		<Button type="button" variant="outline" size="touch" class="press" onclick={addNew}>
 			<icons.add data-icon="inline-start" aria-hidden="true" />
 			{p.add}
 		</Button>

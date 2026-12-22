@@ -3,6 +3,7 @@
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { planForm } from '#lib/components/plan/plan-form.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
@@ -31,7 +32,7 @@
 
 {#if data.requests.length === 0}
 	<EmptyState icon={icons.wish} title={de.requests.emptyTitle} text={de.requests.emptyText}>
-		<Button href={resolve('/meals')} class="press h-11 rounded-full px-6 text-base">
+		<Button href={resolve('/meals')} size="touch" class="press">
 			{de.requests.toMeals}
 		</Button>
 	</EmptyState>
@@ -59,9 +60,9 @@
 					<div class="flex min-w-0 flex-col">
 						<a
 							href={resolve('/meals/[id]', { id: r.meal.id })}
-							class="truncate font-display text-lg font-semibold hover:underline"
+							class="flex min-h-11 min-w-0 items-center font-display text-lg font-semibold hover:underline"
 						>
-							{r.meal.name}
+							<span class="truncate">{r.meal.name}</span>
 						</a>
 						<span class="text-sm text-muted-foreground">
 							{r.requested_by_name
@@ -70,12 +71,10 @@
 							· {formatTimestamp(r.requested_at, data.appTimeZone)}
 						</span>
 						{#if r.planned_date}
-							<span
-								class="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-accent px-3 py-0.5 text-sm text-accent-foreground"
-							>
-								<icons.scheduled aria-hidden="true" class="size-4 shrink-0" />
+							<Badge variant="accent" size="lg" class="mt-1 py-0.5 font-normal">
+								<icons.scheduled aria-hidden="true" />
 								{t('requests.plannedOn', { day: formatDayShort(r.planned_date) })}
-							</span>
+							</Badge>
 						{/if}
 					</div>
 				</div>
@@ -85,7 +84,8 @@
 				<div class="flex gap-2">
 					<Button
 						type="button"
-						class="press h-11 flex-1 rounded-full text-base"
+						size="touch"
+						class="press flex-1"
 						onclick={() => {
 							assignId = r.id;
 							assignOpen = true;
@@ -105,7 +105,8 @@
 							type="submit"
 							variant="secondary"
 							disabled={busy}
-							class="press h-11 rounded-full px-4 text-base"
+							size="touch"
+							class="press"
 							aria-label={de.requests.remove}
 						>
 							<icons.delete aria-hidden="true" class="size-5" />

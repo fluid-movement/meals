@@ -285,3 +285,9 @@
 * [Toggle variants and ToggleGroup context moved to .ts modules](/decisions/01MAEAYPDCKN5V0XGJC5203YWK.md) - The generated code exported `toggleVariants` and the ToggleGroup context helpers from component module scripts.
 * [Generated English strings go through de.ts](/decisions/01MAEAYPDD6P4TCK8N2S2XXZKJ.md) - The only English defaults the CLI generated were in `command-dialog.svelte` ("Command Palette", "Search for a command to run...").
 * [Select, Combobox, radio, toggle and Collapsible boxes are at least 44px everywhere](/decisions/01MAEAYPDF5NCJNN9N9DEJWB6M.md) - Select items and Command items have `min-h-11 text-base`.
+* [`touch` and `icon-touch` sizes in the button tv(); default and icon unchanged](/decisions/01MAECDFPRW95ZC2A02K5JKWWC.md) - - `touch` = `h-11 gap-1.5 px-5 text-base`, with inline-icon padding of `pl-4`/`pr-4`.
+* [Close buttons are `size-11` at every pointer; header padding is not the same on Sheet and Dialog](/decisions/01MAECDFPTSB74P37XZG6JT7H7.md) - - The close button is `size="icon"` plus `class="size-11"`.
+* [Badge got app variants and an `lg` size; Alert got app variants](/decisions/01MAECDFPWP99GSTGXSC2XTGMK.md) - To keep the existing look without colour overrides at call sites, I added theme-token variants following styling.md and customization.md: - **Badge variants:** `accent`, `muted`, `primary-soft`.
+* [Which Alerts carry `role="alert"`](/decisions/01MAECDFPYJ6MEHP9HBRWGW0ZD.md) - Alert renders `role="alert"`, and callers can override it because `{...restProps}` comes after it.
+* [Day-card header layout](/decisions/01MAECDFPZFY4DC1VFYWJ8VEWB.md) - - The day link is `flex min-h-11 items-center`, with an inner `flex-wrap items-baseline` span so weekday and date keep their shared baseline.
+* [Other tap-target fixes the 375px sweep found](/decisions/01MAECDFQ1CTQTQA0RVCSW9GAR.md) - - **Combobox search input:** `ui/command/command-input.svelte` measured 42px, because its 44px InputGroup has a border.

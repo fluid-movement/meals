@@ -98,3 +98,6 @@
 * [`shadcn-svelte add` overwrote existing ui files although `-y`/`--overwrite` were not passed](/findings/01MAEAYPDHQK07SMQ2R1ME71ZM.md) - `shadcn-svelte@1.8.2 add select radio-group toggle toggle-group collapsible popover command` needs a TTY, and it exits without doing anything when stdin is closed.
 * [The generated shadcn-svelte Select does have a `Select.Value`](/findings/01MAEAYPDJN7SDGV4ZKPSNFQC3.md) - The current registry generates `select-value.svelte` and exports `Value`, contrary to the brief.
 * [Type-aware ESLint cannot type .svelte components imported through an index.ts](/findings/01MAEAYPDMXG4WCXC73R2HD68B.md) - Props and module exports of `.svelte` files imported through `index.ts` come out as `any` or error types under the projectService lint.
+* [`shadcn-svelte add badge alert` needs a pty; with one it overwrote nothing](/findings/01MAECDFQ3XQCHX4RTX7ZCM9AY.md) - - **With stdin closed:** the CLI showed the "Ready to install" prompt and exited without installing.
+* [Checker-script results (throwaway, not committed)](/findings/01MAECDFQ4PTBCVJ8YY3M5286N.md) - - **Setup:** Playwright with `devices['iPhone 13']` and hasTouch on `pnpm dev --port 5199`, against the throwaway database `mi_ds2b_98558` (now dropped).
+* [Checks run](/findings/01MAECDFQ6ZRWJJCS1FM3H2D98.md) - - `pnpm check`: 0 errors.

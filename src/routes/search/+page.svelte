@@ -206,12 +206,7 @@
 			{de.search.liked}
 		</Toggle>
 		{#if active}
-			<Button
-				type="button"
-				variant="ghost"
-				class="press h-11 rounded-full px-4 text-base"
-				onclick={reset}
-			>
+			<Button type="button" variant="ghost" size="touch" class="press" onclick={reset}>
 				{de.search.reset}
 			</Button>
 		{/if}

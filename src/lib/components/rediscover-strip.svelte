@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { icons } from '#lib/components/app/icons.ts';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { de } from '#lib/i18n/de.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import { planForm } from '#lib/components/plan/plan-form.ts';
@@ -41,18 +42,12 @@
 		<div class="flex flex-col gap-2 text-sm">
 			<p class="text-muted-foreground">{de.suggest.emptyText}</p>
 			<div class="flex flex-wrap gap-2">
-				<a
-					href={resolve('/meals/new')}
-					class="press inline-flex min-h-11 items-center rounded-full border px-4 font-medium hover:bg-muted"
-				>
+				<Button href={resolve('/meals/new')} variant="outline" size="touch" class="press">
 					{de.suggest.create}
-				</a>
-				<a
-					href={resolve('/settings/data')}
-					class="press inline-flex min-h-11 items-center rounded-full border px-4 font-medium hover:bg-muted"
-				>
+				</Button>
+				<Button href={resolve('/settings/data')} variant="outline" size="touch" class="press">
 					{de.suggest.import}
-				</a>
+				</Button>
 			</div>
 		</div>
 	{:else}

@@ -7,6 +7,7 @@
 	import LikeButton from '#lib/components/meals/like-button.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { icons } from '#lib/components/app/icons.ts';
@@ -66,7 +67,8 @@
 	<Button
 		href={resolve('/meals')}
 		variant="ghost"
-		class="press -ml-3 h-11 rounded-full px-3 text-base text-muted-foreground"
+		size="touch"
+		class="press -ml-3 px-3 text-muted-foreground"
 	>
 		<icons.back data-icon="inline-start" aria-hidden="true" />
 		{de.common.back}
@@ -92,7 +94,8 @@
 				type="submit"
 				variant="secondary"
 				disabled={busy}
-				class="press h-11 w-full rounded-full px-5 text-base sm:w-auto"
+				size="touch"
+				class="press w-full sm:w-auto"
 			>
 				<icons.restore data-icon="inline-start" aria-hidden="true" />
 				{de.meals.restore}
@@ -118,35 +121,35 @@
 	{#if effort || meal.prep_minutes !== null || meal.cook_minutes !== null || meal.servings !== null}
 		<ul class="flex flex-wrap gap-2">
 			{#if effort}
-				<li
-					class="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-sm font-medium text-accent-foreground"
-				>
-					<EffortIndicator level={effort} decorative />
-					{de.meals.effort[effort]}
+				<li>
+					<Badge variant="accent" size="lg">
+						<EffortIndicator level={effort} decorative />
+						{de.meals.effort[effort]}
+					</Badge>
 				</li>
 			{/if}
 			{#if meal.prep_minutes !== null}
-				<li
-					class="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground"
-				>
-					<icons.time aria-hidden="true" class="size-4 shrink-0" />
-					{t('meals.detail.prep', { n: meal.prep_minutes })}
+				<li>
+					<Badge variant="secondary" size="lg" class="font-normal">
+						<icons.time aria-hidden="true" />
+						{t('meals.detail.prep', { n: meal.prep_minutes })}
+					</Badge>
 				</li>
 			{/if}
 			{#if meal.cook_minutes !== null}
-				<li
-					class="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground"
-				>
-					<icons.cook aria-hidden="true" class="size-4 shrink-0" />
-					{t('meals.detail.cook', { n: meal.cook_minutes })}
+				<li>
+					<Badge variant="secondary" size="lg" class="font-normal">
+						<icons.cook aria-hidden="true" />
+						{t('meals.detail.cook', { n: meal.cook_minutes })}
+					</Badge>
 				</li>
 			{/if}
 			{#if meal.servings !== null}
-				<li
-					class="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground"
-				>
-					<icons.servings aria-hidden="true" class="size-4 shrink-0" />
-					{t('meals.detail.servings', { n: meal.servings })}
+				<li>
+					<Badge variant="secondary" size="lg" class="font-normal">
+						<icons.servings aria-hidden="true" />
+						{t('meals.detail.servings', { n: meal.servings })}
+					</Badge>
 				</li>
 			{/if}
 		</ul>
@@ -199,12 +202,12 @@
 			</Card.Title>
 			{#if data.lastEaten}
 				<p class="flex flex-wrap gap-2 text-sm">
-					<span class="rounded-full bg-accent px-3 py-1 font-medium text-accent-foreground">
+					<Badge variant="accent" size="lg">
 						{t('meals.history.lastBadge', { when: relativeLabel(data.lastEaten, data.today) })}
-					</span>
-					<span class="rounded-full bg-secondary px-3 py-1 text-secondary-foreground">
+					</Badge>
+					<Badge variant="secondary" size="lg" class="font-normal">
 						{t('meals.history.times', { n: data.timesEaten })}
-					</span>
+					</Badge>
 				</p>
 			{/if}
 		</Card.Header>
@@ -245,10 +248,7 @@
 	{/if}
 
 	<div class="mt-2 flex flex-col gap-2 sm:flex-row">
-		<Button
-			href={resolve('/meals/[id]/edit', { id: meal.id })}
-			class="press h-12 rounded-full px-6 text-base"
-		>
+		<Button href={resolve('/meals/[id]/edit', { id: meal.id })} size="touch" class="press">
 			<icons.edit data-icon="inline-start" aria-hidden="true" />
 			{de.common.edit}
 		</Button>
@@ -256,7 +256,7 @@
 			<Dialog.Root bind:open={archiveOpen}>
 				<Dialog.Trigger>
 					{#snippet child({ props })}
-						<Button {...props} variant="outline" class="press h-12 rounded-full px-6 text-base">
+						<Button {...props} variant="outline" size="touch" class="press">
 							<icons.archive data-icon="inline-start" aria-hidden="true" />
 							{de.meals.archive}
 						</Button>
@@ -276,17 +276,13 @@
 						<Button
 							type="button"
 							variant="ghost"
-							class="press h-12 rounded-full px-5 text-base"
+							size="touch"
+							class="press"
 							onclick={() => (archiveOpen = false)}
 						>
 							{de.common.cancel}
 						</Button>
-						<Button
-							type="submit"
-							variant="destructive"
-							disabled={busy}
-							class="press h-12 rounded-full px-5 text-base"
-						>
+						<Button type="submit" variant="destructive" disabled={busy} size="touch" class="press">
 							{de.meals.archive}
 						</Button>
 					</form>

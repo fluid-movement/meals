@@ -181,7 +181,8 @@
 	<Button
 		type="button"
 		variant="outline"
-		class="press h-11 self-start rounded-full px-4 text-base"
+		size="touch"
+		class="press self-start"
 		onclick={pasteFromClipboard}
 	>
 		<icons.paste data-icon="inline-start" aria-hidden="true" />
@@ -224,7 +225,8 @@
 						<Button
 							type="button"
 							variant="ghost"
-							class="press size-12 shrink-0 rounded-full"
+							size="icon-touch"
+							class="press shrink-0"
 							aria-label={f.removeUrl}
 							onclick={() => {
 								urls.splice(i, 1);
@@ -240,7 +242,8 @@
 			<Button
 				type="button"
 				variant="outline"
-				class="press h-11 self-start rounded-full px-4 text-base"
+				size="touch"
+				class="press self-start"
 				onclick={() => urls.push('')}
 			>
 				<icons.add data-icon="inline-start" aria-hidden="true" />

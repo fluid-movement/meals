@@ -57,7 +57,7 @@
 			</dl>
 		{:else}
 			<p class="mt-2 text-muted-foreground">{de.stats.libraryEmpty}</p>
-			<Button href={resolve('/meals/new')} class="press mt-3 h-11 rounded-full px-6 text-base">
+			<Button href={resolve('/meals/new')} size="touch" class="press mt-3">
 				{de.stats.libraryCta}
 			</Button>
 		{/if}

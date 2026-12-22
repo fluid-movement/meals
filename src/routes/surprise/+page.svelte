@@ -110,14 +110,10 @@
 {#if libraryEmpty}
 	<EmptyState icon={icons.meal} title={de.suggest.emptyTitle} text={de.suggest.emptyText}>
 		<div class="flex flex-wrap justify-center gap-2">
-			<Button href={resolve('/meals/new')} class="press h-11 rounded-full px-6 text-base">
+			<Button href={resolve('/meals/new')} size="touch" class="press">
 				{de.suggest.create}
 			</Button>
-			<Button
-				href={resolve('/settings/data')}
-				variant="secondary"
-				class="press h-11 rounded-full px-6 text-base"
-			>
+			<Button href={resolve('/settings/data')} variant="secondary" size="touch" class="press">
 				{de.suggest.import}
 			</Button>
 		</div>
@@ -130,7 +126,7 @@
 			<div class="bob text-primary" aria-hidden="true">
 				<icons.surprise aria-hidden="true" class="size-16 shrink-0" />
 			</div>
-			<Button class="press h-12 rounded-full px-8 text-base" onclick={roll}>
+			<Button size="touch" class="press px-8" onclick={roll}>
 				{de.suggest.pick}
 			</Button>
 		{:else}
@@ -153,11 +149,11 @@
 				{picked.name}
 			</h2>
 			<div class="flex flex-wrap justify-center gap-2">
-				<Button class="press h-12 rounded-full px-6 text-base" onclick={() => (assignOpen = true)}>
+				<Button size="touch" class="press" onclick={() => (assignOpen = true)}>
 					<icons.schedule data-icon="inline-start" aria-hidden="true" />
 					{de.suggest.accept}
 				</Button>
-				<Button variant="secondary" class="press h-12 rounded-full px-6 text-base" onclick={roll}>
+				<Button variant="secondary" size="touch" class="press" onclick={roll}>
 					<icons.surprise data-icon="inline-start" aria-hidden="true" />
 					{de.suggest.reroll}
 				</Button>
@@ -242,7 +238,8 @@
 				<Button
 					type="button"
 					variant="ghost"
-					class="press h-11 rounded-full px-4 text-base"
+					size="touch"
+					class="press"
 					onclick={() => {
 						inputs.set({ maxMinutes: '' });
 						apply(emptyFilters);

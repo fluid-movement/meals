@@ -6,6 +6,7 @@
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import MealFields from '#lib/components/meals/meal-fields.svelte';
 	import TagPicker from '#lib/components/meals/tag-picker.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
@@ -61,18 +62,17 @@
 	{/key}
 
 	{#if form?.errors && Object.keys(form.errors).length > 0}
-		<p role="alert" class="rounded-card-inner bg-destructive/10 px-4 py-3 text-sm text-destructive">
-			{de.meals.errors.form}
-		</p>
+		<Alert.Root variant="destructive">
+			<Alert.Description>{de.meals.errors.form}</Alert.Description>
+		</Alert.Root>
 	{/if}
 
 	{#if duplicates.length > 0}
-		<div
-			role="alert"
-			class="flex flex-col gap-3 rounded-card border-2 border-accent bg-accent/30 p-4"
-		>
-			<p class="font-display text-lg font-semibold">{de.meals.duplicateTitle}</p>
-			<p>{de.meals.duplicateText}</p>
+		<Alert.Root variant="warning" class="gap-3">
+			<Alert.Title class="font-display text-lg font-semibold">
+				{de.meals.duplicateTitle}
+			</Alert.Title>
+			<Alert.Description>{de.meals.duplicateText}</Alert.Description>
 			<ul class="flex flex-col gap-2">
 				{#each duplicates as dup (dup.id)}
 					<li class="flex flex-wrap items-center gap-2">
@@ -89,7 +89,8 @@
 								variant="secondary"
 								formaction="{resolve('/meals/[id]', { id: dup.id })}?/restore"
 								formnovalidate
-								class="press h-11 rounded-full px-4 text-base"
+								size="touch"
+								class="press"
 							>
 								<icons.restore data-icon="inline-start" aria-hidden="true" />
 								{de.meals.duplicateRestore}
@@ -104,14 +105,15 @@
 				value="1"
 				variant="outline"
 				disabled={submitting}
-				class="press h-12 self-start rounded-full px-5 text-base"
+				size="touch"
+				class="press justify-self-start"
 			>
 				{de.meals.saveAnyway}
 			</Button>
-		</div>
+		</Alert.Root>
 	{/if}
 
-	<Button type="submit" disabled={submitting} class="press h-12 rounded-full text-base">
+	<Button type="submit" disabled={submitting} size="touch" class="press">
 		{de.common.save}
 	</Button>
 </form>

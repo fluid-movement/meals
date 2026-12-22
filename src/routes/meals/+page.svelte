@@ -35,7 +35,7 @@
 >
 	{#snippet actions()}
 		{#if !data.archived}
-			<Button href={resolve('/meals/new')} class="press h-11 rounded-full px-4 text-base">
+			<Button href={resolve('/meals/new')} size="touch" class="press">
 				<icons.add data-icon="inline-start" aria-hidden="true" />
 				{de.meals.newShort}
 			</Button>
@@ -55,7 +55,7 @@
 		autocomplete="off"
 		class="min-w-0 flex-1"
 	/>
-	<Button type="submit" variant="secondary" class="press h-12 shrink-0 rounded-full px-5 text-base">
+	<Button type="submit" variant="secondary" size="touch" class="press shrink-0">
 		{de.meals.filterSubmit}
 	</Button>
 </form>
@@ -75,7 +75,7 @@
 		/>
 	{:else}
 		<EmptyState icon={icons.meal} title={de.meals.emptyTitle} text={de.meals.emptyText}>
-			<Button href={resolve('/meals/new')} class="press h-11 rounded-full px-6 text-base">
+			<Button href={resolve('/meals/new')} size="touch" class="press">
 				{de.meals.new}
 			</Button>
 		</EmptyState>
@@ -116,7 +116,8 @@
 	<Button
 		href={data.archived ? resolve('/meals') : `${resolve('/meals')}?archived=1`}
 		variant="ghost"
-		class="press h-11 rounded-full px-5 text-base text-muted-foreground"
+		size="touch"
+		class="press text-muted-foreground"
 	>
 		{#if data.archived}
 			{de.meals.showActive}

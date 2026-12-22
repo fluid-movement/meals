@@ -27,7 +27,12 @@
 				icon: 'size-9',
 				'icon-xs': "size-6 [&_svg:not([class*='size-'])]:size-3",
 				'icon-sm': 'size-8',
-				'icon-lg': 'size-10'
+				'icon-lg': 'size-10',
+				// Touch sizes (44px) for phone-facing buttons. `icon-touch` shrinks to 36px only with a
+				// fine pointer (mouse), never by viewport width, so tablets and touch laptops keep 44px.
+				touch:
+					'h-11 gap-1.5 px-5 text-base has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4',
+				'icon-touch': 'size-11 pointer-fine:size-9'
 			}
 		},
 		defaultVariants: {

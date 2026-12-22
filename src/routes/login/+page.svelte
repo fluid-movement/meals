@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -64,14 +65,11 @@
 					/>
 				</div>
 				{#if form?.error}
-					<p
-						role="alert"
-						class="rounded-card-inner bg-destructive/10 px-4 py-3 text-sm text-destructive"
-					>
-						{form.error}
-					</p>
+					<Alert.Root variant="destructive">
+						<Alert.Description>{form.error}</Alert.Description>
+					</Alert.Root>
 				{/if}
-				<Button type="submit" disabled={submitting} class="press h-12 rounded-full text-base">
+				<Button type="submit" disabled={submitting} size="touch" class="press">
 					{submitting ? de.login.submitting : de.login.submit}
 				</Button>
 			</form>

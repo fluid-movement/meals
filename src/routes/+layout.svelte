@@ -95,7 +95,7 @@
 		>
 			<a
 				href="/"
-				class="wobble mb-4 flex items-center gap-2 px-3 font-display text-2xl font-semibold"
+				class="wobble mb-4 flex min-h-11 items-center gap-2 px-3 font-display text-2xl font-semibold"
 			>
 				<BrandIcon aria-hidden="true" class="size-7 shrink-0 text-primary" />{de.app.name}
 			</a>

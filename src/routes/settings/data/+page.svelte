@@ -3,6 +3,8 @@
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
 	import PageHeader from '#lib/components/app/page-header.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Badge, type BadgeVariant } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
@@ -96,14 +98,12 @@
 		return `${where}: ${err.messages.join(' ')}`;
 	};
 
-	const statusClass: Record<string, string> = {
-		new: 'bg-primary/15 text-primary',
-		duplicate: 'bg-muted text-muted-foreground',
-		conflict: 'bg-accent text-accent-foreground',
-		error: 'bg-destructive/15 text-destructive'
+	const statusVariant: Record<string, BadgeVariant> = {
+		new: 'primary-soft',
+		duplicate: 'muted',
+		conflict: 'accent',
+		error: 'destructive'
 	};
-
-	const pill = 'press h-11 rounded-full px-5 text-base';
 </script>
 
 <svelte:head>
@@ -180,10 +180,14 @@
 		<div class="flex flex-col gap-3" aria-live="polite">
 			<h3 class="font-display text-lg font-semibold">{s.preview}</h3>
 			{#if report.error}
-				<p class="rounded-card-inner bg-destructive/15 p-3 text-destructive">{report.error}</p>
+				<Alert.Root variant="destructive">
+					<Alert.Description>{report.error}</Alert.Description>
+				</Alert.Root>
 			{/if}
 			{#if report.kind === 'backup'}
-				<p class="rounded-card-inner bg-accent p-3 text-accent-foreground">{s.backupNotice}</p>
+				<Alert.Root variant="info" role="status">
+					<Alert.Description>{s.backupNotice}</Alert.Description>
+				</Alert.Root>
 				{#if report.backup}
 					<p class="text-sm text-muted-foreground">
 						{t('data.backupCounts', {
@@ -205,23 +209,25 @@
 				</p>
 			{/if}
 			{#if report.errors.length > 0}
-				<div class="rounded-card-inner border-2 border-destructive/40 p-3">
-					<p class="font-semibold text-destructive">{s.errorsTitle}</p>
-					<p class="mb-2 text-sm text-muted-foreground">{s.errorsText}</p>
-					<ul class="flex flex-col gap-1 text-sm">
-						{#each report.errors as err, i (i)}
-							<li>{errorLine(err)}</li>
-						{/each}
-					</ul>
-				</div>
+				<Alert.Root variant="destructive">
+					<Alert.Title class="font-semibold">{s.errorsTitle}</Alert.Title>
+					<Alert.Description>
+						<p>{s.errorsText}</p>
+						<ul class="flex flex-col gap-1">
+							{#each report.errors as err, i (i)}
+								<li>{errorLine(err)}</li>
+							{/each}
+						</ul>
+					</Alert.Description>
+				</Alert.Root>
 			{/if}
 			{#if report.rows.length > 0}
 				<ul class="flex max-h-96 flex-col gap-2 overflow-y-auto">
 					{#each report.rows as row (row.index)}
 						<li class="flex flex-wrap items-center gap-2 rounded-card-inner border p-2">
-							<span class="rounded-full px-3 py-0.5 text-sm {statusClass[row.status]}">
+							<Badge variant={statusVariant[row.status]} size="lg" class="py-0.5 font-normal">
 								{s.status[row.status]}
-							</span>
+							</Badge>
 							<span class="min-w-0 flex-1 truncate font-medium">{row.name}</span>
 							<span class="w-full text-sm text-muted-foreground">
 								{s.action[row.action]}
@@ -243,18 +249,20 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#if report?.ok}
-			<Button class={pill} disabled={busy} onclick={confirm}>
+			<Button size="touch" class="press" disabled={busy} onclick={confirm}>
 				<icons.confirm data-icon="inline-start" aria-hidden="true" />
 				{s.confirm}
 			</Button>
 		{:else}
-			<Button class={pill} disabled={busy || !file} onclick={preview}>
+			<Button size="touch" class="press" disabled={busy || !file} onclick={preview}>
 				<icons.preview data-icon="inline-start" aria-hidden="true" />
 				{s.preview}
 			</Button>
 		{/if}
 		{#if file}
-			<Button variant="outline" class={pill} disabled={busy} onclick={reset}>{s.reset}</Button>
+			<Button variant="outline" size="touch" class="press" disabled={busy} onclick={reset}>
+				{s.reset}
+			</Button>
 		{/if}
 	</div>
 </section>

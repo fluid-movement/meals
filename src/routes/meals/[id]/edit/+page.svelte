@@ -6,6 +6,7 @@
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import MealFields from '#lib/components/meals/meal-fields.svelte';
 	import TagPicker from '#lib/components/meals/tag-picker.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { de } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
@@ -45,19 +46,20 @@
 	{/key}
 
 	{#if form?.errors && Object.keys(form.errors).length > 0}
-		<p role="alert" class="rounded-card-inner bg-destructive/10 px-4 py-3 text-sm text-destructive">
-			{de.meals.errors.form}
-		</p>
+		<Alert.Root variant="destructive">
+			<Alert.Description>{de.meals.errors.form}</Alert.Description>
+		</Alert.Root>
 	{/if}
 
 	<div class="flex flex-col gap-2 sm:flex-row-reverse sm:justify-end">
-		<Button type="submit" disabled={submitting} class="press h-12 rounded-full px-6 text-base">
+		<Button type="submit" disabled={submitting} size="touch" class="press">
 			{de.common.save}
 		</Button>
 		<Button
 			href={resolve('/meals/[id]', { id: data.id })}
 			variant="ghost"
-			class="press h-12 rounded-full px-6 text-base"
+			size="touch"
+			class="press"
 		>
 			{de.common.cancel}
 		</Button>

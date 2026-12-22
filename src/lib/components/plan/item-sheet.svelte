@@ -60,7 +60,7 @@
 	>
 		{#if item}
 			<Sheet.Header>
-				<Sheet.Title class="pr-8 font-display text-xl break-words">
+				<Sheet.Title class="font-display text-xl break-words">
 					<SlotIcon of={item.slot} class="mr-1 inline-block size-5 align-[-0.15em] text-primary" />
 					{item.meal.name}
 				</Sheet.Title>
@@ -86,7 +86,8 @@
 									type="submit"
 									variant="outline"
 									disabled={busy || btn.off}
-									class="press h-11 w-full rounded-full text-base"
+									size="touch"
+									class="press w-full"
 								>
 									<btn.icon data-icon="inline-start" aria-hidden="true" />
 									{btn.label}
@@ -116,7 +117,7 @@
 						/>
 					</div>
 					<CookChoice {cooks} bind:value={cookId} />
-					<Button type="submit" disabled={busy} class="press h-12 rounded-full px-6 text-base">
+					<Button type="submit" disabled={busy} size="touch" class="press">
 						{de.plan.item.save}
 					</Button>
 				</form>
@@ -125,7 +126,8 @@
 					<Button
 						type="button"
 						variant="secondary"
-						class="press h-12 rounded-full text-base"
+						size="touch"
+						class="press"
 						onclick={() => {
 							close();
 							onmove(item);
@@ -137,7 +139,8 @@
 					<Button
 						type="button"
 						variant="secondary"
-						class="press h-12 rounded-full text-base"
+						size="touch"
+						class="press"
 						onclick={() => {
 							close();
 							onduplicate(item);
@@ -149,7 +152,8 @@
 					<Button
 						href={resolve('/meals/[id]', { id: item.meal.id })}
 						variant="outline"
-						class="press h-12 rounded-full text-base"
+						size="touch"
+						class="press"
 					>
 						<icons.meal data-icon="inline-start" aria-hidden="true" />
 						{de.plan.item.showMeal}
@@ -165,7 +169,8 @@
 							type="submit"
 							variant="destructive"
 							disabled={busy}
-							class="press h-12 w-full rounded-full text-base"
+							size="touch"
+							class="press w-full"
 						>
 							<icons.delete data-icon="inline-start" aria-hidden="true" />
 							{de.plan.item.remove}

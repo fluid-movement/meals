@@ -9,5 +9,5 @@
 <PageHeader title={de.home.title} subtitle={de.app.tagline} />
 
 <EmptyState icon={icons.meal} title={de.home.title} text={de.home.intro}>
-	<Button href="/meals" class="press h-11 rounded-full px-6 text-base">{de.home.cta}</Button>
+	<Button href="/meals" size="touch" class="press">{de.home.cta}</Button>
 </EmptyState>

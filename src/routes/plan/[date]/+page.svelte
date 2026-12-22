@@ -14,7 +14,6 @@
 
 	const today = clientToday(() => data.today);
 	const dayHref = (date: string) => resolve('/plan/[date]', { date });
-	const navBtn = 'press h-11 rounded-full px-4 text-base';
 </script>
 
 <svelte:head>
@@ -23,7 +22,12 @@
 
 <PageHeader title={formatLongDate(data.date)} subtitle={relativeLabel(data.date, today.current)}>
 	{#snippet actions()}
-		<Button href="{resolve('/plan')}?week={data.date}" variant="secondary" class={navBtn}>
+		<Button
+			href="{resolve('/plan')}?week={data.date}"
+			variant="secondary"
+			size="touch"
+			class="press"
+		>
 			<icons.plan data-icon="inline-start" aria-hidden="true" />
 			{de.plan.weekView}
 		</Button>
@@ -34,13 +38,14 @@
 	<Button
 		href={dayHref(addDays(data.date, -1))}
 		variant="secondary"
-		class={navBtn}
+		size="touch"
+		class="press"
 		aria-label={de.plan.prevDay}
 	>
 		<icons.prev aria-hidden="true" class="size-5" />
 	</Button>
 	{#if data.date !== today.current}
-		<Button href={dayHref(today.current)} variant="ghost" class={navBtn}>
+		<Button href={dayHref(today.current)} variant="ghost" size="touch" class="press">
 			<icons.today data-icon="inline-start" aria-hidden="true" />
 			{de.plan.todayView}
 		</Button>
@@ -48,7 +53,8 @@
 	<Button
 		href={dayHref(addDays(data.date, 1))}
 		variant="secondary"
-		class={navBtn}
+		size="touch"
+		class="press"
 		aria-label={de.plan.nextDay}
 	>
 		<icons.next aria-hidden="true" class="size-5" />

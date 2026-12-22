@@ -17,8 +17,6 @@
 	const dates = $derived(weekDates(data.week));
 	const weekHref = (monday: string) => `${resolve('/plan')}?week=${monday}`;
 	const isCurrentWeek = $derived(weekStart(today.current) === data.week);
-
-	const navBtn = 'press h-11 rounded-full px-4 text-base';
 </script>
 
 <svelte:head>
@@ -27,7 +25,7 @@
 
 <PageHeader title={de.plan.title} subtitle={t('plan.weekOf', { date: formatDate(data.week) })}>
 	{#snippet actions()}
-		<Button href={resolve('/plan/[date]', { date: today.current })} class={navBtn}>
+		<Button href={resolve('/plan/[date]', { date: today.current })} size="touch" class="press">
 			<icons.today data-icon="inline-start" aria-hidden="true" />
 			{de.plan.todayView}
 		</Button>
@@ -38,20 +36,22 @@
 	<Button
 		href={weekHref(addDays(data.week, -7))}
 		variant="secondary"
-		class={navBtn}
+		size="touch"
+		class="press"
 		aria-label={de.plan.prevWeek}
 	>
 		<icons.prev aria-hidden="true" class="size-5" />
 	</Button>
 	{#if !isCurrentWeek}
-		<Button href={weekHref(weekStart(today.current))} variant="ghost" class={navBtn}>
+		<Button href={weekHref(weekStart(today.current))} variant="ghost" size="touch" class="press">
 			{de.plan.thisWeek}
 		</Button>
 	{/if}
 	<Button
 		href={weekHref(addDays(data.week, 7))}
 		variant="secondary"
-		class={navBtn}
+		size="touch"
+		class="press"
 		aria-label={de.plan.nextWeek}
 	>
 		<icons.next aria-hidden="true" class="size-5" />

@@ -13,12 +13,12 @@
 </script>
 
 <div data-slot="command-input-wrapper" class="p-1 pb-0">
-	<InputGroup.Root class="h-(--field-height) rounded-(--radius-field) bg-input/30">
+	<InputGroup.Root class="h-auto rounded-(--radius-field) bg-input/30">
 		<CommandPrimitive.Input
 			{value}
 			data-slot="command-input"
 			class={cn(
-				'h-full w-full text-base outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
+				'h-(--field-height) w-full text-base outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
 				className
 			)}
 			{...restProps}

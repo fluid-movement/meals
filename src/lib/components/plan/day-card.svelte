@@ -5,6 +5,8 @@
 	import { de, t } from '#lib/i18n/de.ts';
 	import { formatDayMonth, formatWeekdayShort, formatLongDate } from '#lib/i18n/format.ts';
 	import { collapsedDay, SLOTS, type PlanSlot } from '#lib/plan-view.ts';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { cn } from '#lib/utils.js';
 	import type { PlanItem } from './types.ts';
 
@@ -40,9 +42,6 @@
 	const filled = $derived(new Set(SLOTS.filter((s) => bySlot[s].length > 0)));
 	const collapsed = $derived(collapsedDay(filled, extrasOn));
 	const shownSlots = $derived(full ? SLOTS : collapsed.shown);
-
-	const iconBtn =
-		'press flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted lg:size-8';
 </script>
 
 <section
@@ -56,17 +55,15 @@
 		<svelte:element
 			this={showDayLink ? 'a' : 'div'}
 			href={showDayLink ? resolve('/plan/[date]', { date }) : undefined}
-			class={cn('flex items-baseline gap-2', showDayLink && 'press hover:underline')}
+			class={cn('flex min-h-11 min-w-0 items-center', showDayLink && 'press hover:underline')}
 		>
-			<span class="font-display text-lg font-semibold">{formatWeekdayShort(date)}</span>
-			<span class="text-sm text-muted-foreground">{formatDayMonth(date)}</span>
+			<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
+				<span class="font-display text-lg font-semibold">{formatWeekdayShort(date)}</span>
+				<span class="text-sm text-muted-foreground">{formatDayMonth(date)}</span>
+			</span>
 		</svelte:element>
 		{#if isToday}
-			<span
-				class="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground"
-			>
-				{de.plan.today}
-			</span>
+			<Badge class="shrink-0 font-semibold">{de.plan.today}</Badge>
 		{/if}
 	</header>
 
@@ -77,14 +74,15 @@
 					<SlotIcon of={slot} />
 					<span class="min-w-0 break-words">{de.plan.slots[slot]}</span>
 				</h3>
-				<button
-					type="button"
-					class={iconBtn}
+				<Button
+					variant="ghost"
+					size="icon-touch"
+					class="press text-muted-foreground"
 					aria-label={t('plan.addTo', { slot: de.plan.slots[slot] })}
 					onclick={() => onadd(slot)}
 				>
 					<icons.add aria-hidden="true" class="size-5" />
-				</button>
+				</Button>
 			</div>
 			{#if bySlot[slot].length > 0}
 				<ul class="flex flex-col gap-1.5">

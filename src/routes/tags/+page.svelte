@@ -4,6 +4,7 @@
 	import { toast } from 'svelte-sonner';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -113,7 +114,6 @@
 	);
 	const labelOf = (options: { value: string; label: string }[], value: string) =>
 		options.find((o) => o.value === value)?.label ?? '';
-	const pill = 'press h-11 rounded-full px-4 text-base';
 </script>
 
 <svelte:head>
@@ -138,7 +138,8 @@
 					<Button
 						type="button"
 						variant="secondary"
-						class={pill}
+						size="touch"
+						class="press"
 						onclick={() => openDialog({ kind: 'merge', source: pair.a, target: pair.b })}
 					>
 						<icons.merge data-icon="inline-start" aria-hidden="true" />
@@ -172,7 +173,8 @@
 						<Button
 							type="button"
 							variant="ghost"
-							class="press size-11 rounded-full"
+							size="icon-touch"
+							class="press"
 							aria-label={s.rename}
 							onclick={() => openDialog({ kind: 'tag', id: tag.id })}
 						>
@@ -181,7 +183,8 @@
 						<Button
 							type="button"
 							variant="ghost"
-							class="press size-11 rounded-full"
+							size="icon-touch"
+							class="press"
 							aria-label={s.merge}
 							disabled={data.tags.length < 2}
 							onclick={() =>
@@ -196,7 +199,8 @@
 						<Button
 							type="button"
 							variant="ghost"
-							class="press size-11 rounded-full"
+							size="icon-touch"
+							class="press"
 							aria-label={de.common.delete}
 							onclick={() => openDialog({ kind: 'delete', id: tag.id })}
 						>
@@ -222,7 +226,8 @@
 					<Button
 						type="button"
 						variant="ghost"
-						class="press size-11 rounded-full"
+						size="icon-touch"
+						class="press"
 						aria-label={s.rename}
 						onclick={() => openDialog({ kind: 'category', id: category.id })}
 					>
@@ -231,7 +236,8 @@
 					<Button
 						type="button"
 						variant="ghost"
-						class="press size-11 rounded-full"
+						size="icon-touch"
+						class="press"
 						aria-label={de.common.delete}
 						onclick={() => openDialog({ kind: 'deleteCategory', id: category.id })}
 					>
@@ -257,7 +263,7 @@
 				placeholder={s.newCategoryPlaceholder}
 			/>
 		</div>
-		<Button type="submit" disabled={busy} class="press h-12 rounded-full px-5 text-base">
+		<Button type="submit" disabled={busy} size="touch" class="press">
 			<icons.add data-icon="inline-start" aria-hidden="true" />
 			{s.createCategory}
 		</Button>
@@ -266,9 +272,9 @@
 
 {#snippet errorLine(action: string)}
 	{#if dialogError?.action === action}
-		<p role="alert" class="rounded-card-inner bg-destructive/10 px-4 py-3 text-sm text-destructive">
-			{dialogError.text}
-		</p>
+		<Alert.Root variant="destructive">
+			<Alert.Description>{dialogError.text}</Alert.Description>
+		</Alert.Root>
 	{/if}
 {/snippet}
 
@@ -309,7 +315,7 @@
 						{/each}
 					</Select.Content>
 				</Select.Root>
-				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
+				<Button type="submit" disabled={busy} size="touch" class="press">
 					{de.common.save}
 				</Button>
 			</form>
@@ -346,7 +352,8 @@
 					<Button
 						type="button"
 						variant="outline"
-						class={pill}
+						size="touch"
+						class="press"
 						onclick={() => {
 							if (dialog?.kind === 'merge')
 								dialog = { kind: 'merge', source: dialog.target, target: dialog.source };
@@ -360,7 +367,7 @@
 					{t('tags.mergeAffected', { n: mergeSource.meal_count })}
 				</p>
 				{@render errorLine('mergeTags')}
-				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
+				<Button type="submit" disabled={busy} size="touch" class="press">
 					<icons.merge data-icon="inline-start" aria-hidden="true" />
 					{s.merge}
 				</Button>
@@ -380,10 +387,16 @@
 			>
 				<input type="hidden" name="id" value={current.id} />
 				{@render errorLine('deleteTag')}
-				<Button type="button" variant="ghost" class={pill} onclick={() => (open = false)}>
+				<Button
+					type="button"
+					variant="ghost"
+					size="touch"
+					class="press"
+					onclick={() => (open = false)}
+				>
 					{de.common.cancel}
 				</Button>
-				<Button type="submit" variant="destructive" disabled={busy} class={pill}>
+				<Button type="submit" variant="destructive" disabled={busy} size="touch" class="press">
 					{de.common.delete}
 				</Button>
 			</form>
@@ -407,7 +420,7 @@
 					autocomplete="off"
 				/>
 				{@render errorLine('renameCategory')}
-				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
+				<Button type="submit" disabled={busy} size="touch" class="press">
 					{de.common.save}
 				</Button>
 			</form>
@@ -441,7 +454,8 @@
 							type="submit"
 							variant="secondary"
 							disabled={busy || !mergeCategoryValue}
-							class={pill}
+							size="touch"
+							class="press"
 						>
 							<icons.merge data-icon="inline-start" aria-hidden="true" />
 							{s.merge}
@@ -463,10 +477,16 @@
 			>
 				<input type="hidden" name="id" value={currentCategory.id} />
 				{@render errorLine('deleteCategory')}
-				<Button type="button" variant="ghost" class={pill} onclick={() => (open = false)}>
+				<Button
+					type="button"
+					variant="ghost"
+					size="touch"
+					class="press"
+					onclick={() => (open = false)}
+				>
 					{de.common.cancel}
 				</Button>
-				<Button type="submit" variant="destructive" disabled={busy} class={pill}>
+				<Button type="submit" variant="destructive" disabled={busy} size="touch" class="press">
 					{de.common.delete}
 				</Button>
 			</form>

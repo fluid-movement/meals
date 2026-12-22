@@ -160,11 +160,7 @@
 				<CookChoice {cooks} bind:value={cookId} />
 			{/if}
 
-			<Button
-				type="submit"
-				disabled={busy || !isIsoDate(date)}
-				class="press h-12 rounded-full px-6 text-base"
-			>
+			<Button type="submit" disabled={busy || !isIsoDate(date)} size="touch" class="press">
 				{submitLabel}
 			</Button>
 		</form>
