@@ -343,3 +343,9 @@
 * [A /tags error toasts if the dialog is already closed](/decisions/01MAEPJFV6SCYQZ0HCNGDFZ7TK.md) - `dialogError` is only rendered inside a dialog, so a submit whose dialog was dismissed while in flight would otherwise say nothing.
 * [A stale like response stays silent](/decisions/01MAEPJFV8R5QP9JD3FMSXN347.md) - Only the latest tap toasts and resets `optimistic`.
 * [planForm and the like button are tested through real components](/decisions/01MAEPJFVB84WV9N6XVNZE5VN3.md) - `planForm` is an attachment, so the spec drives it through `RediscoverStrip` (it has a visible busy state).
+* [The result limit is chosen by the caller of searchMeals](/decisions/01MAES7FR8TRY0QK12A6TSTV8J.md) - `searchMeals(db, householdId, filters, limit = SEARCH_LIMIT)`; `null` returns every match.
+* [Filter controls show the requested filters, in one helper for both pages](/decisions/01MAES7FRB5Y1T457AQJVSAPNS.md) - `urlFilters(path, loaded, { onchange })` returns `current`, `inputs`, `change(edit)` and `reset`.
+* [Own and foreign navigations are told apart by the navigation type](/decisions/01MAES7FREG7X8TSMT68ESFZGS.md) - The helper watches `navigating` from `$app/state`.
+* [debouncedUrlInputs no longer follows the URL itself](/decisions/01MAES7FRH2GCVTQP6213ZQARA.md) - This changes decision 01MAD45763HJB71A17S1YFQBA1: the `known` comparison and `beforeNavigate` are gone, and `urlFilters` sets the inputs.
+* [A tap also applies text that is still waiting](/decisions/01MAES7FRMB9SE2JPDH6DQM2JN.md) - A chip tap sends typed text or minutes along at once and stops the timer, so there is one request instead of two.
+* [isFiltered is shared](/decisions/01MAES7FRQ6568P637H3B99Q36.md) - It moved from `suggest.ts` to `search-filters.ts` and replaces the copies in both pages.

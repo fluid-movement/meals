@@ -151,3 +151,5 @@
 * [Performance with 2000 meals](/findings/01MAERCNBQ71M536W39VQE00MW.md) - - Search data request, median and maximum of 12: all meals 7 and 18 ms, "suppe" 12 and 13 ms, a typo 13 and 32 ms, no match 10 and 12 ms.
 * [Not verified](/findings/01MAERCNBSSJ9VVK3GZPAW2GZE.md) - - A real phone, the iOS install and Safari, the Android install and the Android share sheet (only the `/share` URL was tested).
 * [Suggested follow-up issues](/findings/01MAERCNBVZ9K10Q8TT8W8NVE9.md) - 1.
+* [SvelteKit skips beforeNavigate while another navigation is running](/findings/01MAES7FRVGRYWVS9F9QWXP2GM.md) - In 3.5.3 `_before_navigate` in `client.js` calls the callbacks only when `is_navigating` is false.
+* [/surprise sends the whole scored pool with every filter change](/findings/01MAES7FRYW3CS8KMN1Q76G1FQ.md) - With 2000 meals the unfiltered `/surprise` data reply is about 234 KB uncompressed, because the client rolls from the full list.
