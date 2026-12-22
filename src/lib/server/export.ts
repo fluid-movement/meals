@@ -21,6 +21,7 @@ import {
 	tagAlias,
 	tagCategory
 } from './db/schema';
+import type { ReadDb } from './db/write';
 
 type MealRow = typeof meal.$inferSelect;
 
@@ -48,7 +49,7 @@ function mealFields(m: MealRow): MealFields {
 	return out as MealFields;
 }
 
-async function urlsByMeal(db: Db, householdId: string): Promise<Map<string, string[]>> {
+async function urlsByMeal(db: ReadDb, householdId: string): Promise<Map<string, string[]>> {
 	const out = new Map<string, string[]>();
 	for (const u of await db
 		.select({ meal_id: mealUrl.meal_id, url: mealUrl.url })
@@ -60,7 +61,7 @@ async function urlsByMeal(db: Db, householdId: string): Promise<Map<string, stri
 	return out;
 }
 
-async function tagIdsByMeal(db: Db, householdId: string): Promise<Map<string, string[]>> {
+async function tagIdsByMeal(db: ReadDb, householdId: string): Promise<Map<string, string[]>> {
 	const out = new Map<string, string[]>();
 	for (const r of await db
 		.select({ meal_id: mealTag.meal_id, tag_id: mealTag.tag_id })
@@ -73,7 +74,7 @@ async function tagIdsByMeal(db: Db, householdId: string): Promise<Map<string, st
 	return out;
 }
 
-function listMealRows(db: Db, householdId: string, activeOnly: boolean): Promise<MealRow[]> {
+function listMealRows(db: ReadDb, householdId: string, activeOnly: boolean): Promise<MealRow[]> {
 	return db
 		.select()
 		.from(meal)
@@ -84,7 +85,7 @@ function listMealRows(db: Db, householdId: string, activeOnly: boolean): Promise
 }
 
 /** Every export reads one consistent snapshot of the household. */
-function snapshot<T>(db: Db, read: (tx: Db) => Promise<T>): Promise<T> {
+function snapshot<T>(db: Db, read: (tx: ReadDb) => Promise<T>): Promise<T> {
 	return db.transaction(read, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 

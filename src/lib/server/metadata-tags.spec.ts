@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { household, tag } from './db/schema';
 import { suggestedTags } from './metadata-tags';
-import { createTag, renameTag } from './tags';
+import { createTag, updateTag } from './tags';
 import { useTestDb } from './test/db';
 
 const t = useTestDb();
@@ -20,7 +20,8 @@ describe('suggestedTags', () => {
 	it('resolves names and aliases to existing tags and never creates tags', async () => {
 		const pasta = (await createTag(t.db, home, 'Pasta'))!;
 		const veg = (await createTag(t.db, home, 'Vegetarisch'))!;
-		await renameTag(t.db, home, veg.id, 'Veggie'); // "Vegetarisch" stays as an alias
+		// "Vegetarisch" stays as an alias
+		await updateTag(t.db, home, veg.id, { name: 'Veggie', category_id: null });
 		const before = (await t.db.select().from(tag)).length;
 
 		expect(

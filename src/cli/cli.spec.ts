@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createAuth, MAX_PASSWORD_LENGTH, type Auth } from '../lib/server/auth';
 import {
+	account,
 	household,
 	meal,
 	plannedItem,
@@ -11,6 +12,7 @@ import {
 	session,
 	user
 } from '../lib/server/db/schema';
+import { householdWrite } from '../lib/server/db/write';
 import { useTestDb } from '../lib/server/test/db';
 import {
 	connectAdmin,
@@ -176,6 +178,23 @@ describe('passwords', () => {
 	});
 });
 
+describe('reset-password without a credential account', () => {
+	it('creates the account, so the login works again', async () => {
+		const a = await addUser('anna');
+		await t.db.delete(account).where(eq(account.userId, a.userId));
+		await resetPassword(ctx(), 'anna', 'another long password');
+		const response = await signInViaHandler(
+			auth,
+			new Request('http://localhost/login', { method: 'POST' }),
+			{ username: 'anna', password: 'another long password' }
+		);
+		expect(response.status).toBe(200);
+		// A second reset updates that account instead of adding another one.
+		await resetPassword(ctx(), 'anna', PASSWORD);
+		expect(await t.db.select().from(account)).toHaveLength(1);
+	});
+});
+
 describe('delete', () => {
 	it('requires --confirm', async () => {
 		await addUser('anna');
@@ -193,7 +212,9 @@ describe('delete', () => {
 		const items = await t.db.select().from(plannedItem);
 		expect(items).toHaveLength(1);
 		expect(items[0].cook_user_id).toBeNull();
-		expect((await t.db.select().from(requestedMeal))[0].requested_by).toBeNull();
+		const wishes = await t.db.select().from(requestedMeal);
+		expect(wishes).toHaveLength(1);
+		expect(wishes[0].requested_by).toBeNull();
 		expect(await t.db.select().from(household)).toHaveLength(1);
 	});
 });
@@ -208,12 +229,33 @@ describe('link', () => {
 		const [moved] = await t.db.select().from(user).where(eq(user.id, a.userId));
 		expect(moved.household_id).toBe(other.id);
 		expect(await sessionsOf(a.userId)).toHaveLength(0);
-		const [item] = await t.db.select().from(plannedItem);
-		expect(item.household_id).toBe(a.householdId);
-		expect(item.cook_user_id).toBeNull();
-		expect((await t.db.select().from(requestedMeal))[0].requested_by).toBeNull();
+		const items = await t.db.select().from(plannedItem);
+		expect(items).toHaveLength(1);
+		expect(items[0]).toMatchObject({ household_id: a.householdId, cook_user_id: null });
+		const wishes = await t.db.select().from(requestedMeal);
+		expect(wishes).toHaveLength(1);
+		expect(wishes[0]).toMatchObject({ household_id: a.householdId, requested_by: null });
 	});
 });
+
+it.each(['delete', 'link'])(
+	"%s waits for a running write to the user's household",
+	async (what) => {
+		const a = await addUser('anna', 'One');
+		const [other] = await t.db.insert(household).values({ name: 'Two' }).returning();
+		const done: string[] = [];
+		let command: Promise<unknown> | undefined;
+		await householdWrite(t.db, a.householdId, async () => {
+			const run =
+				what === 'delete' ? deleteUser(ctx(), 'anna', true) : linkUser(ctx(), 'anna', other.id);
+			command = run.then(() => done.push(what));
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			done.push('write');
+		});
+		await command;
+		expect(done).toEqual(['write', what]);
+	}
+);
 
 describe('opening the database', () => {
 	it('errors when DATABASE_URL is not set', async () => {

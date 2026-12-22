@@ -2,9 +2,8 @@
 // (db, householdId, ...): householdId always comes from locals, and every query is scoped to it.
 // A row in requested_meal is an open request; fulfilled or removed requests are deleted.
 import { and, asc, eq, gte, isNull, min } from 'drizzle-orm';
-import type { Db } from './db/index';
 import { meal, plannedItem, requestedMeal, user } from './db/schema';
-import { lockPlan } from './locks';
+import { householdWrite, type ReadDb } from './db/write';
 import { createPlannedItem, type PlanFailure, type PlanTarget } from './plan';
 
 export type RequestView = {
@@ -33,18 +32,19 @@ function cleanNote(note: string | null | undefined): string | null {
  * the first request unchanged ('exists'); the note is only stored for a new request.
  */
 export function requestMeal(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	mealId: string,
 	userId: string | null,
 	note?: string | null
 ): Promise<RequestResult> {
-	return db.transaction(async (tx) => {
+	return householdWrite(db, householdId, async (tx) => {
 		const [found] = await tx
 			.select({ id: meal.id })
 			.from(meal)
-			.where(and(eq(meal.id, mealId), eq(meal.household_id, householdId), isNull(meal.archived_at)))
-			.for('share');
+			.where(
+				and(eq(meal.id, mealId), eq(meal.household_id, householdId), isNull(meal.archived_at))
+			);
 		if (!found) return 'invalid_meal';
 		const inserted = await tx
 			.insert(requestedMeal)
@@ -69,21 +69,23 @@ export type RemovedRequest = {
 };
 
 /** Deletes an open request and returns it; null when it is not in this household. */
-export async function removeRequest(
-	db: Db,
+export function removeRequest(
+	db: ReadDb,
 	householdId: string,
 	requestId: string
 ): Promise<RemovedRequest | null> {
-	const [removed] = await db
-		.delete(requestedMeal)
-		.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)))
-		.returning({
-			meal_id: requestedMeal.meal_id,
-			requested_at: requestedMeal.requested_at,
-			requested_by: requestedMeal.requested_by,
-			note: requestedMeal.note
-		});
-	return removed ?? null;
+	return householdWrite(db, householdId, async (tx) => {
+		const [removed] = await tx
+			.delete(requestedMeal)
+			.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)))
+			.returning({
+				meal_id: requestedMeal.meal_id,
+				requested_at: requestedMeal.requested_at,
+				requested_by: requestedMeal.requested_by,
+				note: requestedMeal.note
+			});
+		return removed ?? null;
+	});
 }
 
 /**
@@ -92,12 +94,12 @@ export async function removeRequest(
  * was requested again meanwhile keeps the newer request ('exists').
  */
 export function restoreRequest(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	request: RemovedRequest
 ): Promise<RequestResult | 'invalid_date'> {
 	if (Number.isNaN(request.requested_at.getTime())) return Promise.resolve('invalid_date');
-	return db.transaction(async (tx) => {
+	return householdWrite(db, householdId, async (tx) => {
 		const [found] = await tx
 			.select({ id: meal.id })
 			.from(meal)
@@ -107,8 +109,7 @@ export function restoreRequest(
 					eq(meal.household_id, householdId),
 					isNull(meal.archived_at)
 				)
-			)
-			.for('share');
+			);
 		if (!found) return 'invalid_meal';
 		const [requester] = request.requested_by
 			? await tx
@@ -133,7 +134,7 @@ export function restoreRequest(
 
 /** Open requests, oldest first, with the earliest planned date from `today` onward per meal. */
 export async function listRequests(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	today: string
 ): Promise<RequestView[]> {
@@ -177,23 +178,18 @@ export async function listRequests(
  * failure nothing changes and the request stays.
  */
 export function assignRequest(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	requestId: string,
 	target: PlanTarget,
 	cookUserId?: string | null
 ): Promise<AssignResult> {
-	return db.transaction(async (tx) => {
-		// Before the request row: archiveMeal holds the meal and then deletes the request.
-		await lockPlan(tx, householdId);
-		// Locks the request, so two concurrent assigns cannot both plan it.
+	return householdWrite(db, householdId, async (tx) => {
 		const [request] = await tx
 			.select({ id: requestedMeal.id, meal_id: requestedMeal.meal_id })
 			.from(requestedMeal)
-			.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)))
-			.for('update');
+			.where(and(eq(requestedMeal.id, requestId), eq(requestedMeal.household_id, householdId)));
 		if (!request) return { ok: false, reason: 'request_not_found' } as const;
-		// plan.ts opens a nested transaction (a savepoint) on the outer transaction.
 		const planned = await createPlannedItem(tx, householdId, {
 			...target,
 			meal_id: request.meal_id,

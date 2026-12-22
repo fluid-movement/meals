@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { household, meal, plannedItem } from './db/schema';
-import { archiveMeal, createMeal, toggleLike } from './meals';
+import { archiveMeal, createMeal, setLiked } from './meals';
 import { loadStats } from './stats';
-import { createCategory, createTag, setCategory, setMealTags } from './tags';
+import { createCategory, createTag, setMealTags } from './tags';
 import { useTestDb } from './test/db';
 
 const t = useTestDb();
@@ -45,8 +45,8 @@ describe('loadStats', () => {
 		const curry = await createMeal(t.db, home, { name: 'Curry', urls: [] });
 		const stew = await createMeal(t.db, home, { name: 'Eintopf', urls: [] });
 		await createMeal(t.db, home, { name: 'Salat', urls: [] });
-		await toggleLike(t.db, home, curry);
-		await toggleLike(t.db, home, stew);
+		await setLiked(t.db, home, curry, true);
+		await setLiked(t.db, home, stew, true);
 		await archiveMeal(t.db, home, stew, new Date('2026-12-01T00:00:00Z'));
 		await plan(home, pasta, '2026-12-20');
 		await plan(home, pasta, '2026-12-10');
@@ -55,8 +55,7 @@ describe('loadStats', () => {
 		await plan(home, pasta, '2026-12-30'); // future: not eaten
 
 		const kitchen = (await createCategory(t.db, home, 'Küche'))!;
-		const italian = (await createTag(t.db, home, 'Italienisch'))!;
-		await setCategory(t.db, home, italian.id, kitchen.id);
+		const italian = (await createTag(t.db, home, 'Italienisch', kitchen.id))!;
 		await setMealTags(t.db, home, pasta, [italian.id]);
 
 		const stats = await loadStats(t.db, home, TODAY);
@@ -80,7 +79,7 @@ describe('loadStats', () => {
 	it('never leaks another household', async () => {
 		const mine = await createMeal(t.db, home, { name: 'Mine', urls: [] });
 		const theirs = await createMeal(t.db, other, { name: 'Theirs', urls: [] });
-		await toggleLike(t.db, other, theirs);
+		await setLiked(t.db, other, theirs, true);
 		await plan(home, mine, '2026-12-20');
 		await plan(other, theirs, '2026-12-20');
 		await plan(other, theirs, '2026-12-19');

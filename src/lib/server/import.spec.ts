@@ -17,11 +17,11 @@ import {
 } from './db/schema';
 import { exportBackup, exportMeals } from './export';
 import { runImport } from './import';
-import { archiveMeal, createMeal, getMeal, toggleLike } from './meals';
+import { archiveMeal, createMeal, getMeal, setLiked } from './meals';
 import { saveMeal } from './meal-save';
 import { createPlannedItem } from './plan';
 import { requestMeal } from './requests';
-import { applyPickedTags, createCategory, getMealTags, renameTag } from './tags';
+import { applyPickedTags, createCategory, getMealTags, updateTag } from './tags';
 import { useTestDb } from './test/db';
 import { placeholderAddress } from './username';
 
@@ -85,8 +85,9 @@ describe('full backup round trip', () => {
 		]);
 		await applyPickedTags(t.db, home, soup, [{ id: null, name: 'Suppe', category_id: null }]);
 		const italien = (await getMealTags(t.db, home, lasagne)).find((x) => x.name === 'Italien')!;
-		await renameTag(t.db, home, italien.id, 'Italienisch'); // "Italien" becomes an alias
-		await toggleLike(t.db, home, lasagne);
+		// "Italien" becomes an alias
+		await updateTag(t.db, home, italien.id, { name: 'Italienisch', category_id: cuisine.id });
+		await setLiked(t.db, home, lasagne, true);
 		expect(
 			(await createPlannedItem(t.db, home, { date: '2026-11-10', slot: 'lunch', meal_id: soup })).ok
 		).toBe(true);
@@ -234,8 +235,8 @@ describe('agent import', () => {
 		const seed = await addMeal(home, { name: 'Seed' });
 		await applyPickedTags(t.db, home, seed, [{ id: null, name: 'Pasta', category_id: null }]);
 		const pasta = (await getMealTags(t.db, home, seed))[0];
-		await renameTag(t.db, home, pasta.id, 'Teigwaren');
-		await renameTag(t.db, home, pasta.id, 'Nudelgerichte');
+		await updateTag(t.db, home, pasta.id, { name: 'Teigwaren', category_id: null });
+		await updateTag(t.db, home, pasta.id, { name: 'Nudelgerichte', category_id: null });
 		// "Nudeln" is not an alias, "Teigwaren" is.
 		const file = agentFile([
 			{ name: 'Spaghetti', tags: ['Teigwaren', { name: 'Schnell', category: 'Aufwand' }] }
@@ -342,7 +343,7 @@ describe('agent import', () => {
 		});
 
 		it('overwrite replaces fields, URLs and tags with the file', async () => {
-			await toggleLike(t.db, home, id);
+			await setLiked(t.db, home, id, true);
 			const report = await runImport(t.db, home, incoming, { dryRun: false, mode: 'overwrite' });
 			expect(report.result).toEqual({ created: 0, updated: 1, skipped: 0 });
 			expect(await getMeal(t.db, home, id)).toMatchObject({

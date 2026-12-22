@@ -14,7 +14,7 @@ import {
 	type TagGroup,
 	type VarietyScore
 } from '#lib/stats.ts';
-import type { Db } from './db/index';
+import type { ReadDb } from './db/write';
 import { meal, mealTag, plannedItem, tag, tagCategory } from './db/schema';
 import { loadSuggestions, type SuggestedMeal } from './suggest';
 
@@ -31,7 +31,7 @@ export type Stats = {
 	rediscover: SuggestedMeal[];
 };
 
-export async function loadStats(db: Db, householdId: string, today: string): Promise<Stats> {
+export async function loadStats(db: ReadDb, householdId: string, today: string): Promise<Stats> {
 	const items: EatenItem[] = await db
 		.select({ mealId: plannedItem.meal_id, name: meal.name, date: plannedItem.date })
 		.from(plannedItem)

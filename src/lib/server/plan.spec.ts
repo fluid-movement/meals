@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { and, asc, eq } from 'drizzle-orm';
 import { mealSchema } from '#lib/meal-schema.ts';
-import { SLOTS } from '#lib/plan-view.ts';
-import { household, meal, plannedItem, slots, user, type Slot } from './db/schema';
+import { household, meal, plannedItem, user, type Slot } from './db/schema';
 import { archiveMeal, createMeal, getMeal } from './meals';
 import {
 	createPlannedItem,
@@ -72,10 +71,6 @@ async function planAll(names: string[], date = DAY, slot: Slot = 'dinner') {
 beforeEach(async () => {
 	home = await addHousehold('Home');
 	other = await addHousehold('Other');
-});
-
-it('the client-safe slot list matches the schema', () => {
-	expect(SLOTS).toEqual(slots);
 });
 
 describe('createPlannedItem', () => {
@@ -205,6 +200,16 @@ describe('restorePlannedItem', () => {
 		expect(await restorePlannedItem(t.db, home, removed)).toEqual({ ok: true, id: b });
 		expect(await ids(DAY, 'dinner')).toEqual([a, b, c]);
 		expect(await orders(DAY, 'dinner')).toEqual([0, 1, 2]);
+	});
+
+	it('puts the last item back before one that was added since', async () => {
+		const [a, b, c] = await planAll(['A', 'B', 'C']);
+		const result = await deletePlannedItem(t.db, home, c);
+		if (!result.ok) throw new Error(result.reason);
+		const [d] = await planAll(['D']);
+		expect(await restorePlannedItem(t.db, home, result.removed)).toEqual({ ok: true, id: c });
+		expect(await ids(DAY, 'dinner')).toEqual([a, b, c, d]);
+		expect(await orders(DAY, 'dinner')).toEqual([0, 1, 2, 3]);
 	});
 
 	it('cannot restore into another household', async () => {

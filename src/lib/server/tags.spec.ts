@@ -10,11 +10,11 @@ import {
 	listTags,
 	mergeCategories,
 	mergeTags,
-	renameTag,
+	renameCategory,
 	resolveTag,
-	setCategory,
 	setMealTags,
-	suggestDuplicates
+	suggestDuplicates,
+	updateTag
 } from './tags';
 import { useTestDb } from './test/db';
 
@@ -40,6 +40,12 @@ const aliasNames = async (id: string) =>
 const mealTagRows = () => t.db.select().from(mealTag);
 const tagRow = async (id: string) => (await t.db.select().from(tag).where(eq(tag.id, id)))[0];
 
+/** Changes only the name, or only the category, as the dialog does with the other field unchanged. */
+const rename = async (householdId: string, id: string, name: string) =>
+	updateTag(t.db, householdId, id, { name, category_id: (await tagRow(id)).category_id });
+const setCategory = async (householdId: string, id: string, category_id: string | null) =>
+	updateTag(t.db, householdId, id, { name: (await tagRow(id)).name, category_id });
+
 beforeEach(async () => {
 	home = await addHousehold('Home');
 	other = await addHousehold('Other');
@@ -55,7 +61,7 @@ describe('createTag / resolveTag', () => {
 
 	it('returns the existing tag when the name equals an alias', async () => {
 		const a = (await createTag(t.db, home, 'Tomate'))!;
-		expect(await renameTag(t.db, home, a.id, 'Tomaten')).toBe('ok');
+		expect(await rename(home, a.id, 'Tomaten')).toEqual({ ok: true });
 		expect((await createTag(t.db, home, 'tomate'))!.id).toBe(a.id);
 		expect((await resolveTag(t.db, home, 'Tomate'))?.name).toBe('Tomaten');
 		expect(await t.db.select().from(tag)).toHaveLength(1);
@@ -76,10 +82,10 @@ describe('createTag / resolveTag', () => {
 	});
 });
 
-describe('renameTag', () => {
+describe('updateTag', () => {
 	it('keeps the old name as an alias', async () => {
 		const id = await tagId(home, 'Nudel');
-		expect(await renameTag(t.db, home, id, 'Pasta')).toBe('ok');
+		expect(await rename(home, id, 'Pasta')).toEqual({ ok: true });
 		expect(await tagRow(id)).toMatchObject({ name: 'Pasta', normalized: 'pasta' });
 		expect(await aliasNames(id)).toEqual(['Nudel']);
 		expect((await resolveTag(t.db, home, 'nudel'))!.id).toBe(id);
@@ -88,24 +94,35 @@ describe('renameTag', () => {
 	it('refuses a name that belongs to another tag or alias', async () => {
 		const a = await tagId(home, 'Pasta');
 		const b = await tagId(home, 'Reis');
-		await renameTag(t.db, home, b, 'Basmati');
-		expect(await renameTag(t.db, home, a, 'basmati')).toBe('conflict');
-		expect(await renameTag(t.db, home, a, 'Reis')).toBe('conflict');
-		expect(await renameTag(t.db, home, a, ' ')).toBe('blank');
+		await rename(home, b, 'Basmati');
+		expect(await rename(home, a, 'basmati')).toEqual({ ok: false, reason: 'name_taken' });
+		expect(await rename(home, a, 'Reis')).toEqual({ ok: false, reason: 'name_taken' });
+		expect(await rename(home, a, ' ')).toEqual({ ok: false, reason: 'blank' });
 	});
 
 	it('only changes the display name for a case change and drops an alias reused as name', async () => {
 		const id = await tagId(home, 'pasta');
-		await renameTag(t.db, home, id, 'Pasta');
+		await rename(home, id, 'Pasta');
 		expect(await aliasNames(id)).toEqual([]);
-		await renameTag(t.db, home, id, 'Nudeln');
-		await renameTag(t.db, home, id, 'Pasta');
+		await rename(home, id, 'Nudeln');
+		await rename(home, id, 'Pasta');
 		expect(await aliasNames(id)).toEqual(['Nudeln']);
+	});
+
+	it('changes neither name nor category when the category is unknown', async () => {
+		const category = (await createCategory(t.db, home, 'Zutat'))!;
+		const id = (await createTag(t.db, home, 'Nudel', category.id))!.id;
+		expect(await updateTag(t.db, home, id, { name: 'Pasta', category_id: 'gone' })).toEqual({
+			ok: false,
+			reason: 'not_found'
+		});
+		expect(await tagRow(id)).toMatchObject({ name: 'Nudel', category_id: category.id });
+		expect(await aliasNames(id)).toEqual([]);
 	});
 
 	it('does not touch tags of another household', async () => {
 		const id = await tagId(other, 'Pasta');
-		expect(await renameTag(t.db, home, id, 'Reis')).toBe('not_found');
+		expect(await rename(home, id, 'Reis')).toEqual({ ok: false, reason: 'not_found' });
 		expect((await tagRow(id)).name).toBe('Pasta');
 	});
 });
@@ -114,7 +131,7 @@ describe('mergeTags', () => {
 	it('repoints meals without duplicates, moves aliases and aliases the old name', async () => {
 		const source = await tagId(home, 'Nudel');
 		const target = await tagId(home, 'Pasta');
-		await renameTag(t.db, home, source, 'Nudeln'); // alias "Nudel" on source
+		await rename(home, source, 'Nudeln'); // alias "Nudel" on source
 		const both = await addMeal(home, 'Beide');
 		const onlySource = await addMeal(home, 'Nur Quelle');
 		await setMealTags(t.db, home, both, [source, target]);
@@ -137,10 +154,10 @@ describe('mergeTags', () => {
 		const a = await tagId(home, 'A-Tag');
 		const b = await tagId(home, 'B-Tag');
 		const c = await tagId(home, 'C-Tag');
-		await setCategory(t.db, home, a, cat.id);
+		await setCategory(home, a, cat.id);
 		await mergeTags(t.db, home, a, b);
 		expect((await tagRow(b)).category_id).toBe(cat.id);
-		await setCategory(t.db, home, c, other2.id);
+		await setCategory(home, c, other2.id);
 		await mergeTags(t.db, home, c, b);
 		expect((await tagRow(b)).category_id).toBe(cat.id);
 	});
@@ -183,7 +200,7 @@ describe('setMealTags / listTags / deleteTag', () => {
 
 	it('deletes a tag with its links, only inside the household', async () => {
 		const id = await tagId(home, 'Pasta');
-		await renameTag(t.db, home, id, 'Nudeln');
+		await rename(home, id, 'Nudeln');
 		await setMealTags(t.db, home, await addMeal(home, 'G'), [id]);
 		expect(await deleteTag(t.db, other, id)).toBe(false);
 		expect(await deleteTag(t.db, home, id)).toBe(true);
@@ -204,6 +221,21 @@ describe('categories', () => {
 		const a = (await createCategory(t.db, home, 'Küche'))!;
 		expect((await createCategory(t.db, home, ' kueche '))!.id).toBe(a.id);
 		expect((await createCategory(t.db, other, 'Küche'))!.id).not.toBe(a.id);
+	});
+
+	it('rename refuses a blank or taken name and a foreign category', async () => {
+		const { id } = (await createCategory(t.db, home, 'Zutat'))!;
+		await createCategory(t.db, home, 'Küche');
+		expect(await renameCategory(t.db, home, id, ' ')).toEqual({ ok: false, reason: 'blank' });
+		expect(await renameCategory(t.db, home, id, 'kueche')).toEqual({
+			ok: false,
+			reason: 'name_taken'
+		});
+		expect(await renameCategory(t.db, other, id, 'Neu')).toEqual({
+			ok: false,
+			reason: 'not_found'
+		});
+		expect(await renameCategory(t.db, home, id, 'Hauptzutat')).toEqual({ ok: true });
 	});
 
 	it('merge moves the tags and removes the source category', async () => {
@@ -232,7 +264,7 @@ describe('categories', () => {
 		expect(await mergeCategories(t.db, home, mine.id, foreign.id)).toBe(false);
 		expect(await mergeCategories(t.db, home, foreign.id, mine.id)).toBe(false);
 		expect(await deleteCategory(t.db, home, foreign.id)).toBe(false);
-		expect(await setCategory(t.db, home, a, foreign.id)).toBe(false);
+		expect(await setCategory(home, a, foreign.id)).toEqual({ ok: false, reason: 'not_found' });
 		expect(await t.db.select().from(tagCategory)).toHaveLength(2);
 	});
 });
