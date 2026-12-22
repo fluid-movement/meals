@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -53,15 +54,45 @@ export async function connectClient(url: string, timeoutMs = 10_000): Promise<pg
 }
 
 /**
+ * Drizzle applies only journal entries newer than the newest recorded one, so an entry from a
+ * parallel branch with an older date is skipped silently. Throws when there is one. Only dates are
+ * compared, never hashes; extra recorded rows (a rollback) are fine.
+ */
+async function assertNoSkippedMigration(client: pg.Client, migrationsFolder: string) {
+	const { rows: tables } = await client.query<{ present: boolean }>(
+		`select to_regclass('drizzle.__drizzle_migrations') is not null as present`
+	);
+	if (!tables[0].present) return;
+	const { rows } = await client.query<{ created_at: string }>(
+		'select created_at from drizzle.__drizzle_migrations where created_at is not null'
+	);
+	if (rows.length === 0) return;
+	const recorded = new Set(rows.map((row) => Number(row.created_at))); // bigint arrives as text
+	const newest = Math.max(...recorded);
+
+	const journal = JSON.parse(
+		await readFile(join(migrationsFolder, 'meta', '_journal.json'), 'utf8')
+	) as { entries: { tag: string; when: number }[] };
+	const skipped = journal.entries.filter(({ when }) => when < newest && !recorded.has(when));
+	if (skipped.length === 0) return;
+	throw new Error(
+		`Skipped migration: ${skipped.map(({ tag }) => `${tag}.sql`).join(', ')} was never applied, ` +
+			'but a newer migration was, so drizzle would skip it silently. Generate it again with a ' +
+			'newer date: remove its .sql file, snapshot and journal entry, then run `pnpm db:generate`.'
+	);
+}
+
+/**
  * Startup: applies pending drizzle migrations under a session-level advisory lock, so several
  * instances starting at once (rolling updates) migrate exactly once. Fails fast with a clear
- * message when the database is unreachable.
+ * message when the database is unreachable or a migration was skipped.
  */
 export async function migrateDatabase(url: string, migrationsFolder: string): Promise<void> {
 	const client = await connectClient(url);
 	try {
 		await client.query('select pg_advisory_lock($1)', [MIGRATION_LOCK_KEY]);
 		try {
+			await assertNoSkippedMigration(client, migrationsFolder);
 			await migrate(drizzle(client), { migrationsFolder });
 		} finally {
 			await client.query('select pg_advisory_unlock($1)', [MIGRATION_LOCK_KEY]);

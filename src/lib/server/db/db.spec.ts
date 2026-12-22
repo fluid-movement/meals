@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useTestDb } from '../test/db';
+import { createDb } from './index';
 
 const t = useTestDb();
 
@@ -28,5 +29,26 @@ describe('migrated schema', () => {
 			"select indexdef from pg_indexes where indexname = 'meal_name_normalized_trgm_idx'"
 		);
 		expect(rows[0].indexdef).toMatch(/USING gin \(name_normalized gin_trgm_ops\)/);
+	});
+});
+
+describe('createDb', () => {
+	it('survives losing an idle connection, as in a Postgres restart', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const { $client: pool } = createDb(t.url, { max: 1 });
+		try {
+			const pid = async () =>
+				(await pool.query<{ pid: number }>('select pg_backend_pid() as pid')).rows[0].pid;
+			const lost = await pid();
+			await t.db.$client.query('select pg_terminate_backend($1)', [lost]);
+			// Without the pool's error handler this is an uncaught exception and nothing is logged.
+			await vi.waitFor(() =>
+				expect(log).toHaveBeenCalledWith('[db] idle connection error:', expect.any(String))
+			);
+			expect(await pid()).not.toBe(lost);
+		} finally {
+			await pool.end();
+			log.mockRestore();
+		}
 	});
 });

@@ -90,6 +90,7 @@ export function listUsers(db: Db) {
 		.orderBy(user.username);
 }
 
+/** Sets the password and signs the user out; creates the credential account if it is missing. */
 export async function resetPassword(
 	{ db, auth }: { db: Db; auth: Auth },
 	usernameInput: string,
@@ -99,7 +100,17 @@ export async function resetPassword(
 	assertPassword(password);
 	const ctx = await auth.$context;
 	const found = await requireUser(db, username);
-	await ctx.internalAdapter.updatePassword(found.id, await ctx.password.hash(password));
+	const hash = await ctx.password.hash(password);
+	if (await ctx.internalAdapter.findCredentialAccount(found.id)) {
+		await ctx.internalAdapter.updatePassword(found.id, hash);
+	} else {
+		await ctx.internalAdapter.linkAccount({
+			userId: found.id,
+			providerId: 'credential',
+			accountId: found.id,
+			password: hash
+		});
+	}
 	await ctx.internalAdapter.deleteUserSessions(found.id);
 }
 

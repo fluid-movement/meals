@@ -1,12 +1,14 @@
 import { isRedirect } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { sveltekitCookies } from 'better-auth/svelte-kit';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { actions } from '../../routes/login/+page.server';
 import { createAuth, type Auth } from './auth';
 import { createAuthHandle } from './auth-handle';
 import { shareTarget } from '../share';
 import { RETURN_TO_PARAM, safeReturnTo } from './return-to';
-import { household, session, user } from './db/schema';
+import { account, household, session, user } from './db/schema';
 import { signInViaHandler } from './sign-in';
 import { seedUser } from './test/auth';
 import { useTestDb } from './test/db';
@@ -18,6 +20,8 @@ const PASSWORD = 'correct horse battery';
 
 const t = useTestDb();
 let auth: Auth;
+// The login action takes its instance from app.ts, which reads the app's env.
+vi.mock('#lib/server/app.ts', () => ({ getAuth: () => auth }));
 let userId: string;
 let householdId: string;
 
@@ -53,12 +57,12 @@ async function sessionCookie(): Promise<string> {
 }
 
 /** Runs the auth hook for `path`; returns the response, or the redirect location it threw. */
-async function hook(path: string, init: RequestInit = {}) {
+async function hook(path: string, init: RequestInit = {}, getAuth = () => auth) {
 	const url = new URL(path, ORIGIN);
 	const request = new Request(url, init);
 	const event = { url, request, locals: {} } as unknown as RequestEvent;
 	try {
-		const response = await createAuthHandle(() => auth)({
+		const response = await createAuthHandle(getAuth)({
 			event,
 			resolve: () => Promise.resolve(new Response('page'))
 		});
@@ -69,7 +73,7 @@ async function hook(path: string, init: RequestInit = {}) {
 	}
 }
 
-function authPost(path: string, body: unknown, cookie?: string) {
+function authPost(body: unknown, cookie?: string) {
 	const headers: Record<string, string> = {
 		'content-type': 'application/json',
 		origin: ORIGIN,
@@ -123,67 +127,99 @@ describe('sign-in through the HTTP handler', () => {
 	});
 });
 
-describe('locked-down auth endpoints', () => {
-	const mutating = [
-		['/sign-in/email', { email: placeholderAddress(USERNAME), password: PASSWORD }],
-		['/sign-up/email', { username: 'eve', password: 'p4ssword!!', name: 'Eve' }],
-		['/is-username-available', { username: 'eve' }],
-		['/update-user', { name: 'Hacker' }],
-		['/update-user', { username: 'hacker' }],
-		['/change-password', { currentPassword: PASSWORD, newPassword: 'n3w-password!!' }],
-		['/change-email', { newEmail: placeholderAddress('eve') }],
-		['/delete-user', { password: PASSWORD }],
-		['/request-password-reset', { email: placeholderAddress(USERNAME) }],
-		['/reset-password', { newPassword: 'n3w-password!!', token: 'x' }],
-		['/set-password', { newPassword: 'n3w-password!!' }]
-	] as const;
+describe('/api/auth over HTTP', () => {
+	const paths = [
+		'/api/auth',
+		'/api/auth/sign-in/username',
+		'/api/auth/sign-out',
+		'/api/auth/get-session',
+		'/api/auth/unknown'
+	];
 
-	it.each(mutating)('the hook rejects %s with 404', async (path, body) => {
-		const cookie = await sessionCookie();
-		const { response } = await hook(`/api/auth${path}`, authPost(`/api/auth${path}`, body, cookie));
-		expect(response?.status).toBe(404);
-	});
+	it.each(paths.flatMap((path) => [['GET', path] as const, ['POST', path] as const]))(
+		'answers 404 to %s %s without asking Better Auth',
+		async (method, path) => {
+			const cookie = await sessionCookie();
+			const credentials = { username: USERNAME, password: PASSWORD };
+			const init = method === 'GET' ? { headers: { cookie } } : authPost(credentials, cookie);
+			// Better Auth answers 404 to some of these itself, so the status alone proves nothing.
+			const getAuth = vi.fn(() => auth);
+			const { response } = await hook(path, init, getAuth);
+			expect(response?.status).toBe(404);
+			expect(getAuth).not.toHaveBeenCalled();
+		}
+	);
 
-	it.each(mutating)('Better Auth itself also rejects %s (disabledPaths)', async (path, body) => {
-		const cookie = await sessionCookie();
-		const response = await auth.handler(
-			new Request(`${ORIGIN}/api/auth${path}`, authPost(path, body, cookie))
-		);
-		expect(response.status).toBe(404);
-	});
-
-	it('creates no user through sign-up', async () => {
-		await hook(
-			'/api/auth/sign-up/email',
-			authPost('', { username: 'eve', password: 'p4ssword!!', name: 'Eve' })
-		);
-		expect(await t.db.select().from(user)).toHaveLength(1);
-	});
-
-	it('lets the allowlisted get-session through', async () => {
-		const cookie = await sessionCookie();
-		const { response } = await hook('/api/auth/get-session', { headers: { cookie } });
-		expect(response?.status).toBe(200);
-		expect(await response?.json()).toMatchObject({ user: { username: USERNAME } });
-	});
-
-	it('never changes household_id, even when posted to update-user', async () => {
+	it('creates and changes no user, account or session', async () => {
 		const [other] = await t.db.insert(household).values({ name: 'Other' }).returning();
 		const cookie = await sessionCookie();
-		const body = { name: 'Anna', household_id: other.id };
-		await hook('/api/auth/update-user', authPost('', body, cookie));
-		await auth.handler(new Request(`${ORIGIN}/api/auth/update-user`, authPost('', body, cookie)));
-		const [row] = await t.db.select().from(user).where(eq(user.id, userId));
-		expect(row.household_id).toBe(householdId);
+		const rows = async () => [
+			await t.db.select().from(user),
+			await t.db.select().from(account),
+			await t.db.select().from(session)
+		];
+		const before = await rows();
+		for (const [path, body] of [
+			['sign-up/email', { email: placeholderAddress('eve'), password: PASSWORD, name: 'Eve' }],
+			['update-user', { name: 'Hacker', household_id: other.id }],
+			['change-password', { currentPassword: PASSWORD, newPassword: 'n3w-password!!' }],
+			['sign-out', {}]
+		] as const) {
+			await hook(`/api/auth/${path}`, authPost(body, cookie));
+		}
+		expect(await rows()).toEqual(before);
 	});
 
-	it('never changes the username, even when posted to update-user', async () => {
-		const cookie = await sessionCookie();
-		const body = { username: 'hacker' };
-		await hook('/api/auth/update-user', authPost('', body, cookie));
-		await auth.handler(new Request(`${ORIGIN}/api/auth/update-user`, authPost('', body, cookie)));
-		const [row] = await t.db.select().from(user).where(eq(user.id, userId));
-		expect(row.username).toBe(USERNAME);
+	it('keeps sign-up disabled in the config', async () => {
+		expect(auth.options.emailAndPassword.disableSignUp).toBe(true);
+		const body = {
+			email: placeholderAddress('eve'),
+			username: 'eve',
+			password: PASSWORD,
+			name: 'Eve'
+		};
+		const response = await auth.handler(
+			new Request(`${ORIGIN}/api/auth/sign-up/email`, authPost(body))
+		);
+		expect(response.status).toBe(400);
+		expect(await t.db.select().from(user)).toHaveLength(1);
+	});
+});
+
+describe('login form action', () => {
+	async function submit(password: string, ip: string) {
+		const url = new URL('/login?redirectTo=%2Fmeals', ORIGIN);
+		const request = new Request(url, {
+			method: 'POST',
+			headers: { 'x-real-ip': ip },
+			body: new URLSearchParams({ username: USERNAME, password })
+		});
+		const cookies = { set: vi.fn() };
+		const event = { url, request, cookies } as unknown as Parameters<typeof actions.default>[0];
+		try {
+			const result = (await actions.default(event)) as { status: number };
+			return { status: result.status, cookies };
+		} catch (e) {
+			if (isRedirect(e)) return { redirect: e.location, cookies };
+			throw e;
+		}
+	}
+
+	it('signs in, sets the session cookie and returns to the page', async () => {
+		const { redirect, cookies } = await submit(PASSWORD, nextIp());
+		expect(redirect).toBe('/meals');
+		expect(cookies.set).toHaveBeenCalledWith(
+			'better-auth.session_token',
+			expect.any(String),
+			expect.objectContaining({ httpOnly: true })
+		);
+	});
+
+	it('answers 429 to the sixth wrong attempt from one IP', async () => {
+		const ip = nextIp();
+		const statuses: unknown[] = [];
+		for (let i = 0; i < 6; i++) statuses.push((await submit('wrong password', ip)).status);
+		expect(statuses).toEqual([400, 400, 400, 400, 400, 429]);
 	});
 });
 
@@ -229,6 +265,29 @@ describe('route guard and sessions', () => {
 		expect(await hook('/meals', { headers: { cookie } })).toEqual({
 			redirect: '/login?redirectTo=%2Fmeals'
 		});
+	});
+
+	it('extends a session older than the update age, in the database and in the cookie', async () => {
+		const cookie = await sessionCookie();
+		// Signed in two days ago; sessions last 30 days and extend at most once a day.
+		const expiresAt = new Date(Date.now() + 28 * 86_400_000);
+		await t.db.update(session).set({ expiresAt }).where(eq(session.userId, userId));
+		const cookies = { set: vi.fn() };
+		const appAuth = createAuth(t.db, {
+			baseURL: ORIGIN,
+			secret: 'x'.repeat(32),
+			plugins: [sveltekitCookies(() => ({ cookies }) as unknown as RequestEvent)]
+		});
+
+		await hook('/meals', { headers: { cookie } }, () => appAuth);
+
+		const [row] = await t.db.select().from(session).where(eq(session.userId, userId));
+		expect(row.expiresAt.getTime()).toBeGreaterThan(expiresAt.getTime() + 86_400_000);
+		expect(cookies.set).toHaveBeenCalledWith(
+			'better-auth.session_token',
+			expect.any(String),
+			expect.objectContaining({ maxAge: 30 * 86_400 })
+		);
 	});
 
 	it('sign-out deletes the session row', async () => {
