@@ -422,6 +422,12 @@ describe('parseMetadata (markup variants)', () => {
 		['a type with charset', page(recipe, 'type="application/ld+json; charset=utf-8"')],
 		['a type in capitals', page(recipe, 'TYPE="application/LD+JSON"')],
 		['an unquoted type after another attribute', page(recipe, 'class=x type=application/ld+json')],
+		['a type with a hex entity', page(recipe, 'type="application/ld&#x2B;json"')],
+		['a type with a decimal entity', page(recipe, 'type="application/ld&#43;json"')],
+		['a comment start in an attribute before it', `<div data-a="<!--">${page(recipe)}`],
+		['a script tag in an attribute before it', `<div data-a='<script>'>${page(recipe)}`],
+		['a comment start in a style before it', `<style><!-- a{}</style>${page(recipe)}`],
+		['a comment start in a textarea before it', `<textarea><!--</textarea>${page(recipe)}`],
 		['an HTML comment', page(`<!--\n${recipe}\n//-->`)],
 		['CDATA', page(`//<![CDATA[\n${recipe}\n//]]>`)],
 		['a trailing semicolon', page(`${recipe};`)],
@@ -443,6 +449,11 @@ describe('parseMetadata (markup variants)', () => {
 		);
 	});
 
+	it('reads a <meta> whose name is written with entities', () => {
+		const html = '<meta property="og&#58;title" content="Suppe"><title>Nur der Titel</title>';
+		expect(parseMetadata(html, 'https://x.example/').name).toBe('Suppe');
+	});
+
 	it('skips commented-out elements and reads ">" inside a quoted value', () => {
 		const html = `<!-- <title>alt</title> ${page(recipe)} --><meta content="Pasta > Pizza" name="og:title">`;
 		expect(parseMetadata(html, 'https://x.example/').name).toBe('Pasta > Pizza');
@@ -450,6 +461,7 @@ describe('parseMetadata (markup variants)', () => {
 });
 
 describe('parseMetadata (hostile pages)', () => {
+	const marks = '\u0301\u0323'.repeat(200_000);
 	const fill = (piece: string) => piece.repeat(Math.ceil(400_000 / piece.length));
 	const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
 
@@ -457,6 +469,8 @@ describe('parseMetadata (hostile pages)', () => {
 		['nested tags', fill('<div>')],
 		['nested tags in the title', `<title>${fill('<b>')}</title>`],
 		['nested tags in a recipe name', ld(`{"@type":"Recipe","name":"${fill('<b>')}"}`)],
+		['combining marks in a keyword', ld(`{"@type":"Recipe","keywords":"a${marks}"}`)],
+		['open quotes in any tag', fill('<a b="')],
 		['nested JSON', ld('['.repeat(200_000) + ']'.repeat(200_000))],
 		['open comments', fill('<!--')],
 		['open quotes', fill('<meta a="')],

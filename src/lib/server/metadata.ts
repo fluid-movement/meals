@@ -24,6 +24,8 @@ const USER_AGENT =
 	'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const MAX_SUGGESTIONS = 10;
 const MAX_TAG_LENGTH = 40;
+/** Entries read from one list, and from one comma-separated text. */
+const MAX_ENTRIES = 100;
 /** Longest tag handed to the HTML parser, and how far into a page its charset is looked for. */
 const MAX_PIECE = 4096;
 
@@ -327,29 +329,24 @@ function jsonLdImage(value: unknown, base: string): string | undefined {
 	return undefined;
 }
 
-function textList(value: unknown, splitCommas: boolean): string[] {
-	const items = (Array.isArray(value) ? value : [value]).slice(0, 10 * MAX_SUGGESTIONS);
-	const out: string[] = [];
-	for (const item of items) {
-		const text = cleanText(isNode(item) ? item.name : item);
-		if (!text) continue;
-		out.push(...(splitCommas ? text.split(',') : [text]));
-	}
-	return out;
+/** The comma-separated entries of a text, a named object, or an array of either. */
+function textList(value: unknown): string[] {
+	const items = (Array.isArray(value) ? value : [value]).slice(0, MAX_ENTRIES);
+	return items.flatMap(
+		(item) => cleanText(isNode(item) ? item.name : item)?.split(',', MAX_ENTRIES) ?? []
+	);
 }
 
 function suggestTags(recipe: JsonNode): string[] {
-	const candidates = [
-		...textList(recipe.recipeCuisine, true),
-		...textList(recipe.recipeCategory, true),
-		...textList(recipe.keywords, true)
-	];
+	const candidates = [recipe.recipeCuisine, recipe.recipeCategory, recipe.keywords];
 	const seen = new Set<string>();
 	const out: string[] = [];
-	for (const raw of candidates) {
-		const name = raw.trim().replace(/\s+/g, ' ');
+	for (const raw of candidates.flatMap(textList)) {
+		const name = raw.trim();
+		// Before normalizeName, which is quadratic on long runs of combining marks.
+		if (name.length > MAX_TAG_LENGTH) continue;
 		const key = normalizeName(name);
-		if (!key || name.length > MAX_TAG_LENGTH || seen.has(key)) continue;
+		if (!key || seen.has(key)) continue;
 		seen.add(key);
 		out.push(name);
 		if (out.length >= MAX_SUGGESTIONS) break;
@@ -398,23 +395,28 @@ function tagEnd(html: string, from: number): number {
 	return -1;
 }
 
+/** Elements whose content is text up to their closing tag, never markup. */
+const RAW_TEXT = new Set('script style title textarea iframe xmp noembed noframes'.split(' '));
+
 /**
  * Collects JSON-LD blocks, OpenGraph and Twitter <meta> values and the first <title> in one forward
- * pass. As in a browser, an element or comment that never ends swallows the rest of the page.
+ * pass. Every tag is stepped over as a whole, so markup inside an attribute value is not mistaken
+ * for an element. As in a browser, an element or comment that never ends swallows the rest of the page.
  */
 function scanPage(html: string) {
 	const jsonLd: unknown[] = [];
 	const meta = new Map<string, string>();
 	let title: string | undefined;
-	const open = /<!--|<(script|title|meta)(?=[\s/>])/gi;
+	const open = /<!--|<([a-z][^\s/>]*)/gi;
 	for (let match = open.exec(html); match; match = open.exec(html)) {
 		const name = match[1]?.toLowerCase();
 		// "<!-->" is a complete comment, so its end is searched from the first dash.
 		const start = name ? tagEnd(html, open.lastIndex) : match.index + 2;
 		if (start < 0) break;
+		open.lastIndex = start;
+		if (name && name !== 'meta' && !RAW_TEXT.has(name)) continue;
 		const tag = html.slice(match.index, start);
 		let content = '';
-		open.lastIndex = start;
 		if (name !== 'meta' && !tag.endsWith('/>')) {
 			const closing = name ? new RegExp(`</${name}[\\s/>]`, 'gi') : /-->/g;
 			closing.lastIndex = start;
@@ -424,7 +426,8 @@ function scanPage(html: string) {
 			open.lastIndex = closing.lastIndex;
 		}
 		if (name === 'title') title ||= content;
-		if (!name || tag.length > MAX_PIECE || !/ld\+json|og:|twitter:/i.test(tag)) continue;
+		// Cheap filter before parsing; "&" because any of these may be written with entities.
+		if (!name || tag.length > MAX_PIECE || !/ld\+json|og:|twitter:|&/i.test(tag)) continue;
 		const element = parseHtml(tag).querySelector(name);
 		if (name === 'meta') {
 			const key = element?.getAttribute('property') ?? element?.getAttribute('name');
