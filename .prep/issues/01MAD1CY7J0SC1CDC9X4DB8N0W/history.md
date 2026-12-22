@@ -23,3 +23,5 @@
 - 2026-12-22T08:58:19Z claude-code: Implemented, ready for check: Long unbroken names no longer overflow any page, dialog or sheet: one inherited wrap rule on `body` in `src/routes/layout.css` replaces the per-component classes. A sweep with 72-character values for the user-provided fields found no failure in 82 states at 375px and 1280px, light and dark. The change is uncommitted in the main checkout (/Users/andre/coding/web/meal-inspo, branch main), on top of 206b4dd.
 
 - 2026-12-22T08:58:19Z claude-code: Problems: - **Not exercised:** tag suggestions from a pasted link in the tag picker (needs a network fetch) and toasts. The suggestion chips use the same class as the picked tags, which passed. - **Cosmetic, not changed:** a Select trigger cuts a very long value off without an ellipsis (the Combobox trigger shows one). It stays inside its box, and the list shows the full name.
+
+- 2026-12-22T08:59:36Z claude-code: gate 982bab2edec1e0dd90fb6c9d1ea802598961d336 covers 982bab2edec1e0dd90fb6c9d1ea802598961d336: 0 check+lint+unit+e2e
