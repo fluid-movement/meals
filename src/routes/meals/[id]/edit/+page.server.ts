@@ -42,7 +42,7 @@ export const actions: Actions = {
 		const db = getDb();
 		const householdId = householdIdOf(locals);
 		if (!(await saveMeal(db, householdId, params.id, result.data, picked))) {
-			error(404, de.meals.notFound);
+			return fail(404, { error: de.meals.notFound });
 		}
 		redirect(303, `/meals/${params.id}`);
 	}

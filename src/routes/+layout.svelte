@@ -4,7 +4,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { dev } from '$app/env';
 	import { page } from '$app/state';
-	import { afterNavigate, invalidateAll } from '$app/navigation';
+	import { afterNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { ModeWatcher } from 'mode-watcher';
 	import { Toaster } from '#lib/components/ui/sonner/index.js';
@@ -14,7 +14,12 @@
 	import { refreshDeviceToday } from '#lib/client-today.svelte.ts';
 	import { TZ_COOKIE } from '#lib/date.ts';
 	import { deviceTimeZone } from '#lib/i18n/format.ts';
-	import { registerWorker, unregisterDevWorker, watchFreshness } from '#lib/sw/client.ts';
+	import {
+		refreshPage,
+		registerWorker,
+		unregisterDevWorker,
+		watchFreshness
+	} from '#lib/sw/client.svelte.ts';
 	import { pageKey } from '#lib/sw/rules.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { cn } from '#lib/utils.js';
@@ -55,11 +60,11 @@
 		freshness = watchFreshness({
 			onFocus: refreshDeviceToday,
 			onStale: (pages) => (stalePages = pages),
-			reload: () => void invalidateAll()
+			reload: () => void refreshPage()
 		});
 		return freshness.stop;
 	});
-	afterNavigate(() => freshness?.navigated());
+	afterNavigate(({ type }) => freshness?.navigated(type, page.status));
 
 	// The login page has no app shell (nav needs a session).
 	const bare = $derived(page.url.pathname === '/login');

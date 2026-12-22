@@ -8,7 +8,6 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { icons } from '#lib/components/app/icons.ts';
-	import { actionErrorMessage } from '#lib/action-errors.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
 
@@ -38,8 +37,9 @@
 					submitting = true;
 					return async ({ result, update }) => {
 						// update() on an error would swap the whole page for the error page.
-						if (result.type === 'error') toast.error(actionErrorMessage(result));
-						else await update({ reset: false });
+						if (result.type === 'error') {
+							toast.error(result.error.noAnswer ? de.errors.network : de.errors.server);
+						} else await update({ reset: false });
 						submitting = false;
 					};
 				})}

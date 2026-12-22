@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { fromAction } from 'svelte/attachments';
-	import { toast } from 'svelte-sonner';
 	import { icons } from '#lib/components/app/icons.ts';
-	import { actionErrorMessage } from '#lib/action-errors.ts';
 	import { t } from '#lib/i18n/de.ts';
+	import { settle } from '#lib/submit-form.ts';
+	import { freshness } from '#lib/sw/client.svelte.ts';
 	import { cn } from '#lib/utils.js';
 
 	let {
@@ -24,25 +24,20 @@
 
 	const HeartIcon = icons.like;
 
-	// Optimistic value while requests are in flight: the state the latest tap asked for.
-	// null means "use the server value".
-	let optimistic = $state<boolean | null>(null);
-	const shown = $derived(optimistic ?? liked);
-	let latest = 0;
+	// The last tap is shown while it is being saved, and until data read after it has arrived.
+	let tap = $state.raw<{ liked: boolean; until: number } | null>(null);
+	const shown = $derived(tap && freshness.refreshed <= tap.until ? tap.liked : liked);
 
+	// Not `submitForm`: that would drop a second tap, and here the last one wins.
 	const likeEnhance = fromAction(enhance, () => ({ formData }) => {
 		// Send the desired state, not "toggle": a fast double tap then ends in the last tap's state.
-		const desired = !shown;
-		optimistic = desired;
-		formData.set('liked', desired ? '1' : '0');
-		const mine = ++latest;
-		return async ({ result, update }) => {
-			// A newer tap owns the display; its own response settles it.
-			if (mine !== latest) return;
-			// update() on an error would swap the whole page for the error page.
-			if (result.type === 'error') toast.error(actionErrorMessage(result));
-			else await update({ reset: false });
-			if (mine === latest) optimistic = null;
+		const mine = { liked: !shown, until: Infinity };
+		tap = mine;
+		formData.set('liked', mine.liked ? '1' : '0');
+		return ({ action, result }) => {
+			if (tap !== mine) return; // a newer tap owns the display; its own answer settles it
+			tap = result.type === 'success' ? { ...mine, until: freshness.refreshed } : null;
+			return settle(result, action);
 		};
 	});
 </script>

@@ -100,6 +100,8 @@ a failure: a 404 is shown, and a 401 or a redirect to `/login` clears the data c
   `/login` and `/surprise` are never refreshed on focus.
 - A focus refresh that fails leaves the open page exactly as it is and shows the banner; the next
   focus tries again (there is no retry timer).
+- A refresh (after a change or on focus) applies only good data from the app. When the session has
+  expired, the page and everything typed stay, and a message offers the login in a new tab.
 - Partial data replies (`x-sveltekit-invalidated` with a `0`) and replies with an error node are
   never stored as the page's entry.
 - The worker passes POST requests through; it never caches or retries them.

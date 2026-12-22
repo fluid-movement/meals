@@ -1,6 +1,6 @@
 // The app's view of freshness: which pages show a saved copy (stale banner), and when the open page
 // reloads its data. Browser access is injected so it is unit-tested in the server project;
-// client.ts wires it up.
+// client.svelte.ts wires it up.
 import { REVALIDATED, SERVED_FROM_CACHE, SERVED_FROM_NETWORK } from './messages.ts';
 import { dataUrl, isServerFailure, pageKey } from './rules.ts';
 
@@ -12,14 +12,14 @@ export type PageFreshnessIO = {
 	fetch: (url: string) => Promise<Response>;
 	/** Gets the pages (`pageKey`) that show a saved copy, whenever that set changes. */
 	onStale: (pages: ReadonlySet<string>) => void;
-	/** Reloads the current page's data (invalidateAll). */
+	/** Reloads the current page's data (refreshPage in client.svelte.ts). */
 	reload: () => void;
 };
 
 /**
  * Asks the server for a page's complete data before a refresh: reloading straight away would
  * replace the open page with an error page if the server fails. A redirect to /login or a 4xx
- * counts as an answer, so the reload then leads there.
+ * counts as an answer: the reload then offers the login or shows the 404.
  */
 export async function serverAnswers(io: PageFreshnessIO, page: URL): Promise<boolean> {
 	try {

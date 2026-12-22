@@ -1,6 +1,5 @@
 <script lang="ts">
 	/* eslint-disable svelte/no-navigation-without-resolve -- the export links are resolve()d in exportUrl(), then get ?kind appended */
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
 	import PageHeader from '#lib/components/app/page-header.svelte';
@@ -14,6 +13,8 @@
 	import { cn } from '#lib/utils.js';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
+	import { isGatewayStatus } from '#lib/action-errors.ts';
+	import { sessionExpired, sessionProven } from '#lib/sw/client.svelte.ts';
 	import type { ImportMode, ImportReport, RowError } from '#lib/server/import.ts';
 
 	const s = de.data;
@@ -58,15 +59,17 @@
 			});
 			// The session expired: the import request was redirected to the login page.
 			if (response.redirected && new URL(response.url).pathname === resolve('/login')) {
-				const back = encodeURIComponent(resolve('/settings/data'));
-				await goto(`${resolve('/login')}?redirectTo=${back}`);
+				sessionExpired();
 				return null;
 			}
+			// Without the app's own answer nobody knows whether the import was stored.
+			if (isGatewayStatus(response.status)) throw new Error(response.statusText);
 			const body = (await response.json().catch(() => null)) as ImportReport | null;
-			if (!body) toast.error(s.errors.generic);
+			if (body) sessionProven();
+			else toast.error(s.errors.generic);
 			return body;
 		} catch {
-			toast.error(de.errors.network);
+			toast.error(dryRun ? de.errors.network : de.errors.lost);
 			return null;
 		} finally {
 			busy = false;
@@ -164,7 +167,8 @@
 	</div>
 </section>
 
-<section class="flex flex-col gap-4 card-surface">
+<!-- Its buttons stay enabled while a file is sent, so the focus stays; a second tap does nothing. -->
+<section class="flex flex-col gap-4 card-surface" aria-busy={busy}>
 	<h2 class="flex items-center gap-2 font-display text-xl font-semibold">
 		<icons.upload aria-hidden="true" class="size-5 shrink-0 text-primary" />{s.importTitle}
 	</h2>
@@ -298,12 +302,12 @@
 
 	<div class="flex flex-wrap gap-2">
 		{#if report?.ok}
-			<Button disabled={busy} onclick={requestImport}>
+			<Button onclick={() => !busy && requestImport()}>
 				<icons.confirm data-icon="inline-start" aria-hidden="true" />
 				{s.confirm}
 			</Button>
 		{:else}
-			<Button disabled={busy || !file} onclick={preview}>
+			<Button disabled={!file} onclick={() => !busy && preview()}>
 				<icons.preview data-icon="inline-start" aria-hidden="true" />
 				{s.preview}
 			</Button>
@@ -314,7 +318,7 @@
 			</p>
 		{/if}
 		{#if file}
-			<Button variant="outline" disabled={busy} onclick={reset}>
+			<Button variant="outline" onclick={() => !busy && reset()}>
 				{s.reset}
 			</Button>
 		{/if}
@@ -335,10 +339,9 @@
 			</Button>
 			<Button
 				variant="destructive"
-				disabled={busy}
 				onclick={() => {
 					confirmOpen = false;
-					void confirm();
+					if (!busy) void confirm();
 				}}
 			>
 				{isBackup ? s.restoreConfirm : s.overwriteConfirm}

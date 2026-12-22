@@ -24,6 +24,12 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 - Every write to household data goes through `householdWrite` (`src/lib/server/db/write.ts`): one transaction under the household's lock, with no other application lock and no row lock. Data functions take `ReadDb`.
 - One submit is one transaction, and a result with `ok: false` leaves nothing behind.
 
+## Forms
+
+- Every form uses `submitForm` (`src/lib/submit-form.ts`): it confirms first, then refreshes. The heart calls `settle` itself. Never call SvelteKit's `update()`; only the login page and the two meal forms keep their own handler.
+- Actions answer an expected failure with `fail` and either `error` (one sentence, becomes a toast) or `errors` (by field name, only for wrong input in a named field), never with `error()`.
+- Never disable a button only because a save is running: it would lose the focus, and `aria-busy` already drops a second submit.
+
 ## Testing
 
 Keep the suite small and meaningful; test behavior that can break quietly, not markup.

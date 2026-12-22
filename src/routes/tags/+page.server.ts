@@ -43,10 +43,11 @@ async function read(request: Request) {
 
 const notFound = () => fail(404, { error: e.notFound });
 
+/** For the two forms with a name field: a refused name is shown there. */
 function respond(result: UpdateResult) {
 	if (result.ok) return { ok: true };
-	if (result.reason === 'name_taken') return fail(409, { error: e.conflict });
-	if (result.reason === 'blank') return fail(400, { error: e.blank });
+	if (result.reason === 'name_taken') return fail(409, { errors: { name: e.conflict } });
+	if (result.reason === 'blank') return fail(400, { errors: { name: e.blank } });
 	return notFound();
 }
 
@@ -75,7 +76,7 @@ export const actions: Actions = {
 	createCategory: async ({ locals, request }) => {
 		const { text } = await read(request);
 		if (!(await createCategory(getDb(), householdIdOf(locals), text('name')))) {
-			return fail(400, { error: e.blank });
+			return fail(400, { errors: { name: e.blank } });
 		}
 		return { ok: true };
 	},

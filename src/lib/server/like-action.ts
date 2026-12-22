@@ -1,4 +1,4 @@
-import { error, fail, type RequestEvent } from '@sveltejs/kit';
+import { fail, type RequestEvent } from '@sveltejs/kit';
 import { de } from '#lib/i18n/de.ts';
 import { getDb } from './app';
 import { householdIdOf } from './household';
@@ -20,6 +20,6 @@ export async function toggleLikeAction({
 		return fail(400, { error: de.meals.notFound });
 	}
 	const liked = await setLiked(getDb(), householdIdOf(locals), id, desired === '1');
-	if (liked === undefined) error(404, de.meals.notFound);
+	if (liked === undefined) return fail(404, { error: de.meals.notFound });
 	return { liked, id };
 }

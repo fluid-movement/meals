@@ -4,9 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { de } from '#lib/i18n/de.ts';
 import { undoToast } from './undo-toast.ts';
 
-const refresh = vi.hoisted(() => vi.fn(() => Promise.resolve()));
-vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('$app/navigation', () => ({ invalidateAll: refresh }));
+vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
+vi.mock('$app/navigation', () => ({ refreshAll: vi.fn() }));
 vi.mock('$app/forms', () => ({ deserialize: (text: string) => JSON.parse(text) as unknown }));
 
 beforeEach(() => vi.clearAllMocks());
@@ -23,17 +22,17 @@ async function undoWith(answer: () => Promise<Response>) {
 
 it.each([
 	['the server hook failed', JSON.stringify({ status: 500, message: 'x' }), 500],
-	['a proxy answered with HTML', '<h1>Bad Gateway</h1>', 502],
+	['a proxy refused it with HTML', '<h1>Forbidden</h1>', 403],
 	['the action failed', JSON.stringify({ type: 'error', error: { message: 'x' } }), 500]
-])('names a server error and keeps the page when %s', async (_, body, status) => {
+])('names a server error when %s', async (_, body, status) => {
 	expect(await undoWith(() => Promise.resolve(new Response(body, { status })))).toBe(
 		de.errors.server
 	);
-	expect(refresh).not.toHaveBeenCalled();
 });
 
-it('names a network failure', async () => {
-	expect(await undoWith(() => Promise.reject(new TypeError('Failed to fetch')))).toBe(
-		de.errors.network
-	);
+it.each([
+	['no answer came', () => Promise.reject(new TypeError('Failed to fetch'))],
+	['a proxy gave up', () => Promise.resolve(new Response('<h1>Timeout</h1>', { status: 504 }))]
+])('says that it may be stored when %s', async (_, answer) => {
+	expect(await undoWith(answer)).toBe(de.errors.lost);
 });

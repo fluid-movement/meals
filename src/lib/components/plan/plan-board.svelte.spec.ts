@@ -1,40 +1,22 @@
 // The item sheet follows the data: it closes when its item disappears, and only says so when
 // someone else removed it.
-import type { ActionResult, SubmitFunction } from '$app/forms';
 import { toast } from 'svelte-sonner';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { de, t } from '#lib/i18n/de.ts';
+import { pending } from '#lib/test/forms-stub.ts';
 import PlanBoard from './plan-board.svelte';
 import type { PlanItem } from './types.ts';
 
-const stub = vi.hoisted((): { answer: ((result: unknown) => Promise<void>) | null } => ({
-	answer: null
-}));
-
 vi.mock('svelte-sonner', () => ({
-	toast: { success: vi.fn(), error: vi.fn(), getActiveToasts: () => [] }
+	toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn(), getActiveToasts: () => [] }
 }));
-// Stands in for enhance: a submit stays in flight until the test answers it.
-vi.mock('$app/forms', () => ({
-	enhance: (form: HTMLFormElement, submit: SubmitFunction) => {
-		const onsubmit = async (event: SubmitEvent) => {
-			event.preventDefault();
-			const action = new URL(form.action);
-			const callback = await submit({ action } as Parameters<SubmitFunction>[0]);
-			stub.answer = async (result) => {
-				await callback?.({
-					result: result as ActionResult,
-					update: () => Promise.resolve()
-				} as never);
-			};
-		};
-		const listener = (event: SubmitEvent) => void onsubmit(event);
-		form.addEventListener('submit', listener);
-		return { destroy: () => form.removeEventListener('submit', listener) };
-	}
-}));
+vi.mock('$app/forms', () => import('#lib/test/forms-stub.ts'));
+vi.mock('$app/navigation', () => ({ refreshAll: vi.fn() }));
+
+const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
+const never = () => new Promise<never>(() => {});
 
 const item: PlanItem = {
 	id: 'i1',
@@ -68,8 +50,10 @@ async function openSheet() {
 describe('plan board item sheet', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		stub.answer = null;
+		pending.length = 0;
+		vi.stubGlobal('fetch', noAnswer);
 	});
+	afterEach(() => vi.unstubAllGlobals());
 
 	it('closes with a message when the item disappears from the data', async () => {
 		const view = await openSheet();
@@ -78,18 +62,39 @@ describe('plan board item sheet', () => {
 		expect(toast.error).toHaveBeenCalledExactlyOnceWith(de.plan.errors.not_found);
 	});
 
-	it('says nothing about the own removal, even if the data refreshes first', async () => {
+	it('keeps what is typed when the data refresh', async () => {
+		const view = await openSheet();
+		const note = sheet().getByLabelText(de.plan.item.note);
+		await note.fill('mit Reis');
+		await view.rerender({ items: [{ ...item, note: 'vom anderen Handy' }] });
+		await expect.element(note).toHaveValue('mit Reis');
+	});
+
+	it.each([
+		['fails', noAnswer],
+		['hangs', never]
+	])('confirms a saved note and closes, even if the refresh %s', async (_, answer) => {
+		vi.stubGlobal('fetch', answer);
+		await openSheet();
+		await sheet().getByRole('button', { name: de.plan.item.save }).click();
+		void pending[0].answer({ type: 'success', status: 200, data: { id: item.id } });
+		await expect.element(sheet()).not.toBeInTheDocument();
+		expect(toast.success).toHaveBeenCalledExactlyOnceWith(de.plan.toast.saved);
+		expect(toast.error).not.toHaveBeenCalled();
+	});
+
+	it('closes on the answer to the own removal, before the refresh, without the message', async () => {
+		vi.stubGlobal('fetch', never);
 		const view = await openSheet();
 		await page.getByRole('button', { name: de.plan.item.remove }).click();
-		await vi.waitFor(() => expect(stub.answer).not.toBeNull());
-		await view.rerender({ items: [] });
-		await stub.answer!({
+		void pending[0].answer({
 			type: 'success',
 			status: 200,
 			data: { removed: { ...item, meal_id: item.meal.id } }
 		});
 		await expect.element(sheet()).not.toBeInTheDocument();
-		// Only the undo toast, which still names the meal.
+		await view.rerender({ items: [] });
+		// Only the undo toast, which names the meal.
 		expect(toast.success).toHaveBeenCalledTimes(1);
 		expect(vi.mocked(toast.success).mock.calls[0][0]).toContain(item.meal.name);
 		expect(toast.error).not.toHaveBeenCalled();

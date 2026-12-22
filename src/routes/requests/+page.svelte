@@ -5,12 +5,12 @@
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { planForm } from '#lib/components/plan/plan-form.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { formatDayShort, formatTimestamp } from '#lib/i18n/format.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
+	import { submitForm } from '#lib/submit-form.ts';
 	import { undoToast } from '#lib/undo-toast.ts';
 	import type { RemovedRequest } from '#lib/server/requests.ts';
 	import type { PageProps } from './$types';
@@ -22,8 +22,6 @@
 	let assignOpen = $state(false);
 	let assignId = $state<string | null>(null);
 	const assigning = $derived(data.requests.find((r) => r.id === assignId) ?? null);
-
-	let busy = $state(false);
 
 	/** Removal happens at once; the toast's "Rückgängig" posts the removed values back. */
 	function removed(data: Record<string, unknown> | undefined, action: URL, name: string) {
@@ -112,18 +110,12 @@
 						method="POST"
 						action="?/remove"
 						class="flex"
-						{@attach planForm({
-							onbusy: (b) => (busy = b),
+						{@attach submitForm({
 							onsuccess: (data, action) => removed(data, action, r.meal.name)
 						})}
 					>
 						<input type="hidden" name="id" value={r.id} />
-						<Button
-							type="submit"
-							variant="secondary"
-							disabled={busy}
-							aria-label={de.requests.remove}
-						>
+						<Button type="submit" variant="secondary" aria-label={de.requests.remove}>
 							<icons.delete aria-hidden="true" class="size-5" />
 						</Button>
 					</form>

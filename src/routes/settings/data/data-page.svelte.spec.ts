@@ -6,7 +6,7 @@ import { page } from 'vitest/browser';
 import { de } from '#lib/i18n/de.ts';
 import DataPage from './+page.svelte';
 
-vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 
 const fetchMock = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
 

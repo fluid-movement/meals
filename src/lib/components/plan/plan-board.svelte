@@ -2,12 +2,11 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import { toast } from 'svelte-sonner';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import RediscoverStrip from '#lib/components/rediscover-strip.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
-	import { planForm } from './plan-form.ts';
+	import { submitForm, toastGone } from '#lib/submit-form.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import type { PlanSlot } from '#lib/plan-view.ts';
 	import { cn } from '#lib/utils.js';
@@ -49,37 +48,28 @@
 	let pickerTarget = $state<{ date: string; slot: PlanSlot }>({ date: '', slot: 'dinner' });
 
 	let itemOpen = $state(false);
-	let activeId = $state<string | null>(null);
-	// Look the item up in fresh data so the sheet reflects saved changes.
-	const activeItem = $derived(items.find((i) => i.id === activeId) ?? null);
-	// Its place among the items of the same day and slot, for the sheet's reorder buttons.
+	// The sheet shows the item as it was when it opened; the fresh data only say whether it still
+	// exists, and its place among the items of the same day and slot.
+	let openedItem = $state.raw<PlanItem | null>(null);
+	const activeItem = $derived(items.find((i) => i.id === openedItem?.id));
 	const activeSiblings = $derived(
 		activeItem ? items.filter((i) => i.date === activeItem.date && i.slot === activeItem.slot) : []
 	);
 	const activePosition = $derived({
-		index: activeSiblings.findIndex((i) => i.id === activeId),
+		index: activeSiblings.findIndex((i) => i.id === activeItem?.id),
 		count: activeSiblings.length
 	});
 
-	// The open item can vanish from the data (the partner removed it): close instead of showing an
-	// empty sheet. While an own action is in flight the sheet handles its outcome itself.
-	let itemBusy = $state(false);
-	let activeDate = '';
+	// The open item can vanish from the data: the partner removed it. An own removal closes the
+	// sheet before the data are refreshed.
 	$effect(() => {
-		if (!itemOpen || activeItem || itemBusy) return;
+		if (!itemOpen || activeItem) return;
 		untrack(() => {
 			itemOpen = false;
 			// Another week or day is on screen (browser back): the item is not gone.
-			if (!dates.includes(activeDate)) return;
-			// An own action that failed for this reason has just said so.
-			const message = de.plan.errors.not_found;
-			if (!toast.getActiveToasts().some((x) => 'title' in x && x.title === message)) {
-				toast.error(message);
-			}
+			if (openedItem && dates.includes(openedItem.date)) toastGone(de.plan.errors.not_found);
 		});
 	});
-
-	let requestBusy = $state(false);
 
 	let assignOpen = $state(false);
 	let assignMode = $state<'move' | 'duplicate'>('move');
@@ -91,8 +81,7 @@
 	}
 
 	function openItem(item: PlanItem) {
-		activeId = item.id;
-		activeDate = item.date;
+		openedItem = { ...item };
 		itemOpen = true;
 	}
 
@@ -154,11 +143,7 @@
 					method="POST"
 					action="{actionPrefix}/assignRequest"
 					class="flex flex-col gap-1"
-					{@attach planForm({
-						success: de.requests.assigned,
-						onbusy: (b) => (requestBusy = b),
-						onsuccess: close
-					})}
+					{@attach submitForm({ success: de.requests.assigned, onsuccess: close })}
 				>
 					<input type="hidden" name="date" value={date} />
 					<input type="hidden" name="slot" value={slot} />
@@ -167,8 +152,7 @@
 							type="submit"
 							name="id"
 							value={r.id}
-							disabled={requestBusy}
-							class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted disabled:opacity-50"
+							class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted"
 						>
 							{#if isHttpsUrl(r.meal.image)}
 								<img
@@ -203,8 +187,7 @@
 
 <ItemSheet
 	bind:open={itemOpen}
-	bind:busy={itemBusy}
-	item={activeItem}
+	item={openedItem}
 	position={activePosition}
 	{cooks}
 	{actionPrefix}

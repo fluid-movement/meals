@@ -1,4 +1,4 @@
-import { error, redirect } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { getDb } from '#lib/server/app.ts';
 import { householdIdOf } from '#lib/server/household.ts';
 import { archiveMeal, getMeal, restoreMeal } from '#lib/server/meals.ts';
@@ -22,14 +22,14 @@ export const actions: Actions = {
 	request: requestAction,
 	archive: async ({ locals, params }) => {
 		if (!(await archiveMeal(getDb(), householdIdOf(locals), params.id, new Date()))) {
-			error(404, de.meals.notFound);
+			return fail(404, { error: de.meals.notFound });
 		}
-		redirect(303, `/meals/${params.id}`);
+		return { archived: params.id };
 	},
 	restore: async ({ locals, params }) => {
 		if (!(await restoreMeal(getDb(), householdIdOf(locals), params.id))) {
-			error(404, de.meals.notFound);
+			return fail(404, { error: de.meals.notFound });
 		}
-		redirect(303, `/meals/${params.id}`);
+		return { restored: params.id };
 	}
 };

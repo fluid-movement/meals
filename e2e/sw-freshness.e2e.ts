@@ -142,7 +142,7 @@ test('the built app is controlled by the worker after login and a reload', async
 });
 
 // Without a worker the page checks on focus that the server answers, then reloads its data
-// (invalidateAll), as it does when the worker reports a successful revalidation.
+// (refreshPage), as it does when the worker reports a successful revalidation.
 test.describe('focus refresh', () => {
 	test.use({ serviceWorkers: 'block' });
 
@@ -165,10 +165,7 @@ test.describe('focus refresh', () => {
 		await sheet.getByText(E2E_USER.name, { exact: true }).click();
 		await expect(cook).toBeChecked();
 
-		// The page first checks that the server answers; the refresh is the masked request.
-		const refreshed = page.waitForResponse(
-			(r) => r.url().includes('/plan/__data.json') && r.url().includes('x-sveltekit-invalidated')
-		);
+		const refreshed = page.waitForResponse((r) => r.url().includes('/plan/__data.json'));
 		await focusWindow(page);
 		await refreshed;
 		await page.waitForTimeout(300);

@@ -49,9 +49,12 @@
 		return async ({ result, update }) => {
 			if (isLoginRedirect(result)) keepMealDraft(action.pathname + action.search, formData);
 			else if (result.type === 'redirect') toast.success(de.meals.updated);
-			// update() on an error would swap the whole page for the error page.
+			// update() on an error would swap the whole page for the error page, and on a refusal
+			// without the form's values (the meal is gone) it would drop the typed ones.
 			if (result.type === 'error') toast.error(actionErrorMessage(result));
-			else await update({ reset: false });
+			else if (result.type === 'failure' && typeof result.data?.error === 'string') {
+				toast.error(result.data.error);
+			} else await update({ reset: false });
 			submitting = false;
 		};
 	})}

@@ -9,7 +9,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { de } from '#lib/i18n/de.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
-	import { planForm } from '#lib/components/plan/plan-form.ts';
+	import { submitForm } from '#lib/submit-form.ts';
 
 	type StripMeal = { id: string; name: string; image: string | null };
 
@@ -30,7 +30,6 @@
 		limit?: number;
 	} = $props();
 
-	let busy = $state(false);
 	const shown = $derived(meals.slice(0, limit));
 </script>
 
@@ -55,7 +54,7 @@
 			method="POST"
 			{action}
 			class="flex flex-col gap-1"
-			{@attach planForm({ success, onbusy: (b) => (busy = b), onsuccess })}
+			{@attach submitForm({ success, onsuccess })}
 		>
 			{#each Object.entries(fields) as [key, value] (key)}
 				<input type="hidden" name={key} {value} />
@@ -65,8 +64,7 @@
 					type="submit"
 					name="meal_id"
 					value={meal.id}
-					disabled={busy}
-					class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted disabled:opacity-50"
+					class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted"
 				>
 					{#if isHttpsUrl(meal.image)}
 						<img

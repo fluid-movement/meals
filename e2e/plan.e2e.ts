@@ -1,9 +1,11 @@
 // The "plan a meal" flow (AGENTS.md): plan two meals into one slot, reorder them from the item
-// sheet (the day card has no reorder buttons) and keep the order after a reload.
+// sheet (the day card has no reorder buttons) and keep the order after a reload; and reorder with
+// the keyboard.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { de, t } from '../src/lib/i18n/de';
 import { formatLongDate } from '../src/lib/i18n/format';
 import { addDays, today } from '../src/lib/date';
+import { fixtureIds } from './fixture';
 import { E2E_TIMEZONE } from './user';
 import { login } from './sw';
 
@@ -68,4 +70,32 @@ test('plan two meals into a slot and reorder them from the item sheet', async ({
 	await page.reload();
 	await expect(day).toBeVisible();
 	await expect.poll(() => plannedOrder(day)).toEqual([second, first]);
+});
+
+test('reordering with the keyboard keeps the focus on the button and the address', async ({
+	page
+}) => {
+	const names = ['Gemüsepfanne', 'Hähnchencurry', 'Käsespätzle'];
+	await login(page);
+	const date = today(E2E_TIMEZONE);
+	for (const name of names) {
+		const response = await page.request.post('/plan?/plan', {
+			form: { date, slot: 'snack', meal_id: fixtureIds().meals[name] },
+			headers: { origin: new URL(page.url()).origin }
+		});
+		expect(response.ok()).toBe(true);
+	}
+	await page.goto('/plan');
+	const day = page.getByRole('region', { name: formatLongDate(date), exact: true });
+	const snacks = async () => (await plannedOrder(day)).filter((name) => names.includes(name));
+	await expect.poll(snacks).toEqual(names);
+
+	await day.getByRole('button', { name: t('plan.openItem', { name: names[0] }) }).click();
+	const down = page.getByRole('dialog').getByRole('button', { name: de.plan.moveDown });
+	await down.focus();
+	await page.keyboard.press('Enter');
+	await expect.poll(snacks).toEqual([names[1], names[0], names[2]]);
+	await page.waitForTimeout(300);
+	await expect(down).toBeFocused();
+	await expect(page).toHaveURL('/plan');
 });

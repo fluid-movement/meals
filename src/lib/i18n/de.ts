@@ -49,6 +49,7 @@ export const de = {
 		missing: 'Bitte gib Benutzername und Passwort ein.',
 		invalid: 'Benutzername oder Passwort stimmt nicht. Probier es nochmal.',
 		tooMany: 'Zu viele Versuche. Gönn dir kurz einen Snack und versuch es in einer Minute nochmal.',
+		expired: 'Deine Anmeldung ist abgelaufen.',
 		failed: 'Anmelden hat gerade nicht geklappt. Probier es gleich nochmal.'
 	},
 	meals: {
@@ -214,8 +215,7 @@ export const de = {
 		errors: {
 			blank: 'Gib einen Namen ein.',
 			conflict: 'Diesen Namen gibt es schon. Führe die Tags stattdessen zusammen.',
-			notFound: 'Das gibt es nicht (mehr).',
-			generic: 'Das hat nicht geklappt.'
+			notFound: 'Das gibt es nicht (mehr).'
 		}
 	},
 	plan: {
@@ -512,6 +512,7 @@ export const de = {
 		generic: 'Huch, da ist etwas schiefgelaufen.',
 		notFound: 'Diese Seite ist wohl schon aufgegessen.',
 		network: 'Keine Verbindung. Probier es gleich nochmal.',
+		lost: 'Keine Antwort vom Server. Vielleicht ist es trotzdem gespeichert: Schau kurz nach, bevor du es nochmal versuchst.',
 		server: 'Auf dem Server ist etwas schiefgelaufen. Probier es gleich nochmal.'
 	},
 	errorPage: {

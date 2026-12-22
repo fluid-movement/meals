@@ -175,6 +175,11 @@
 	.press:active {
 		transform: scale(0.94);
 	}
+	/* A save under way: dimmed, but not disabled, so the focus stays. The delay hides short ones. */
+	[aria-busy='true'] {
+		opacity: 0.6;
+		transition: opacity 150ms 150ms;
+	}
 	.wobble:hover {
 		animation: wobble 600ms ease-in-out;
 	}

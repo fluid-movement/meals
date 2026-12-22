@@ -1,8 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { fromAction } from 'svelte/attachments';
-	import { toast } from 'svelte-sonner';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
@@ -11,21 +8,11 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { icons } from '#lib/components/app/icons.ts';
-	import { actionErrorMessage } from '#lib/action-errors.ts';
 	import { de, t } from '#lib/i18n/de.ts';
+	import { submitForm } from '#lib/submit-form.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-
-	const restoreEnhance = fromAction(enhance, () => () => {
-		return async ({ result, update }) => {
-			if (result.type === 'success') toast.success(de.meals.restored);
-			else if (result.type === 'failure') toast.error(de.meals.notFound);
-			else if (result.type === 'error') toast.error(actionErrorMessage(result));
-			// update() on an error would swap the whole page for the error page.
-			if (result.type !== 'error') await update();
-		};
-	});
 </script>
 
 <svelte:head>
@@ -101,7 +88,7 @@
 								method="POST"
 								action="?archived=1&/restore"
 								class="flex"
-								{@attach restoreEnhance}
+								{@attach submitForm({ success: de.meals.restored })}
 							>
 								<input type="hidden" name="id" value={meal.id} />
 								<Button type="submit" variant="secondary" class="min-w-11 px-3">

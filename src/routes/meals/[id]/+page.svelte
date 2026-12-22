@@ -1,8 +1,5 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { fromAction } from 'svelte/attachments';
-	import { toast } from 'svelte-sonner';
 	import RequestButton from '#lib/components/meals/request-button.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
@@ -13,11 +10,11 @@
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import SlotIcon from '#lib/components/plan/slot-icon.svelte';
-	import { actionErrorMessage, isLoginRedirect } from '#lib/action-errors.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { relativeLabel } from '#lib/date.ts';
 	import { formatDateWithWeekday } from '#lib/i18n/format.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
+	import { submitForm } from '#lib/submit-form.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -28,20 +25,6 @@
 	);
 
 	let archiveOpen = $state(false);
-	let busy = $state(false);
-
-	const actionEnhance = (message: string) =>
-		fromAction(enhance, () => () => {
-			busy = true;
-			return async ({ result, update }) => {
-				if (result.type === 'redirect' && !isLoginRedirect(result)) toast.success(message);
-				if (result.type === 'error') toast.error(actionErrorMessage(result));
-				archiveOpen = false;
-				busy = false;
-				// update() on an error would swap the whole page for the error page.
-				if (result.type !== 'error') await update();
-			};
-		});
 
 	/** Host name for the link label, so long recipe URLs stay readable on a phone. */
 	function linkLabel(url: string): string {
@@ -71,8 +54,8 @@
 		<p class="flex items-center gap-2">
 			<icons.archive aria-hidden="true" class="size-5 shrink-0" />{de.meals.archivedNotice}
 		</p>
-		<form method="POST" action="?/restore" {@attach actionEnhance(de.meals.restored)}>
-			<Button type="submit" variant="secondary" disabled={busy} class="w-full sm:w-auto">
+		<form method="POST" action="?/restore" {@attach submitForm({ success: de.meals.restored })}>
+			<Button type="submit" variant="secondary" class="w-full sm:w-auto">
 				<icons.restore data-icon="inline-start" aria-hidden="true" />
 				{de.meals.restore}
 			</Button>
@@ -251,12 +234,15 @@
 						method="POST"
 						action="?/archive"
 						class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
-						{@attach actionEnhance(de.meals.archived)}
+						{@attach submitForm({
+							success: de.meals.archived,
+							onsuccess: () => (archiveOpen = false)
+						})}
 					>
 						<Button type="button" variant="ghost" onclick={() => (archiveOpen = false)}>
 							{de.common.cancel}
 						</Button>
-						<Button type="submit" variant="destructive" disabled={busy}>
+						<Button type="submit" variant="destructive">
 							{de.meals.archive}
 						</Button>
 					</form>

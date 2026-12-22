@@ -1,0 +1,93 @@
+// A refused name is shown in the form that sent it, and nowhere else.
+import { toast } from 'svelte-sonner';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page } from 'vitest/browser';
+import { de, t } from '#lib/i18n/de.ts';
+import { pending } from '#lib/test/forms-stub.ts';
+import TagsPage from './+page.svelte';
+
+vi.mock('svelte-sonner', () => ({
+	toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn(), getActiveToasts: () => [] }
+}));
+vi.mock('$app/forms', () => import('#lib/test/forms-stub.ts'));
+vi.mock('$app/navigation', () => ({ refreshAll: vi.fn() }));
+
+const tag = (id: string, name: string) => ({
+	id,
+	name,
+	category_id: null,
+	meal_count: 1,
+	aliases: []
+});
+const data = {
+	tags: [tag('t1', 'Scharf'), tag('t2', 'Mild')],
+	categories: [],
+	suggestions: []
+};
+const taken = {
+	type: 'failure',
+	status: 409,
+	data: { errors: { name: de.tags.errors.conflict } }
+};
+const stored = { type: 'success', status: 200, data: { ok: true } };
+
+const dialog = () => page.getByRole('dialog');
+const nameField = () => dialog().getByLabelText(de.tags.name, { exact: true });
+const conflict = () => page.getByText(de.tags.errors.conflict);
+const openRename = (name: string) =>
+	page.getByRole('button', { name: t('tags.renameLabel', { name }) }).click();
+const save = () => dialog().getByRole('button', { name: de.common.save }).click();
+
+beforeEach(async () => {
+	vi.clearAllMocks();
+	pending.length = 0;
+	vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+	await render(TagsPage, { data, form: null, params: {} } as never);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+it('shows a taken name in its dialog; corrected and saved, the next dialog is clean', async () => {
+	await openRename('Scharf');
+	await nameField().fill('Mild');
+	await save();
+	await pending[0].answer(taken);
+	await expect.element(dialog().getByText(de.tags.errors.conflict)).toBeVisible();
+	await expect.element(nameField()).toHaveValue('Mild');
+	expect(toast.error).not.toHaveBeenCalled();
+
+	await nameField().fill('Feurig');
+	await save();
+	await pending[1].answer(stored);
+	await expect.element(dialog()).not.toBeInTheDocument();
+
+	await openRename('Mild');
+	await expect.element(nameField()).toHaveValue('Mild');
+	await expect.element(conflict()).not.toBeInTheDocument();
+});
+
+it('keeps a late refusal out of the next dialog', async () => {
+	await openRename('Scharf');
+	await save();
+	await page.getByRole('button', { name: de.common.close }).click();
+	await expect.element(dialog()).not.toBeInTheDocument();
+	await openRename('Mild');
+	await pending[0].answer(taken);
+	expect(toast.error).toHaveBeenCalledExactlyOnceWith(de.tags.errors.conflict);
+	await expect.element(nameField()).toHaveValue('Mild');
+	await expect.element(conflict()).not.toBeInTheDocument();
+});
+
+it('empties the field of a stored category and keeps a refused one', async () => {
+	const field = page.getByLabelText(de.tags.newCategory);
+	const create = page.getByRole('button', { name: de.tags.createCategory });
+	await field.fill('Küche');
+	await create.click();
+	await pending[0].answer({ ...taken, data: { errors: { name: de.tags.errors.blank } } });
+	await expect.element(page.getByText(de.tags.errors.blank)).toBeVisible();
+	await expect.element(field).toHaveValue('Küche');
+	await create.click();
+	await pending[1].answer(stored);
+	await expect.element(field).toHaveValue('');
+	await expect.element(page.getByText(de.tags.errors.blank)).not.toBeInTheDocument();
+});

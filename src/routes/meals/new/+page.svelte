@@ -51,12 +51,16 @@
 			if (isLoginRedirect(result)) {
 				// "restore" gives up this form for the other meal, and the login leads there.
 				if (!restoring) keepMealDraft(action.pathname + action.search, formData);
-			} else if (result.type === 'redirect') {
+			} else if (result.type === 'redirect' || result.type === 'success') {
+				// "restore" answers with success, and update() then leads to that meal.
 				toast.success(restoring ? de.meals.restored : de.meals.created);
 			}
-			// update() on an error would swap the whole page for the error page.
+			// update() on an error would swap the whole page for the error page, and on a refused
+			// "restore" (the other meal is gone) it would leave this form.
 			if (result.type === 'error') toast.error(actionErrorMessage(result));
-			else await update({ reset: false });
+			else if (result.type === 'failure' && typeof result.data?.error === 'string') {
+				toast.error(result.data.error);
+			} else await update({ reset: false });
 			submitting = false;
 		};
 	})}
