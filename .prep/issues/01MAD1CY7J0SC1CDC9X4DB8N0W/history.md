@@ -27,3 +27,5 @@
 - 2026-12-22T08:59:36Z claude-code: gate 982bab2edec1e0dd90fb6c9d1ea802598961d336 covers 982bab2edec1e0dd90fb6c9d1ea802598961d336: 0 check+lint+unit+e2e
 
 - 2026-12-22T09:18:02Z claude-code: Implemented, ready for check: "Kochprojekt" no longer splits in the meal form's effort chips: when the flames and the label do not fit on one line, the flames go above it. A word-split check at 360px and 375px found no other split label, and 72-character unbroken values still do not overflow. The change is uncommitted in the main checkout (/Users/andre/coding/web/meal-inspo, branch main), on top of b5d6c3e.
+
+- 2026-12-22T09:19:19Z claude-code: gate dbe9cb0527dc170d4fd6e34ed6a27b7ec58d7d5c covers dbe9cb0527dc170d4fd6e34ed6a27b7ec58d7d5c: 0 check+lint+unit+e2e
