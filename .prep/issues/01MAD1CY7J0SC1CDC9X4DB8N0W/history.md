@@ -13,3 +13,5 @@
 - 2026-12-22T08:36:06Z claude-code: Implemented, ready for check: Fixed the "not met" on criterion 6: the tags merge dialog no longer overflows with long names, and its title stays clear of the close button. The same long-name problem turned up in Select and Combobox options, tag chips and the page header, and is fixed there too. The change is uncommitted in the main checkout (/Users/andre/coding/web/meal-inspo, branch main), on top of 94ed925.
 
 - 2026-12-22T08:36:06Z claude-code: Problems: - **Surprise assign sheet:** not in the long-name script, because its meal is random. It is the same AssignSheet component as on /requests, which passed.
+
+- 2026-12-22T08:37:29Z claude-code: gate 206b4ddfb5f49b7f56fcba99a94c351c97975aa1 covers 206b4ddfb5f49b7f56fcba99a94c351c97975aa1: 0 check+lint+unit+e2e
