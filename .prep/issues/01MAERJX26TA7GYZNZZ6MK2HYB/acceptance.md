@@ -1,10 +1,10 @@
-- [ ] One new test in e2e/auth.e2e.ts: with the session cookie deleted, saving a filled /meals/new shows no success toast and leads to /login; after signing in the form shows the typed input, and saving creates the meal exactly once
-- [ ] Checker, production build: the same on /meals/[id]/edit keeps notes, links, numbers, effort and picked tags across the login, also when /login is reloaded before signing in; the meal is unchanged until the user saves
-- [ ] Checker: archive and restore on the meal page, and 'Lieber das wiederherstellen' in the duplicate warning, show no success toast with an expired session, and still show it with a valid one
-- [ ] Checker: kept input appears only on the same form address (not on another meal or on /meals/new with another query), is gone after it was restored once, and is gone after logout
-- [ ] Vitest client test: text typed under 'Neuer Tag' without tapping 'Hinzufügen' is in the submitted form data as a tag with the chosen category, a name matching an existing tag submits that tag, and blank text submits nothing
-- [ ] Checker: after a validation error the typed tag is still there as a picked tag
-- [ ] Vitest tests of the error text use the result shapes SvelteKit really produces: a bare 500 answer from the server hook gives de.errors.server, a proxy 502 with an HTML body gives de.errors.server, and a failed fetch gives de.errors.network
-- [ ] Checker, production build with a throwaway Postgres stopped: heart, planner add, meal save and the 'Rückgängig' toast show the server-error text and keep the page; with the app server stopped they show 'Keine Verbindung'
-- [ ] src/lib/i18n/de.ts, README.md and request-button.svelte.spec.ts are unchanged
-- [ ] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass, and the e2e output lists golden-path.e2e.ts
+- [x] One new test in e2e/auth.e2e.ts: with the session cookie deleted, saving a filled /meals/new shows no success toast and leads to /login; after signing in the form shows the typed input, and saving creates the meal exactly once
+- [x] Checker, production build: the same on /meals/[id]/edit keeps notes, links, numbers, effort and picked tags across the login, also when /login is reloaded before signing in; the meal is unchanged until the user saves
+- [x] Checker: archive and restore on the meal page, and 'Lieber das wiederherstellen' in the duplicate warning, show no success toast with an expired session, and still show it with a valid one
+- [x] Checker: kept input appears only on the same form address (not on another meal or on /meals/new with another query), is gone after it was restored once, and is gone after logout
+- [x] Vitest client test: text typed under 'Neuer Tag' without tapping 'Hinzufügen' is in the submitted form data as a tag with the chosen category, a name matching an existing tag submits that tag, and blank text submits nothing
+- [x] Checker: after a validation error the typed tag is still there as a picked tag
+- [x] Vitest tests of the error text use the result shapes SvelteKit really produces: a bare 500 answer from the server hook gives de.errors.server, a proxy 502 with an HTML body gives de.errors.server, and a failed fetch gives de.errors.network
+- [x] Checker, production build with a throwaway Postgres stopped: heart, planner add, meal save and the 'Rückgängig' toast show the server-error text and keep the page; with the app server stopped they show 'Keine Verbindung'
+- [x] src/lib/i18n/de.ts, README.md and request-button.svelte.spec.ts are unchanged
+- [x] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass, and the e2e output lists golden-path.e2e.ts
