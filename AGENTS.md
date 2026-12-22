@@ -19,6 +19,11 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 - Never render user content with `{@html}`; the CSP (`vite.config.ts`, `kit.csp`) is a second layer, not a licence.
 - Every route needs a session except the public list in `src/lib/server/route-guard.ts`; only the allowlisted `/api/auth` endpoints are reachable, and nothing in the app may create or change users.
 
+## Data
+
+- Every write to household data goes through `householdWrite` (`src/lib/server/db/write.ts`): one transaction under the household's lock, with no other application lock and no row lock. Data functions take `ReadDb`.
+- One submit is one transaction, and a result with `ok: false` leaves nothing behind.
+
 ## Testing
 
 Keep the suite small and meaningful; test behavior that can break quietly, not markup.

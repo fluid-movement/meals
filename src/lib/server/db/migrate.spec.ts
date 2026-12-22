@@ -1,3 +1,4 @@
+import { readMigrationFiles } from 'drizzle-orm/migrator';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
 	connectAdmin,
@@ -51,7 +52,7 @@ describe('migrateDatabase', () => {
 			const { rows } = await client.query<{ n: number }>(
 				'select count(*)::int as n from drizzle.__drizzle_migrations'
 			);
-			expect(rows[0].n).toBe(1);
+			expect(rows[0].n).toBe(readMigrationFiles({ migrationsFolder }).length);
 		} finally {
 			await client.end();
 		}

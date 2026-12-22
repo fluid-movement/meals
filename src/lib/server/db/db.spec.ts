@@ -21,12 +21,8 @@ describe('migrated schema', () => {
 		await insertMeal('h1', '3');
 	});
 
-	it('has pg_trgm and a trigram index on meal.name_normalized', async () => {
+	it('has pg_trgm, which the fuzzy name search calls', async () => {
 		const ext = await t.db.$client.query("select 1 from pg_extension where extname = 'pg_trgm'");
 		expect(ext.rowCount).toBe(1);
-		const { rows } = await t.db.$client.query<{ indexdef: string }>(
-			"select indexdef from pg_indexes where indexname = 'meal_name_normalized_trgm_idx'"
-		);
-		expect(rows[0].indexdef).toMatch(/USING gin \(name_normalized gin_trgm_ops\)/);
 	});
 });

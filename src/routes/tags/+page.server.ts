@@ -11,10 +11,9 @@ import {
 	mergeCategories,
 	mergeTags,
 	renameCategory,
-	renameTag,
-	setCategory,
 	suggestDuplicates,
-	type RenameResult
+	updateTag,
+	type UpdateResult
 } from '#lib/server/tags.ts';
 import { de } from '#lib/i18n/de.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -42,26 +41,24 @@ async function read(request: Request) {
 	return { text };
 }
 
-function renameFailure(result: RenameResult) {
-	if (result === 'ok') return undefined;
-	if (result === 'conflict') return fail(409, { error: e.conflict });
-	if (result === 'blank') return fail(400, { error: e.blank });
-	return fail(404, { error: e.notFound });
-}
-
 const notFound = () => fail(404, { error: e.notFound });
+
+function respond(result: UpdateResult) {
+	if (result.ok) return { ok: true };
+	if (result.reason === 'name_taken') return fail(409, { error: e.conflict });
+	if (result.reason === 'blank') return fail(400, { error: e.blank });
+	return notFound();
+}
 
 export const actions: Actions = {
 	renameTag: async ({ locals, request }) => {
 		const { text } = await read(request);
-		const db = getDb();
-		const householdId = householdIdOf(locals);
-		const failure = renameFailure(await renameTag(db, householdId, text('id'), text('name')));
-		if (failure) return failure;
-		// The same dialog also sets the category; an unknown category is rejected.
-		if (!(await setCategory(db, householdId, text('id'), categoryIdOf(text('category_id')))))
-			return notFound();
-		return { ok: true };
+		return respond(
+			await updateTag(getDb(), householdIdOf(locals), text('id'), {
+				name: text('name'),
+				category_id: categoryIdOf(text('category_id'))
+			})
+		);
 	},
 	deleteTag: async ({ locals, request }) => {
 		const { text } = await read(request);
@@ -84,10 +81,7 @@ export const actions: Actions = {
 	},
 	renameCategory: async ({ locals, request }) => {
 		const { text } = await read(request);
-		const failure = renameFailure(
-			await renameCategory(getDb(), householdIdOf(locals), text('id'), text('name'))
-		);
-		return failure ?? { ok: true };
+		return respond(await renameCategory(getDb(), householdIdOf(locals), text('id'), text('name')));
 	},
 	deleteCategory: async ({ locals, request }) => {
 		const { text } = await read(request);

@@ -1,5 +1,5 @@
 // Name matching shared by the meal list and the search: substring hits on the folded name, plus
-// fuzzy hits via pg_trgm word_similarity (backed by the gin_trgm_ops index on name_normalized).
+// fuzzy hits via pg_trgm word_similarity (no index: a few hundred names need none).
 // Every query is folded with normalizeName before it reaches SQL.
 import { sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { meal } from './db/schema';
@@ -20,18 +20,12 @@ export function contains(column: AnyColumn, value: string, op: 'like' | 'ilike')
 }
 
 /**
- * Session setting every app connection gets (see createDb): the `<%` operator compares against it,
- * and unlike a bare word_similarity() call it can use the gin_trgm_ops index.
- */
-export const FUZZY_CONNECTION_OPTIONS = `-c pg_trgm.word_similarity_threshold=${FUZZY_THRESHOLD}`;
-
-/**
  * A fuzzy match of the folded query against the folded meal name (word_similarity >= threshold),
  * or undefined if the query is too short.
  */
 export function fuzzyName(folded: string): SQL | undefined {
 	if (folded.length < FUZZY_MIN_LENGTH) return undefined;
-	return sql`${folded}::text <% ${meal.name_normalized}`;
+	return sql`word_similarity(${folded}, ${meal.name_normalized}) >= ${FUZZY_THRESHOLD}`;
 }
 
 /** Order key: 0 for exact/substring hits, 1 for fuzzy-only hits. */

@@ -39,7 +39,7 @@ import {
 	tagAlias,
 	tagCategory
 } from './db/schema';
-import { lockImport, lockPlan, lockTags } from './locks';
+import { householdWrite, type ReadDb } from './db/write';
 import { resolveTag } from './tags';
 
 type Tx = Db;
@@ -839,7 +839,7 @@ function countRows(rows: MealRowReport[]): Record<RowStatus, number> {
  * written when the file is refused, has any error, or dryRun is set.
  */
 export async function runImport(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	input: string | Uint8Array,
 	{ mode = 'skip', dryRun = true }: { mode?: ImportMode; dryRun?: boolean } = {}
@@ -850,13 +850,9 @@ export async function runImport(
 	report.kind = parsed.kind;
 	report.errors = parsed.errors;
 
-	return db.transaction(async (tx) => {
-		// One import per household at a time: a concurrent import waits, then plans against the
-		// rows the first one wrote (no duplicate meals from a double submit).
-		await lockImport(tx, householdId);
-		// Before any row lock: the import creates tags and categories and updates meals, and saveMeal
-		// does the same under this lock.
-		await lockTags(tx, householdId);
+	// A concurrent import waits, then plans against the rows the first one wrote (no duplicate
+	// meals from a double submit).
+	return householdWrite(db, householdId, async (tx) => {
 		if (parsed.kind === 'meals') {
 			const plan = await planAgent(tx, householdId, parsed, mode, await loadIndex(tx, householdId));
 			report.rows = plan.rows;
@@ -870,7 +866,6 @@ export async function runImport(
 			return report;
 		}
 
-		await lockPlan(tx, householdId); // the restore writes planned_item
 		report.rows = parsed.names.map((name, index) => {
 			const bad = parsed.errors.some((err) => err.section === 'meals' && err.index === index);
 			return {

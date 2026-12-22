@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Auth } from '../lib/server/auth';
 import type { Db } from '../lib/server/db/index';
 import { household, plannedItem, requestedMeal, user } from '../lib/server/db/schema';
-import { lockPlan } from '../lib/server/locks';
+import { householdWrite, type ReadDb } from '../lib/server/db/write';
 import {
 	isValidUsername,
 	normalizeUsername as normalize,
@@ -35,12 +35,15 @@ export function normalizeUsername(input: string | undefined): string {
 	return value;
 }
 
-async function findByUsername(db: Db, username: string) {
-	const [row] = await db.select({ id: user.id }).from(user).where(eq(user.username, username));
+async function findByUsername(db: ReadDb, username: string) {
+	const [row] = await db
+		.select({ id: user.id, household_id: user.household_id })
+		.from(user)
+		.where(eq(user.username, username));
 	return row;
 }
 
-async function requireUser(db: Db, username: string) {
+async function requireUser(db: ReadDb, username: string) {
 	const found = await findByUsername(db, username);
 	if (!found) throw new CliError(`No user named ${username}.`);
 	return found;
@@ -77,7 +80,7 @@ export async function createUser(
 	return { userId: created.id, householdId: home.id, householdCreated: home.created };
 }
 
-export function listUsers(db: Db) {
+export function listUsers(db: ReadDb) {
 	return db
 		.select({
 			username: user.username,
@@ -103,37 +106,26 @@ export async function resetPassword(
 	await ctx.internalAdapter.deleteUserSessions(found.id);
 }
 
-/** Deletes the user, sessions and accounts. FK SET NULL clears cook_user_id / requested_by. */
-export async function deleteUser(
-	{ db, auth }: { db: Db; auth: Auth },
-	usernameInput: string,
-	confirm: boolean
-) {
+/**
+ * Deletes the user. The foreign keys do the rest: sessions and accounts go too, cook_user_id and
+ * requested_by become null. That writes household data, so it runs under the household's lock.
+ */
+export async function deleteUser({ db }: { db: ReadDb }, usernameInput: string, confirm: boolean) {
 	const username = normalizeUsername(usernameInput);
 	if (!confirm) throw new CliError('Refusing to delete a user without --confirm.');
 	const found = await requireUser(db, username);
-	// The FK's SET NULL would update planned_item rows without the plan lock: clear them first.
-	await db.transaction(async (tx) => {
-		const [current] = await tx
-			.select({ h: user.household_id })
-			.from(user)
-			.where(eq(user.id, found.id));
-		if (!current) return;
-		await lockPlan(tx, current.h);
-		await tx
-			.update(plannedItem)
-			.set({ cook_user_id: null })
-			.where(eq(plannedItem.cook_user_id, found.id));
-	});
-	await (await auth.$context).internalAdapter.deleteUser(found.id);
+	await householdWrite(db, found.household_id, (tx) =>
+		tx.delete(user).where(eq(user.id, found.id))
+	);
 }
 
 /**
  * Moves only the user to another household. Their data stays with the old household; references
- * to them there are nulled and their sessions are deleted.
+ * to them there are nulled and their sessions are deleted. Only the old household's data is
+ * written, so only that one is locked.
  */
 export async function linkUser(
-	{ db, auth }: { db: Db; auth: Auth },
+	{ db, auth }: { db: ReadDb; auth: Auth },
 	usernameInput: string,
 	householdId: string | undefined
 ) {
@@ -142,16 +134,11 @@ export async function linkUser(
 	if (!(await findHouseholdById(db, householdId)))
 		throw new CliError(`No household with id ${householdId}.`);
 	const found = await requireUser(db, username);
-	const [current] = await db
-		.select({ h: user.household_id })
-		.from(user)
-		.where(eq(user.id, found.id));
-	if (current?.h === householdId) {
+	if (found.household_id === householdId) {
 		throw new CliError(`${username} is already in household ${householdId}.`);
 	}
 	const ctx = await auth.$context;
-	await db.transaction(async (tx) => {
-		if (current) await lockPlan(tx, current.h);
+	await householdWrite(db, found.household_id, async (tx) => {
 		await tx
 			.update(plannedItem)
 			.set({ cook_user_id: null })

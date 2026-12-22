@@ -11,7 +11,7 @@ import { z } from 'zod';
 import { isIsoDate } from '#lib/date.ts';
 import { t } from '#lib/i18n/de.ts';
 import { hasNoNul, mealSchema } from '#lib/meal-schema.ts';
-import { slots } from '#lib/server/db/schema.ts';
+import { SLOTS } from '#lib/plan-view.ts';
 
 export const FORMAT = 'meal-inspo';
 export const VERSION = 1;
@@ -93,7 +93,7 @@ export const backupRequestSchema = z.object({
 
 export const backupPlannedItemSchema = z.object({
 	date: z.iso.date().refine(isIsoDate),
-	slot: z.enum(slots),
+	slot: z.enum(SLOTS),
 	meal_id: localId,
 	sort_order: z.number().int().min(0).default(0),
 	note: storable.nullish()

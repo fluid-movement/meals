@@ -3,7 +3,7 @@
 import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { normalizeName } from '#lib/normalize.ts';
 import type { SearchFilters } from '#lib/search-filters.ts';
-import type { Db } from './db/index';
+import type { ReadDb } from './db/write';
 import { meal, tag } from './db/schema';
 import { mealListColumns, type MealListItem } from './meals';
 import { contains, fuzzyName, substringFirst } from './name-match';
@@ -12,7 +12,7 @@ import { contains, fuzzyName, substringFirst } from './name-match';
 export const SEARCH_LIMIT = 200;
 
 /** Tag ids that belong to the household; others (stale or foreign) are ignored. */
-export async function ownTagIds(db: Db, householdId: string, ids: string[]): Promise<string[]> {
+export async function ownTagIds(db: ReadDb, householdId: string, ids: string[]): Promise<string[]> {
 	if (ids.length === 0) return [];
 	const rows = await db
 		.select({ id: tag.id })
@@ -29,7 +29,7 @@ const hasTag = (householdId: string, tagId: string) =>
  * hits come before fuzzy-only hits, each ordered by folded name. `limit` null returns every match.
  */
 export async function searchMeals(
-	db: Db,
+	db: ReadDb,
 	householdId: string,
 	filters: SearchFilters,
 	limit: number | null = SEARCH_LIMIT
