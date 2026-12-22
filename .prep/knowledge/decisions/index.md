@@ -291,3 +291,6 @@
 * [Which Alerts carry `role="alert"`](/decisions/01MAECDFPYJ6MEHP9HBRWGW0ZD.md) - Alert renders `role="alert"`, and callers can override it because `{...restProps}` comes after it.
 * [Day-card header layout](/decisions/01MAECDFPZFY4DC1VFYWJ8VEWB.md) - - The day link is `flex min-h-11 items-center`, with an inner `flex-wrap items-baseline` span so weekday and date keep their shared baseline.
 * [Other tap-target fixes the 375px sweep found](/decisions/01MAECDFQ1CTQTQA0RVCSW9GAR.md) - - **Combobox search input:** `ui/command/command-input.svelte` measured 42px, because its 44px InputGroup has a border.
+* [Long names are handled in the shared components, not per dialog](/decisions/01MAEE9FENVJMNRTGX6F4YJYY1.md) - - Dialog.Content is now `grid-cols-1` (`minmax(0,1fr)`).
+* [Options in Select and Combobox lists wrap instead of widening the list](/decisions/01MAEE9FEQKDQ3NBVAYRC2H00M.md) - - Select.Content is capped at `--bits-select-content-available-width`, and the Select.Item label wraps (it was `shrink-0 whitespace-nowrap`).
+* [Tag chips and page headers wrap long names](/decisions/01MAEE9FESHNPRKAFD8MQ6QXC1.md) - Both chip classes and the PageHeader title block got `wrap-anywhere`.

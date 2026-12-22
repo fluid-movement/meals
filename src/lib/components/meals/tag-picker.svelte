@@ -114,7 +114,7 @@
 	}
 
 	const chip =
-		'press inline-flex min-h-11 items-center gap-1 rounded-full border px-4 text-base transition-colors';
+		'press inline-flex min-h-11 items-center gap-1 rounded-full border px-4 text-base wrap-anywhere transition-colors';
 </script>
 
 <fieldset class="flex min-w-0 flex-col gap-3 card-surface">

@@ -101,3 +101,6 @@
 * [`shadcn-svelte add badge alert` needs a pty; with one it overwrote nothing](/findings/01MAECDFQ3XQCHX4RTX7ZCM9AY.md) - - **With stdin closed:** the CLI showed the "Ready to install" prompt and exited without installing.
 * [Checker-script results (throwaway, not committed)](/findings/01MAECDFQ4PTBCVJ8YY3M5286N.md) - - **Setup:** Playwright with `devices['iPhone 13']` and hasTouch on `pnpm dev --port 5199`, against the throwaway database `mi_ds2b_98558` (now dropped).
 * [Checks run](/findings/01MAECDFQ6ZRWJJCS1FM3H2D98.md) - - `pnpm check`: 0 errors.
+* [Long names also overflowed whole pages, not only the merge dialog](/findings/01MAEE9FEV8RYF8D4TF1AJC0WT.md) - With a 72-character unbroken tag name at 375px, html scrolled sideways on /search (564px) and /meals/<id>/edit (601px) because of the tag chips.
+* [Long-name measurements](/findings/01MAEE9FEXPMCDK2A22839S7XY.md) - - **Data:** a 72-character unbroken name for a tag, a category and a meal, plus a 77-character multi-word tag and a long multi-word meal name.
+* [Checks run after the fix](/findings/01MAEE9FEZPZCHXX92J5ZDFWW3.md) - - `pnpm check`: 0 errors.
