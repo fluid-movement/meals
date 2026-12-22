@@ -2,9 +2,13 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
+	import { Toggle } from '#lib/components/ui/toggle/index.js';
+	import { chip as choiceChip } from '#lib/components/app/chip.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { normalizeName } from '#lib/normalize.ts';
+	import { categoryIdOf, NO_CATEGORY } from '#lib/category-choice.ts';
 
 	type Picked = { id: string | null; name: string; category_id: string | null };
 	type Tag = { id: string; name: string; category_id: string | null };
@@ -29,7 +33,14 @@
 	// svelte-ignore state_referenced_locally
 	let picked = $state<Picked[]>([...selected]);
 	let newName = $state('');
-	let newCategory = $state('');
+	let newCategory = $state(NO_CATEGORY);
+	const categoryOptions = $derived([
+		{ value: NO_CATEGORY, label: p.noCategory },
+		...categories.map((c) => ({ value: c.id, label: c.name }))
+	]);
+	const newCategoryLabel = $derived(
+		categoryOptions.find((o) => o.value === newCategory)?.label ?? p.noCategory
+	);
 
 	const isPicked = (tag: Tag) => picked.some((x) => x.id === tag.id);
 
@@ -87,7 +98,17 @@
 		if (existing) {
 			if (!isPicked(existing)) toggle(existing);
 		} else if (!picked.some((x) => !x.id && normalizeName(x.name) === normalized)) {
-			picked = [...picked, { id: null, name, category_id: newCategory || null }];
+			picked = [
+				...picked,
+				{
+					id: null,
+					name,
+					// A category deleted meanwhile counts as none.
+					category_id: categories.some((c) => c.id === newCategory)
+						? categoryIdOf(newCategory)
+						: null
+				}
+			];
 		}
 		newName = '';
 	}
@@ -171,14 +192,13 @@
 					<ul class="flex flex-wrap gap-2">
 						{#each group.tags as tag (tag.id)}
 							<li>
-								<button
-									type="button"
-									aria-pressed={isPicked(tag)}
-									class="{chip} aria-pressed:border-primary aria-pressed:bg-primary/15"
-									onclick={() => toggle(tag)}
+								<Toggle
+									pressed={isPicked(tag)}
+									onPressedChange={() => toggle(tag)}
+									class={choiceChip}
 								>
 									{tag.name}
-								</button>
+								</Toggle>
 							</li>
 						{/each}
 					</ul>
@@ -195,7 +215,6 @@
 				bind:value={newName}
 				placeholder={p.newPlaceholder}
 				autocomplete="off"
-				class="h-12 text-base"
 				onkeydown={(e: KeyboardEvent) => {
 					if (e.key === 'Enter') {
 						e.preventDefault();
@@ -207,16 +226,16 @@
 		{#if categories.length > 0}
 			<div class="flex flex-col gap-2 sm:w-52">
 				<Label for="new-tag-category">{p.category}</Label>
-				<select
-					id="new-tag-category"
-					bind:value={newCategory}
-					class="h-12 rounded-md border border-input bg-transparent px-3 text-base"
-				>
-					<option value="">{p.noCategory}</option>
-					{#each categories as c (c.id)}
-						<option value={c.id}>{c.name}</option>
-					{/each}
-				</select>
+				<Select.Root type="single" bind:value={newCategory}>
+					<Select.Trigger id="new-tag-category" class="w-full">
+						<span data-slot="select-value">{newCategoryLabel}</span>
+					</Select.Trigger>
+					<Select.Content>
+						{#each categoryOptions as option (option.value)}
+							<Select.Item value={option.value} label={option.label} />
+						{/each}
+					</Select.Content>
+				</Select.Root>
 			</div>
 		{/if}
 		<Button

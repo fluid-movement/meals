@@ -6,6 +6,9 @@
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import TagChip from '#lib/components/search/tag-chip.svelte';
+	import { chip } from '#lib/components/app/chip.ts';
+	import { Toggle } from '#lib/components/ui/toggle/index.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { debouncedUrlInputs } from '#lib/debounced-url-inputs.svelte.ts';
@@ -23,7 +26,6 @@
 		type TagState
 	} from '#lib/search-filters.ts';
 	import { pickWeighted } from '#lib/suggest.ts';
-	import { cn } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -96,8 +98,7 @@
 
 	let assignOpen = $state(false);
 
-	const chip =
-		'press inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border px-4 text-base transition-colors';
+	const effortValue = $derived(data.filters.effort === null ? 'any' : String(data.filters.effort));
 </script>
 
 <svelte:head>
@@ -197,53 +198,46 @@
 				oninput={inputs.typed}
 				onkeydown={inputs.onenter}
 				enterkeyhint="search"
-				class="h-12 w-40 text-base"
+				class="w-40"
 			/>
 		</div>
 
 		<fieldset class="flex flex-col gap-2">
-			<legend class="mb-1 inline-flex items-center gap-1.5 font-medium">
+			<legend id="effort-legend" class="mb-1 inline-flex items-center gap-1.5 font-medium">
 				<icons.effort aria-hidden="true" class="size-4 shrink-0" />{de.suggest.effort}
 			</legend>
-			<div class="flex flex-wrap gap-2">
-				<button
-					type="button"
-					class={cn(
-						chip,
-						data.filters.effort === null ? 'border-primary bg-primary/15' : 'hover:bg-muted'
-					)}
-					aria-pressed={data.filters.effort === null}
-					onclick={() => apply({ ...data.filters, effort: null })}
-				>
-					{de.search.effortAny}
-				</button>
+			<!-- Client state (the URL): tapping the chosen chip again ("") keeps it chosen. -->
+			<ToggleGroup.Root
+				type="single"
+				bind:value={
+					() => effortValue,
+					(v) => {
+						if (v) apply({ ...data.filters, effort: v === 'any' ? null : Number(v) });
+					}
+				}
+				spacing={2}
+				aria-labelledby="effort-legend"
+				class="flex-wrap"
+			>
+				<ToggleGroup.Item value="any" class={chip}>{de.search.effortAny}</ToggleGroup.Item>
 				{#each [1, 2, 3] as level (level)}
-					<button
-						type="button"
-						class={cn(
-							chip,
-							data.filters.effort === level ? 'border-primary bg-primary/15' : 'hover:bg-muted'
-						)}
-						aria-pressed={data.filters.effort === level}
-						onclick={() => apply({ ...data.filters, effort: level })}
-					>
+					<ToggleGroup.Item value={String(level)} class={chip}>
 						<EffortIndicator {level} decorative />
 						{de.meals.effort[level as 1 | 2 | 3]}
-					</button>
+					</ToggleGroup.Item>
 				{/each}
-			</div>
+			</ToggleGroup.Root>
 		</fieldset>
 
 		<div class="flex flex-wrap items-center gap-2">
-			<button
-				type="button"
-				class={cn(chip, data.filters.liked ? 'border-primary bg-primary/15' : 'hover:bg-muted')}
-				aria-pressed={data.filters.liked}
-				onclick={() => apply({ ...data.filters, liked: !data.filters.liked })}
+			<Toggle
+				pressed={data.filters.liked}
+				onPressedChange={(liked: boolean) => apply({ ...data.filters, liked })}
+				class={chip}
 			>
 				<icons.like aria-hidden="true" class="size-4 shrink-0" />
 				{de.suggest.liked}
-			</button>
+			</Toggle>
 			{#if active}
 				<Button
 					type="button"

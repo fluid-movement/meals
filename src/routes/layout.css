@@ -34,6 +34,10 @@
 	--chart-4: oklch(0.6 0.19 305);
 	--chart-5: oklch(0.68 0.17 250);
 	--radius: 1.25rem;
+	/* Form fields (Input, Textarea, Select and Combobox triggers): one height, one pill radius.
+	   Half the height keeps single-line fields fully round and multi-line ones softly rounded. */
+	--field-height: 2.75rem;
+	--radius-field: calc(var(--field-height) / 2);
 	--sidebar: oklch(0.97 0.035 85);
 	--sidebar-foreground: oklch(0.26 0.045 30);
 	--sidebar-primary: oklch(0.54 0.2 29);

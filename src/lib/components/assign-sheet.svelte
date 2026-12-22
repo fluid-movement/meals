@@ -11,10 +11,12 @@
 	import { de } from '#lib/i18n/de.ts';
 	import { formatDayShort } from '#lib/i18n/format.ts';
 	import { SLOTS, type PlanSlot } from '#lib/plan-view.ts';
-	import { cn } from '#lib/utils.js';
+	import { chip } from '#lib/components/app/chip.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import CookChoice from '#lib/components/plan/cook-choice.svelte';
 	import { planForm } from '#lib/components/plan/plan-form.ts';
 
@@ -77,8 +79,7 @@
 		return diff >= 0 && diff <= 2 ? relativeLabel(d, today) : formatDayShort(d);
 	};
 
-	const chip =
-		'press inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-full border px-4 text-base transition-colors has-focus-visible:ring-2 has-focus-visible:ring-ring';
+	const uid = $props.id();
 </script>
 
 <Sheet.Root bind:open>
@@ -108,52 +109,51 @@
 			{/each}
 
 			<fieldset class="flex flex-col gap-2">
-				<legend class="mb-2 inline-flex items-center gap-1.5 font-medium">
+				<legend id="{uid}-date" class="mb-2 inline-flex items-center gap-1.5 font-medium">
 					<icons.plan aria-hidden="true" class="size-4 shrink-0" />{de.plan.assign.date}
 				</legend>
-				<div class="flex flex-wrap gap-2">
+				<ToggleGroup.Root
+					type="single"
+					bind:value={
+						() => date,
+						(next) => {
+							// Client state only (the date Input posts the date). Tapping the chosen chip again
+							// sets "" in a single ToggleGroup: ignored, so the date stays.
+							if (next) date = next;
+						}
+					}
+					spacing={2}
+					aria-labelledby="{uid}-date"
+					class="flex-wrap"
+				>
 					{#each days as d (d)}
-						<button
-							type="button"
-							class={cn(chip, date === d ? 'border-primary bg-primary/15' : 'hover:bg-muted')}
-							aria-pressed={date === d}
-							onclick={() => (date = d)}
-						>
-							{dayLabel(d)}
-						</button>
+						<ToggleGroup.Item value={d} class={chip}>{dayLabel(d)}</ToggleGroup.Item>
 					{/each}
-				</div>
+				</ToggleGroup.Root>
 				<label class="mt-1 flex items-center gap-3">
 					<span class="shrink-0 text-sm text-muted-foreground">{de.plan.assign.otherDate}</span>
-					<Input
-						type="date"
-						name="date"
-						required
-						bind:value={date}
-						class="h-11 min-w-0 flex-1 text-base"
-					/>
+					<Input type="date" name="date" required bind:value={date} class="min-w-0 flex-1" />
 				</label>
 			</fieldset>
 
 			<fieldset class="flex flex-col gap-2">
-				<legend class="mb-2 inline-flex items-center gap-1.5 font-medium">
+				<legend id="{uid}-slot" class="mb-2 inline-flex items-center gap-1.5 font-medium">
 					<icons.meal aria-hidden="true" class="size-4 shrink-0" />{de.plan.assign.slot}
 				</legend>
-				<div class="grid grid-cols-2 gap-2">
+				<RadioGroup.Root
+					bind:value={() => slot, (v: string) => (slot = v as PlanSlot)}
+					name="slot"
+					orientation="horizontal"
+					aria-labelledby="{uid}-slot"
+					class="grid grid-cols-2 gap-2"
+				>
 					{#each SLOTS as s (s)}
-						<label
-							class={cn(
-								chip,
-								'justify-center',
-								slot === s ? 'border-primary bg-primary/15' : 'hover:bg-muted'
-							)}
-						>
-							<input type="radio" class="sr-only" name="slot" value={s} bind:group={slot} />
+						<RadioGroup.Item value={s} class={chip}>
 							<SlotIcon of={s} />
 							{de.plan.slots[s]}
-						</label>
+						</RadioGroup.Item>
 					{/each}
-				</div>
+				</RadioGroup.Root>
 			</fieldset>
 
 			{#if cooks}

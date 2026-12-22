@@ -8,6 +8,9 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
+	import Combobox from '#lib/components/app/combobox.svelte';
+	import { NO_CATEGORY } from '#lib/category-choice.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import type { PageProps } from './$types';
@@ -30,8 +33,18 @@
 	let dialogError = $state<{ action: string; text: string } | null>(null);
 	let busy = $state(false);
 
+	// Select values of the dialogs, seeded every time a dialog opens (never kept from the last one).
+	let renameCategory = $state(NO_CATEGORY);
+	let mergeCategoryTarget = $state('');
+
 	function openDialog(next: NonNullable<Dialogs>) {
 		dialogError = null;
+		if (next.kind === 'tag') {
+			renameCategory = tagById.get(next.id)?.category_id ?? NO_CATEGORY;
+		}
+		if (next.kind === 'category') {
+			mergeCategoryTarget = data.categories.find((c) => c.id !== next.id)?.id ?? '';
+		}
 		dialog = next;
 		open = true;
 	}
@@ -81,7 +94,25 @@
 			};
 		});
 
-	const select = 'h-12 w-full rounded-md border border-input bg-transparent px-3 text-base';
+	const categoryOptions = $derived([
+		{ value: NO_CATEGORY, label: s.noCategory },
+		...data.categories.map((c) => ({ value: c.id, label: c.name }))
+	]);
+	// A category deleted or merged meanwhile is not offered: the trigger then shows "no category".
+	const renameCategoryValue = $derived(
+		categoryOptions.some((o) => o.value === renameCategory) ? renameCategory : NO_CATEGORY
+	);
+	const mergeCategoryOptions = $derived(
+		data.categories
+			.filter((c) => c.id !== currentCategory?.id)
+			.map((c) => ({ value: c.id, label: c.name }))
+	);
+	// A merged (deleted) target is never kept: the submit stays disabled until a valid pick.
+	const mergeCategoryValue = $derived(
+		mergeCategoryOptions.some((o) => o.value === mergeCategoryTarget) ? mergeCategoryTarget : ''
+	);
+	const labelOf = (options: { value: string; label: string }[], value: string) =>
+		options.find((o) => o.value === value)?.label ?? '';
 	const pill = 'press h-11 rounded-full px-4 text-base';
 </script>
 
@@ -224,7 +255,6 @@
 				required
 				autocomplete="off"
 				placeholder={s.newCategoryPlaceholder}
-				class="h-12 text-base"
 			/>
 		</div>
 		<Button type="submit" disabled={busy} class="press h-12 rounded-full px-5 text-base">
@@ -262,22 +292,23 @@
 			>
 				<input type="hidden" name="id" value={current.id} />
 				<Label for="rename-name">{s.name}</Label>
-				<Input
-					id="rename-name"
-					name="name"
-					required
-					value={current.name}
-					autocomplete="off"
-					class="h-12 text-base"
-				/>
+				<Input id="rename-name" name="name" required value={current.name} autocomplete="off" />
 				{@render errorLine('renameTag')}
 				<Label for="rename-category">{s.category}</Label>
-				<select id="rename-category" name="category_id" class={select}>
-					<option value="" selected={!current.category_id}>{s.noCategory}</option>
-					{#each data.categories as c (c.id)}
-						<option value={c.id} selected={c.id === current.category_id}>{c.name}</option>
-					{/each}
-				</select>
+				<Select.Root
+					type="single"
+					name="category_id"
+					bind:value={() => renameCategoryValue, (v) => (renameCategory = v)}
+				>
+					<Select.Trigger id="rename-category" class="w-full">
+						<span data-slot="select-value">{labelOf(categoryOptions, renameCategoryValue)}</span>
+					</Select.Trigger>
+					<Select.Content>
+						{#each categoryOptions as option (option.value)}
+							<Select.Item value={option.value} label={option.label} />
+						{/each}
+					</Select.Content>
+				</Select.Root>
 				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
 					{de.common.save}
 				</Button>
@@ -299,18 +330,19 @@
 				<input type="hidden" name="target_id" value={mergeTarget.id} />
 				<Label for="merge-target">{s.mergeSurvivor}</Label>
 				<div class="flex gap-2">
-					<select
+					<Combobox
 						id="merge-target"
-						class={select}
+						class="flex-1"
+						options={data.tags
+							.filter((x) => x.id !== mergeSource.id)
+							.map((x) => ({ value: x.id, label: x.name }))}
 						value={mergeTarget.id}
-						onchange={(ev) => {
-							if (dialog?.kind === 'merge') dialog.target = ev.currentTarget.value;
+						searchPlaceholder={s.mergeSurvivorSearch}
+						emptyText={s.mergeSurvivorEmpty}
+						onValueChange={(v: string) => {
+							if (dialog?.kind === 'merge') dialog.target = v;
 						}}
-					>
-						{#each data.tags.filter((x) => x.id !== mergeSource.id) as x (x.id)}
-							<option value={x.id}>{x.name}</option>
-						{/each}
-					</select>
+					/>
 					<Button
 						type="button"
 						variant="outline"
@@ -373,7 +405,6 @@
 					required
 					value={currentCategory.name}
 					autocomplete="off"
-					class="h-12 text-base"
 				/>
 				{@render errorLine('renameCategory')}
 				<Button type="submit" disabled={busy} class="press h-12 rounded-full text-base">
@@ -390,12 +421,28 @@
 					<input type="hidden" name="source_id" value={currentCategory.id} />
 					<Label for="category-merge">{s.mergeCategoryInto}</Label>
 					<div class="flex gap-2">
-						<select id="category-merge" name="target_id" class={select}>
-							{#each data.categories.filter((c) => c.id !== currentCategory.id) as c (c.id)}
-								<option value={c.id}>{c.name}</option>
-							{/each}
-						</select>
-						<Button type="submit" variant="secondary" disabled={busy} class={pill}>
+						<Select.Root
+							type="single"
+							name="target_id"
+							bind:value={() => mergeCategoryValue, (v) => (mergeCategoryTarget = v)}
+						>
+							<Select.Trigger id="category-merge" class="min-w-0 flex-1">
+								<span data-slot="select-value">
+									{labelOf(mergeCategoryOptions, mergeCategoryValue)}
+								</span>
+							</Select.Trigger>
+							<Select.Content>
+								{#each mergeCategoryOptions as option (option.value)}
+									<Select.Item value={option.value} label={option.label} />
+								{/each}
+							</Select.Content>
+						</Select.Root>
+						<Button
+							type="submit"
+							variant="secondary"
+							disabled={busy || !mergeCategoryValue}
+							class={pill}
+						>
 							<icons.merge data-icon="inline-start" aria-hidden="true" />
 							{s.merge}
 						</Button>

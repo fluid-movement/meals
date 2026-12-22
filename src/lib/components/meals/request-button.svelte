@@ -46,7 +46,7 @@
 			maxlength={500}
 			autocomplete="off"
 			placeholder={de.requests.notePlaceholder}
-			class="h-11 min-w-0 flex-1 text-base"
+			class="min-w-0 flex-1"
 		/>
 	{/if}
 	<button

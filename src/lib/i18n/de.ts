@@ -35,6 +35,15 @@ export const de = {
 		retry: 'Nochmal versuchen',
 		loading: 'Lädt …'
 	},
+	combobox: {
+		placeholder: 'Wähl etwas aus',
+		search: 'Suchen …',
+		empty: 'Nichts gefunden.'
+	},
+	command: {
+		title: 'Befehle',
+		description: 'Such nach einem Befehl …'
+	},
 	home: {
 		title: 'Hallo, Hunger!',
 		intro: 'Hier landet bald euer Wochenplan. Bis dahin: Gerichte sammeln und Appetit holen.',
@@ -182,6 +191,8 @@ export const de = {
 		mergeText: '„{source}“ geht in „{target}“ auf. Der alte Name bleibt als Alias erhalten.',
 		mergeAffected: 'Betroffene Gerichte: {n}',
 		mergeSurvivor: 'Dieser Tag bleibt bestehen',
+		mergeSurvivorSearch: 'Tag suchen …',
+		mergeSurvivorEmpty: 'Kein Tag gefunden.',
 		mergeSwap: 'Tauschen',
 		deleteTitle: 'Tag löschen?',
 		deleteText: '„{name}“ wird von {n} Gerichten entfernt. Die Gerichte selbst bleiben.',

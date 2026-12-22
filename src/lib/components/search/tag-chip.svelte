@@ -1,5 +1,6 @@
 <!-- Tri-state tag chip: neutral -> include -> exclude -> neutral. -->
 <script lang="ts">
+	import { chip } from '#lib/components/app/chip.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { t } from '#lib/i18n/de.ts';
 	import { nextTagState, type TagState } from '#lib/search-filters.ts';
@@ -20,10 +21,10 @@
 	data-state={state}
 	aria-label={label}
 	class={cn(
-		'press inline-flex min-h-11 items-center gap-1 rounded-full border px-4 text-base transition-colors',
-		state === 'neutral' && 'hover:bg-muted',
-		state === 'include' && 'border-primary bg-primary/15',
-		state === 'exclude' && 'border-destructive bg-destructive/10 line-through'
+		chip,
+		state === 'include' && 'border-primary bg-primary/15 hover:bg-primary/15',
+		state === 'exclude' &&
+			'border-destructive bg-destructive/10 line-through hover:bg-destructive/10'
 	)}
 	onclick={() => onchange?.(nextTagState(state))}
 >

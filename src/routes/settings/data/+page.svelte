@@ -5,6 +5,9 @@
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
+	import { chip } from '#lib/components/app/chip.ts';
+	import { cn } from '#lib/utils.js';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import type { ImportMode, ImportReport, RowError } from '#lib/server/import.ts';
@@ -150,22 +153,27 @@
 	</div>
 
 	<fieldset class="flex flex-col gap-2">
-		<legend class="mb-2 text-sm font-medium">{s.mode}</legend>
-		{#each modes as m (m)}
-			<label
-				class="flex min-h-11 items-center gap-3 rounded-card-inner border px-3 has-checked:border-primary"
-			>
-				<input
-					type="radio"
-					name="mode"
+		<legend id="import-mode-legend" class="mb-2 text-sm font-medium">{s.mode}</legend>
+		<!-- No bind:value: a new mode re-runs the dry run with that mode. -->
+		<RadioGroup.Root
+			value={mode}
+			onValueChange={(v) => {
+				mode = v as ImportMode;
+				onMode();
+			}}
+			name="mode"
+			aria-labelledby="import-mode-legend"
+			class="flex flex-col gap-2"
+		>
+			{#each modes as m (m)}
+				<RadioGroup.Item
 					value={m}
-					bind:group={mode}
-					onchange={onMode}
-					class="size-5"
-				/>
-				<span>{s.modes[m]}</span>
-			</label>
-		{/each}
+					class={cn(chip, 'w-full justify-start rounded-card-inner px-3 text-left')}
+				>
+					{s.modes[m]}
+				</RadioGroup.Item>
+			{/each}
+		</RadioGroup.Root>
 	</fieldset>
 
 	{#if report}

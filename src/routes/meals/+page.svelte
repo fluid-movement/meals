@@ -53,7 +53,7 @@
 		value={data.query}
 		placeholder={data.meals.length > 0 || data.query ? de.meals.filterPlaceholder : ''}
 		autocomplete="off"
-		class="h-12 min-w-0 flex-1 text-base"
+		class="min-w-0 flex-1"
 	/>
 	<Button type="submit" variant="secondary" class="press h-12 shrink-0 rounded-full px-5 text-base">
 		{de.meals.filterSubmit}

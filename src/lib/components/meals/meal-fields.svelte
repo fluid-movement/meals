@@ -1,14 +1,18 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
+	import { chip } from '#lib/components/app/chip.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
+	import { cn } from '#lib/utils.js';
 	import { firstHttpUrl } from '#lib/share.ts';
 	import type { MealFormErrors, MealFormValues } from '#lib/server/meal-form.ts';
 	import type { TagSuggestion } from '#lib/server/metadata-tags.ts';
@@ -51,6 +55,9 @@
 		cook_minutes: toCount(values.cook_minutes),
 		servings: toCount(values.servings)
 	});
+
+	// svelte-ignore state_referenced_locally
+	let effort = $state(values.effort);
 
 	// svelte-ignore state_referenced_locally
 	let open = $state(
@@ -148,7 +155,7 @@
 		{ value: '3', label: de.meals.effort[3], level: 3 }
 	];
 
-	const inputClass = 'h-12 text-base';
+	const uid = $props.id();
 </script>
 
 {#snippet fieldError(message: string | undefined, id: string)}
@@ -166,7 +173,6 @@
 		autocomplete="off"
 		aria-invalid={errors.name ? true : undefined}
 		aria-describedby={errors.name ? 'meal-name-error' : undefined}
-		class={inputClass}
 	/>
 	{@render fieldError(errors.name, 'meal-name-error')}
 </div>
@@ -183,18 +189,19 @@
 	</Button>
 {/if}
 
-<details bind:open class="group rounded-card border bg-card">
-	<summary
-		class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-card px-4 py-3 font-medium select-none"
+<Collapsible.Root bind:open class="rounded-card border bg-card">
+	<Collapsible.Trigger
+		class="group flex min-h-12 w-full cursor-pointer items-center justify-between gap-2 rounded-card px-4 py-3 text-left font-medium outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
 	>
 		<span>{f.moreDetails}</span>
 		<icons.expand
 			aria-hidden="true"
-			class="size-5 shrink-0 transition-transform group-open:rotate-180"
+			class="size-5 shrink-0 transition-transform group-data-[state=open]:rotate-180"
 		/>
-	</summary>
+	</Collapsible.Trigger>
 
-	<div class="flex flex-col gap-5 px-4 pt-1 pb-4">
+	<!-- No {#if}: collapsed fields stay in the DOM (hidden) and still post, so saving keeps them. -->
+	<Collapsible.Content class="flex flex-col gap-5 px-4 pt-1 pb-4">
 		<fieldset class="flex min-w-0 flex-col gap-2">
 			<legend class="mb-2 text-sm font-medium">{f.urls}</legend>
 			{#each urls, i}
@@ -211,7 +218,7 @@
 						placeholder={f.urlPlaceholder}
 						autocomplete="off"
 						aria-invalid={errors.urls ? true : undefined}
-						class="{inputClass} min-w-0 flex-1"
+						class="min-w-0 flex-1"
 					/>
 					{#if urls.length > 1 || urls[i] !== ''}
 						<Button
@@ -249,40 +256,34 @@
 					name="book_title"
 					value={values.book_title}
 					placeholder={f.bookTitlePlaceholder}
-					class={inputClass}
 				/>
 			</div>
 			<div class="flex min-w-0 flex-col gap-2">
 				<Label for="meal-book-page">{f.bookPage}</Label>
-				<Input
-					id="meal-book-page"
-					name="book_page"
-					value={values.book_page}
-					inputmode="numeric"
-					class={inputClass}
-				/>
+				<Input id="meal-book-page" name="book_page" value={values.book_page} inputmode="numeric" />
 			</div>
 		</div>
 
 		<fieldset class="flex min-w-0 flex-col gap-2">
-			<legend class="mb-2 text-sm font-medium">{f.effort}</legend>
-			<div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+			<legend id="{uid}-effort" class="mb-2 text-sm font-medium">{f.effort}</legend>
+			<RadioGroup.Root
+				bind:value={effort}
+				name="effort"
+				orientation="horizontal"
+				aria-labelledby="{uid}-effort"
+				aria-invalid={errors.effort ? true : undefined}
+				class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+			>
 				{#each efforts as option (option.value)}
-					<label
-						class="press flex min-h-12 cursor-pointer items-center justify-center gap-1 rounded-card-inner border px-2 text-center text-sm has-checked:border-primary has-checked:bg-primary/15 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
+					<RadioGroup.Item
+						value={option.value}
+						class={cn(chip, 'min-h-12 rounded-card-inner px-2 text-center text-sm')}
 					>
-						<input
-							type="radio"
-							name="effort"
-							value={option.value}
-							checked={values.effort === option.value}
-							class="sr-only"
-						/>
 						{#if option.level > 0}<EffortIndicator level={option.level} decorative />{/if}
 						<span>{option.label}</span>
-					</label>
+					</RadioGroup.Item>
 				{/each}
-			</div>
+			</RadioGroup.Root>
 			{@render fieldError(errors.effort, 'meal-effort-error')}
 		</fieldset>
 
@@ -299,7 +300,6 @@
 						step="1"
 						bind:value={counts[field.key]}
 						aria-invalid={errors[field.key] ? true : undefined}
-						class={inputClass}
 					/>
 					{@render fieldError(errors[field.key], `meal-${field.key}-error`)}
 				</div>
@@ -318,7 +318,6 @@
 				autocomplete="off"
 				aria-invalid={errors.image ? true : undefined}
 				aria-describedby="meal-image-hint"
-				class={inputClass}
 			/>
 			<p id="meal-image-hint" class="text-sm text-muted-foreground">{f.imageHint}</p>
 			{@render fieldError(errors.image, 'meal-image-error')}
@@ -335,5 +334,5 @@
 				class="text-base"
 			/>
 		</div>
-	</div>
-</details>
+	</Collapsible.Content>
+</Collapsible.Root>

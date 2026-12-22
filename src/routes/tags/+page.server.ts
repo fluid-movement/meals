@@ -1,4 +1,5 @@
 import { fail } from '@sveltejs/kit';
+import { categoryIdOf } from '#lib/category-choice.ts';
 import { getDb } from '#lib/server/app.ts';
 import { householdIdOf } from '#lib/server/household.ts';
 import {
@@ -58,7 +59,7 @@ export const actions: Actions = {
 		const failure = renameFailure(await renameTag(db, householdId, text('id'), text('name')));
 		if (failure) return failure;
 		// The same dialog also sets the category; an unknown category is rejected.
-		if (!(await setCategory(db, householdId, text('id'), text('category_id') || null)))
+		if (!(await setCategory(db, householdId, text('id'), categoryIdOf(text('category_id')))))
 			return notFound();
 		return { ok: true };
 	},

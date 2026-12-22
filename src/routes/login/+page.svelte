@@ -51,7 +51,6 @@
 						spellcheck={false}
 						required
 						value={form?.username ?? ''}
-						class="h-12 text-base"
 					/>
 				</div>
 				<div class="flex flex-col gap-2">
@@ -62,7 +61,6 @@
 						type="password"
 						autocomplete="current-password"
 						required
-						class="h-12 text-base"
 					/>
 				</div>
 				{#if form?.error}

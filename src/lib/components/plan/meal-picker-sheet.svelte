@@ -77,7 +77,6 @@
 				bind:value={query}
 				placeholder={de.plan.picker.searchPlaceholder}
 				autocomplete="off"
-				class="h-12 text-base"
 			/>
 		</div>
 
