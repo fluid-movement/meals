@@ -4,6 +4,7 @@
 import { and, asc, eq, gte, isNull, min } from 'drizzle-orm';
 import type { Db } from './db/index';
 import { meal, plannedItem, requestedMeal, user } from './db/schema';
+import { lockPlan } from './locks';
 import { createPlannedItem, type PlanFailure, type PlanTarget } from './plan';
 
 export type RequestView = {
@@ -183,6 +184,8 @@ export function assignRequest(
 	cookUserId?: string | null
 ): Promise<AssignResult> {
 	return db.transaction(async (tx) => {
+		// Before the request row: archiveMeal holds the meal and then deletes the request.
+		await lockPlan(tx, householdId);
 		// Locks the request, so two concurrent assigns cannot both plan it.
 		const [request] = await tx
 			.select({ id: requestedMeal.id, meal_id: requestedMeal.meal_id })

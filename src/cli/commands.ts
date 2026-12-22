@@ -1,7 +1,8 @@
 import { eq } from 'drizzle-orm';
-import { MIN_PASSWORD_LENGTH, type Auth } from '../lib/server/auth';
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, type Auth } from '../lib/server/auth';
 import type { Db } from '../lib/server/db/index';
 import { household, plannedItem, requestedMeal, user } from '../lib/server/db/schema';
+import { lockPlan } from '../lib/server/locks';
 import {
 	isValidUsername,
 	normalizeUsername as normalize,
@@ -16,6 +17,9 @@ export class CliError extends Error {}
 export function assertPassword(password: string): void {
 	if (password.length < MIN_PASSWORD_LENGTH) {
 		throw new CliError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
+	}
+	if (password.length > MAX_PASSWORD_LENGTH) {
+		throw new CliError(`Password must be at most ${MAX_PASSWORD_LENGTH} characters long.`);
 	}
 }
 
@@ -108,6 +112,19 @@ export async function deleteUser(
 	const username = normalizeUsername(usernameInput);
 	if (!confirm) throw new CliError('Refusing to delete a user without --confirm.');
 	const found = await requireUser(db, username);
+	// The FK's SET NULL would update planned_item rows without the plan lock: clear them first.
+	await db.transaction(async (tx) => {
+		const [current] = await tx
+			.select({ h: user.household_id })
+			.from(user)
+			.where(eq(user.id, found.id));
+		if (!current) return;
+		await lockPlan(tx, current.h);
+		await tx
+			.update(plannedItem)
+			.set({ cook_user_id: null })
+			.where(eq(plannedItem.cook_user_id, found.id));
+	});
 	await (await auth.$context).internalAdapter.deleteUser(found.id);
 }
 
@@ -134,6 +151,7 @@ export async function linkUser(
 	}
 	const ctx = await auth.$context;
 	await db.transaction(async (tx) => {
+		if (current) await lockPlan(tx, current.h);
 		await tx
 			.update(plannedItem)
 			.set({ cook_user_id: null })

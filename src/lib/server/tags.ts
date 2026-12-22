@@ -3,6 +3,7 @@
 import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm';
 import { normalizeName } from '#lib/normalize.ts';
 import type { Db } from './db/index';
+import { lockTags } from './locks';
 import { meal, mealTag, tag, tagAlias, tagCategory } from './db/schema';
 
 export type Tag = typeof tag.$inferSelect;
@@ -103,6 +104,7 @@ export async function renameTag(
 	const normalized = normalizeName(trimmed);
 	if (!normalized) return 'blank';
 	return db.transaction(async (tx) => {
+		await lockTags(tx, householdId);
 		const [current] = await tx.select().from(tag).where(tagIn(householdId, id)).for('update');
 		if (!current) return 'not_found';
 		const clash = await resolveTag(tx, householdId, trimmed);
@@ -154,6 +156,7 @@ export async function setCategory(
 /** Deletes a tag with its aliases and meal links. False if it is not in the household. */
 export function deleteTag(db: Db, householdId: string, id: string): Promise<boolean> {
 	return db.transaction(async (tx) => {
+		await lockTags(tx, householdId);
 		if (!(await getTag(tx, householdId, id))) return false;
 		await tx
 			.delete(mealTag)
@@ -180,6 +183,7 @@ export async function mergeTags(
 ): Promise<boolean> {
 	if (sourceId === targetId) return false;
 	return db.transaction(async (tx) => {
+		await lockTags(tx, householdId);
 		const [source] = await tx.select().from(tag).where(tagIn(householdId, sourceId)).for('update');
 		const [target] = await tx.select().from(tag).where(tagIn(householdId, targetId)).for('update');
 		if (!source || !target) return false;
@@ -259,8 +263,8 @@ export function getMealTags(db: Db, householdId: string, mealId: string): Promis
 }
 
 /**
- * Replaces the tags of a meal. All ids must belong to the household, otherwise nothing changes
- * and false is returned.
+ * Replaces the tags of a meal. Ids that are not tags of the household (deleted, merged or foreign)
+ * are left out. False, and nothing changes, if the meal is not in the household.
  */
 export function setMealTags(
 	db: Db,
@@ -268,36 +272,39 @@ export function setMealTags(
 	mealId: string,
 	tagIds: string[]
 ): Promise<boolean> {
-	const ids = [...new Set(tagIds)];
 	return db.transaction(async (tx) => {
 		const [found] = await tx
 			.select({ id: meal.id })
 			.from(meal)
 			.where(and(eq(meal.id, mealId), eq(meal.household_id, householdId)));
 		if (!found) return false;
-		if (ids.length > 0) {
-			const owned = await tx
-				.select({ id: tag.id })
-				.from(tag)
-				.where(and(eq(tag.household_id, householdId), inArray(tag.id, ids)));
-			if (owned.length !== ids.length) return false;
-		}
+		const owned =
+			tagIds.length > 0
+				? await tx
+						.select({ id: tag.id })
+						.from(tag)
+						.where(and(eq(tag.household_id, householdId), inArray(tag.id, tagIds)))
+				: [];
 		await tx
 			.delete(mealTag)
 			.where(and(eq(mealTag.meal_id, mealId), eq(mealTag.household_id, householdId)));
-		if (ids.length > 0) {
+		if (owned.length > 0) {
 			await tx
 				.insert(mealTag)
-				.values(ids.map((tag_id) => ({ household_id: householdId, meal_id: mealId, tag_id })));
+				.values(
+					owned.map(({ id }) => ({ household_id: householdId, meal_id: mealId, tag_id: id }))
+				);
 		}
 		return true;
 	});
 }
 
 /**
- * Applies the tags chosen in the meal form: existing ids are kept, new names are created (or
- * resolved to the tag or alias they equal) with their optional category. Entries that cannot be
- * created (foreign category) are skipped. False if the meal or an id is outside the household.
+ * Applies the tags chosen in the meal form: existing ids are kept; an id that is gone (or foreign)
+ * is resolved by its name or alias, so a merged tag becomes the surviving one, and is never
+ * re-created. New names are created (or resolved) with their optional category, without it if
+ * the category is gone. Call it under the tag lock (see saveMeal). False if the meal is not in
+ * the household.
  */
 export async function applyPickedTags(
 	db: Db,
@@ -307,12 +314,17 @@ export async function applyPickedTags(
 ): Promise<boolean> {
 	const ids: string[] = [];
 	for (const p of picked) {
+		let found: Tag | undefined;
 		if (p.id) {
-			ids.push(p.id);
+			found = (await getTag(db, householdId, p.id)) ?? (await resolveTag(db, householdId, p.name));
 		} else {
-			const created = await createTag(db, householdId, p.name, p.category_id);
-			if (created) ids.push(created.id);
+			const category =
+				p.category_id && (await categoryExists(db, householdId, p.category_id))
+					? p.category_id
+					: null;
+			found = await createTag(db, householdId, p.name, category);
 		}
+		if (found) ids.push(found.id);
 	}
 	return setMealTags(db, householdId, mealId, ids);
 }
@@ -363,6 +375,7 @@ export async function renameCategory(
 	const normalized = normalizeName(trimmed);
 	if (!normalized) return 'blank';
 	return db.transaction(async (tx) => {
+		await lockTags(tx, householdId);
 		if (!(await categoryExists(tx, householdId, id))) return 'not_found';
 		const [clash] = await tx
 			.select({ id: tagCategory.id })
@@ -396,6 +409,7 @@ export async function mergeCategories(
 ): Promise<boolean> {
 	if (sourceId === targetId) return false;
 	return db.transaction(async (tx) => {
+		await lockTags(tx, householdId);
 		if (
 			!(await categoryExists(tx, householdId, sourceId)) ||
 			!(await categoryExists(tx, householdId, targetId))
@@ -414,6 +428,7 @@ export async function mergeCategories(
 /** Deletes a category; its tags stay and lose their category. */
 export function deleteCategory(db: Db, householdId: string, id: string): Promise<boolean> {
 	return db.transaction(async (tx) => {
+		await lockTags(tx, householdId);
 		if (!(await categoryExists(tx, householdId, id))) return false;
 		await tx
 			.update(tag)

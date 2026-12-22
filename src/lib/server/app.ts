@@ -34,6 +34,11 @@ export function getDb(): AppDb {
 	return db;
 }
 
+/** Closes the pool on shutdown, if it was ever opened. */
+export async function closeAppDb(): Promise<void> {
+	await db?.$client.end();
+}
+
 export function getAuth(): Auth {
 	auth ??= createAuth(getDb(), {
 		baseURL: ORIGIN,

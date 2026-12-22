@@ -3,6 +3,7 @@ import type { BetterAuthPlugin } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { username } from 'better-auth/plugins/username';
 import type { Db } from './db/index';
+import { redactValue } from './redact';
 import {
 	isValidUsername,
 	normalizeUsername,
@@ -23,6 +24,8 @@ export type CreateAuthOptions = {
 
 /** Minimum password length, enforced by Better Auth and by the CLI. */
 export const MIN_PASSWORD_LENGTH = 12;
+/** Longer passwords can never log in, so the CLI refuses them too. */
+export const MAX_PASSWORD_LENGTH = 128;
 
 export const DEFAULT_SIGN_IN_RATE_LIMIT: RateLimitRule = { window: 60, max: 5 };
 
@@ -71,12 +74,25 @@ export function createAuth(db: Db, opts: CreateAuthOptions = {}) {
 		baseURL: opts.baseURL,
 		secret: opts.secret,
 		database: drizzleAdapter(db, { provider: 'pg' }),
+		// Better Auth logs raw errors, which carry query params (session tokens).
+		logger: {
+			log: (level, message, ...args) => {
+				const write =
+					level === 'error' ? console.error : level === 'warn' ? console.warn : console.log;
+				write(
+					`${new Date().toISOString()} ${level.toUpperCase()} [Better Auth]:`,
+					redactValue(message),
+					...args.map((arg) => redactValue(arg))
+				);
+			}
+		},
 		// Kept for the password rules and disableSignUp. Its /sign-in/email endpoint is disabled;
 		// users log in through the username plugin's /sign-in/username.
 		emailAndPassword: {
 			enabled: true,
 			disableSignUp: true,
-			minPasswordLength: MIN_PASSWORD_LENGTH
+			minPasswordLength: MIN_PASSWORD_LENGTH,
+			maxPasswordLength: MAX_PASSWORD_LENGTH
 		},
 		session: {
 			expiresIn: 60 * 60 * 24 * 30, // 30 days ...

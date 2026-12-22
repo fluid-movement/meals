@@ -323,3 +323,32 @@ describe('picker', () => {
 		expect(await t.db.select().from(meal)).toHaveLength(0);
 	});
 });
+
+describe('overlapping writes to one slot', () => {
+	const ROUNDS = 10;
+	const day = (round: number) => `2027-01-${String(round + 1).padStart(2, '0')}`;
+
+	it('parallel deletes and reorders of different items all succeed', async () => {
+		for (let round = 0; round < ROUNDS; round++) {
+			const [a, b, c, d] = await planAll(['A', 'B', 'C', 'D'], day(round));
+			const reordered = await Promise.all([
+				reorderPlannedItem(t.db, home, b, 'up'),
+				reorderPlannedItem(t.db, home, d, 'up')
+			]);
+			const removed = await Promise.all([
+				deletePlannedItem(t.db, home, a),
+				deletePlannedItem(t.db, home, c)
+			]);
+			expect([...reordered, ...removed].map((r) => r.ok)).toEqual([true, true, true, true]);
+			expect(await orders(day(round), 'dinner')).toEqual([0, 1]);
+		}
+	});
+
+	it('parallel adds number the items without gaps or duplicates', async () => {
+		const mealId = await addMeal(home, 'Pasta');
+		for (let round = 0; round < ROUNDS; round++) {
+			await Promise.all(Array.from({ length: 8 }, () => plan(mealId, day(round))));
+			expect(await orders(day(round), 'dinner')).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+		}
+	});
+});

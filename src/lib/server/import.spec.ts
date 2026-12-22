@@ -438,3 +438,82 @@ describe('file-level refusals', () => {
 		).toBe(de.data.errors.version);
 	});
 });
+
+describe('limits', () => {
+	const many = <T>(n: number, make: (i: number) => T) =>
+		Array.from({ length: n }, (_, i) => make(i));
+	const backup = (parts: Record<string, unknown>) =>
+		JSON.stringify({ format: 'meal-inspo', version: 1, kind: 'backup', meals: [], ...parts });
+	const dryRun = (file: string) => runImport(t.db, home, file);
+	const at = '2026-12-01T00:00:00.000Z';
+
+	it.each([
+		['tags per meal', agentFile([{ name: 'A', tags: many(101, (i) => `t${i}`) }]), /zu viele Tags/],
+		[
+			'URLs per meal',
+			agentFile([{ name: 'A', urls: many(101, (i) => `https://a.de/${i}`) }]),
+			/zu viele Links/
+		],
+		[
+			'distinct tag names per file',
+			agentFile(many(21, (m) => ({ name: `M${m}`, tags: many(100, (i) => `t${m}-${i}`) }))),
+			/Zu viele Tags/
+		],
+		[
+			'tags per backup meal',
+			backup({ meals: [{ id: 'm', name: 'A', tag_ids: many(101, String) }] }),
+			/zu viele Tags/
+		],
+		['backup tags', backup({ tags: many(2001, (i) => ({ id: `${i}`, name: 't' })) }), /viele Tags/],
+		[
+			'backup categories',
+			backup({ categories: many(501, (i) => ({ id: `${i}`, name: 'c' })) }),
+			/viele Kategorien/
+		],
+		[
+			'aliases per tag',
+			backup({ tags: [{ id: 't', name: 'x', aliases: many(101, String) }] }),
+			/zu viele Aliase/
+		],
+		[
+			'requests',
+			backup({ requests: many(2001, () => ({ meal_id: 'm', requested_at: at })) }),
+			/viele Wünsche/
+		]
+	])('a dry run refuses too many %s', async (_, file, message) => {
+		const report = await dryRun(file);
+		expect(report).toMatchObject({ ok: false, rows: [] });
+		expect(report.error).toMatch(message);
+	});
+
+	it('accepts the limits themselves', async () => {
+		const meals = many(20, (m) => ({ name: `M${m}`, tags: many(100, (i) => `t${m}-${i}`) }));
+		expect((await dryRun(agentFile(meals))).ok).toBe(true);
+	});
+
+	it.each([
+		['servings', agentFile([{ name: 'A', servings: 1001 }]), /Portionen: höchstens 1000/],
+		['a long tag name', agentFile([{ name: 'A', tags: ['a'.repeat(101)] }]), /höchstens 100/],
+		['a NUL in a tag name', agentFile([{ name: 'A', tags: ['a\0'] }]), /ungültig/],
+		[
+			'a planned date out of range',
+			backup({
+				meals: [{ id: 'm', name: 'A' }],
+				planned_items: [{ date: '3000-01-01', slot: 'lunch', meal_id: 'm' }]
+			}),
+			/„date“ ist ungültig/
+		],
+		[
+			'a NUL in a note',
+			backup({
+				meals: [{ id: 'm', name: 'A' }],
+				requests: [{ meal_id: 'm', note: 'a\0', requested_at: at }]
+			}),
+			/„note“ ist ungültig/
+		]
+	])('a dry run refuses %s with a German message', async (_, file, message) => {
+		const report = await dryRun(file);
+		expect(report.ok).toBe(false);
+		expect(report.errors.flatMap((error) => error.messages).join(' ')).toMatch(message);
+	});
+});

@@ -103,9 +103,12 @@ export function readPickedTags(form: FormData): PickedTag[] {
 		if (typeof raw !== 'string') continue;
 		try {
 			const v = JSON.parse(raw) as Partial<PickedTag>;
-			const id = typeof v.id === 'string' && v.id ? v.id : null;
-			const name = typeof v.name === 'string' ? v.name : '';
-			const category_id = typeof v.category_id === 'string' && v.category_id ? v.category_id : null;
+			// Postgres rejects NUL characters.
+			const clean = (value: unknown) =>
+				typeof value === 'string' ? value.replaceAll('\0', '') : '';
+			const id = clean(v.id) || null;
+			const name = clean(v.name);
+			const category_id = clean(v.category_id) || null;
 			if (id || name.trim()) out.push({ id, name, category_id });
 		} catch {
 			// ignore malformed entry

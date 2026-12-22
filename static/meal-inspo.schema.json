@@ -23,6 +23,7 @@
 				},
 				"categories": {
 					"default": [],
+					"maxItems": 500,
 					"type": "array",
 					"items": {
 						"type": "object",
@@ -33,7 +34,8 @@
 							},
 							"name": {
 								"type": "string",
-								"minLength": 1
+								"minLength": 1,
+								"maxLength": 100
 							}
 						},
 						"required": [
@@ -44,6 +46,7 @@
 				},
 				"tags": {
 					"default": [],
+					"maxItems": 2000,
 					"type": "array",
 					"items": {
 						"type": "object",
@@ -54,7 +57,8 @@
 							},
 							"name": {
 								"type": "string",
-								"minLength": 1
+								"minLength": 1,
+								"maxLength": 100
 							},
 							"category_id": {
 								"anyOf": [
@@ -69,10 +73,12 @@
 							},
 							"aliases": {
 								"default": [],
+								"maxItems": 100,
 								"type": "array",
 								"items": {
 									"type": "string",
-									"minLength": 1
+									"minLength": 1,
+									"maxLength": 100
 								}
 							}
 						},
@@ -90,9 +96,11 @@
 						"properties": {
 							"name": {
 								"type": "string",
-								"minLength": 1
+								"minLength": 1,
+								"maxLength": 300
 							},
 							"urls": {
+								"maxItems": 100,
 								"type": "array",
 								"items": {
 									"type": "string",
@@ -100,13 +108,16 @@
 								}
 							},
 							"book_title": {
-								"type": "string"
+								"type": "string",
+								"maxLength": 300
 							},
 							"book_page": {
-								"type": "string"
+								"type": "string",
+								"maxLength": 100
 							},
 							"notes": {
-								"type": "string"
+								"type": "string",
+								"maxLength": 20000
 							},
 							"effort": {
 								"type": "integer",
@@ -116,17 +127,17 @@
 							"prep_minutes": {
 								"type": "integer",
 								"minimum": 0,
-								"maximum": 9007199254740991
+								"maximum": 10000
 							},
 							"cook_minutes": {
 								"type": "integer",
 								"minimum": 0,
-								"maximum": 9007199254740991
+								"maximum": 10000
 							},
 							"servings": {
 								"type": "integer",
 								"minimum": 0,
-								"maximum": 9007199254740991
+								"maximum": 1000
 							},
 							"image": {
 								"type": "string",
@@ -143,6 +154,7 @@
 							},
 							"tag_ids": {
 								"default": [],
+								"maxItems": 100,
 								"type": "array",
 								"items": {
 									"type": "string",
@@ -179,6 +191,7 @@
 				},
 				"requests": {
 					"default": [],
+					"maxItems": 2000,
 					"type": "array",
 					"items": {
 						"type": "object",
@@ -281,9 +294,11 @@
 						"properties": {
 							"name": {
 								"type": "string",
-								"minLength": 1
+								"minLength": 1,
+								"maxLength": 300
 							},
 							"urls": {
+								"maxItems": 100,
 								"type": "array",
 								"items": {
 									"type": "string",
@@ -291,13 +306,16 @@
 								}
 							},
 							"book_title": {
-								"type": "string"
+								"type": "string",
+								"maxLength": 300
 							},
 							"book_page": {
-								"type": "string"
+								"type": "string",
+								"maxLength": 100
 							},
 							"notes": {
-								"type": "string"
+								"type": "string",
+								"maxLength": 20000
 							},
 							"effort": {
 								"type": "integer",
@@ -307,17 +325,17 @@
 							"prep_minutes": {
 								"type": "integer",
 								"minimum": 0,
-								"maximum": 9007199254740991
+								"maximum": 10000
 							},
 							"cook_minutes": {
 								"type": "integer",
 								"minimum": 0,
-								"maximum": 9007199254740991
+								"maximum": 10000
 							},
 							"servings": {
 								"type": "integer",
 								"minimum": 0,
-								"maximum": 9007199254740991
+								"maximum": 1000
 							},
 							"image": {
 								"type": "string",
@@ -330,25 +348,29 @@
 							},
 							"tags": {
 								"default": [],
+								"maxItems": 100,
 								"type": "array",
 								"items": {
 									"anyOf": [
 										{
 											"type": "string",
-											"minLength": 1
+											"minLength": 1,
+											"maxLength": 100
 										},
 										{
 											"type": "object",
 											"properties": {
 												"name": {
 													"type": "string",
-													"minLength": 1
+													"minLength": 1,
+													"maxLength": 100
 												},
 												"category": {
 													"anyOf": [
 														{
 															"type": "string",
-															"minLength": 1
+															"minLength": 1,
+															"maxLength": 100
 														},
 														{
 															"type": "null"

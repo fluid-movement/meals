@@ -7,8 +7,9 @@ import {
 	readPickedTags,
 	validateMealForm
 } from '#lib/server/meal-form.ts';
-import { createMeal, findByNormalizedName } from '#lib/server/meals.ts';
-import { applyPickedTags, listCategories, listTags } from '#lib/server/tags.ts';
+import { saveMeal } from '#lib/server/meal-save.ts';
+import { findByNormalizedName } from '#lib/server/meals.ts';
+import { listCategories, listTags } from '#lib/server/tags.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // ?url= and ?name= prefill the form (share target, planner quick-create).
@@ -47,8 +48,7 @@ export const actions: Actions = {
 			if (duplicates.length > 0) return fail(409, { values, picked, errors: {}, duplicates });
 		}
 
-		const id = await createMeal(db, householdId, result.data);
-		await applyPickedTags(db, householdId, id, picked);
+		const id = await saveMeal(db, householdId, null, result.data, picked);
 		redirect(303, `/meals/${id}`);
 	}
 };

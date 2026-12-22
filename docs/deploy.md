@@ -43,7 +43,8 @@ Application:
   - `ORIGIN`: exactly the public https URL, e.g. `https://meals.example.com` (scheme and host, no
     trailing slash, no path). It must match the domain configured in Coolify, or sign-in fails the
     origin check.
-  - Optional: `APP_TIMEZONE` (default `Europe/Berlin`).
+  - Optional: `APP_TIMEZONE`, an IANA zone for "today" before the browser has reported its own.
+    The image sets `Europe/Berlin` as its default; outside the image, unset means UTC.
 - [ ] **Healthcheck:** enabled, path `/healthz`, port `3000`. The image ships a Dockerfile
       `HEALTHCHECK` on `/healthz` (the slim image has no curl or wget, so it uses node); Coolify
       uses a Dockerfile healthcheck when one is present. `/healthz` runs `SELECT 1` and answers `ok`,

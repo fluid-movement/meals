@@ -38,9 +38,13 @@ function fromUtcMs(ms: number): string {
 	return new Date(ms).toISOString().slice(0, 10);
 }
 
+const FIRST_DATE = '1900-01-01';
+const LAST_DATE = '2999-12-31';
+
+/** A real calendar date as YYYY-MM-DD, from 1900-01-01 to 2999-12-31. */
 export function isIsoDate(value: string): boolean {
 	const m = ISO_DATE.exec(value);
-	if (!m) return false;
+	if (!m || value < FIRST_DATE || value > LAST_DATE) return false;
 	return fromUtcMs(toUtcMs(value)) === value;
 }
 

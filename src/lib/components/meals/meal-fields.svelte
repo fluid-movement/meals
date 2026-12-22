@@ -260,11 +260,22 @@
 					name="book_title"
 					value={values.book_title}
 					placeholder={f.bookTitlePlaceholder}
+					aria-invalid={errors.book_title ? true : undefined}
+					aria-describedby={errors.book_title ? 'meal-book-title-error' : undefined}
 				/>
+				{@render fieldError(errors.book_title, 'meal-book-title-error')}
 			</div>
 			<div class="flex min-w-0 flex-col gap-2">
 				<Label for="meal-book-page">{f.bookPage}</Label>
-				<Input id="meal-book-page" name="book_page" value={values.book_page} inputmode="numeric" />
+				<Input
+					id="meal-book-page"
+					name="book_page"
+					value={values.book_page}
+					inputmode="numeric"
+					aria-invalid={errors.book_page ? true : undefined}
+					aria-describedby={errors.book_page ? 'meal-book-page-error' : undefined}
+				/>
+				{@render fieldError(errors.book_page, 'meal-book-page-error')}
 			</div>
 		</div>
 
@@ -343,7 +354,10 @@
 				placeholder={f.notesPlaceholder}
 				rows={4}
 				class="text-base"
+				aria-invalid={errors.notes ? true : undefined}
+				aria-describedby={errors.notes ? 'meal-notes-error' : undefined}
 			/>
+			{@render fieldError(errors.notes, 'meal-notes-error')}
 		</div>
 	</Collapsible.Content>
 </Collapsible.Root>

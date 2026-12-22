@@ -5,6 +5,7 @@ import type { MealInput } from '#lib/meal-schema.ts';
 import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
 import type { Db } from './db/index';
 import { meal, mealUrl, requestedMeal } from './db/schema';
+import { lockPlan } from './locks';
 import { contains, fuzzyName, substringFirst } from './name-match';
 
 export type Meal = typeof meal.$inferSelect;
@@ -108,6 +109,8 @@ export function updateMeal(
  */
 export function archiveMeal(db: Db, householdId: string, id: string, now: Date): Promise<boolean> {
 	return db.transaction(async (tx) => {
+		// assignRequest locks the request and then needs the meal; we lock them the other way round.
+		await lockPlan(tx, householdId);
 		const [found] = await tx
 			.select({ archived_at: meal.archived_at })
 			.from(meal)

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { isHttpsUrl, mealSchema } from './meal-schema';
+import { z } from 'zod';
+import { isIsoDate } from './date';
+import { isHttpsUrl, MEAL_LIMITS, mealSchema } from './meal-schema';
+import { parseSearchFilters } from './search-filters';
 
 const parse = (input: Record<string, unknown>) => mealSchema.safeParse(input);
 
@@ -75,4 +78,57 @@ describe('isHttpsUrl', () => {
 		expect(isHttpsUrl('data:image/png;base64,AAAA')).toBe(false);
 		expect(isHttpsUrl(null)).toBe(false);
 	});
+});
+
+const url = (length: number) => 'https://a.de/'.padEnd(length, 'a');
+
+const errorsOf = (input: Record<string, unknown>): Record<string, string[] | undefined> => {
+	const result = mealSchema.safeParse({ name: 'x', ...input });
+	return result.success ? {} : z.flattenError(result.error).fieldErrors;
+};
+
+describe('mealSchema limits', () => {
+	const L = MEAL_LIMITS;
+	it.each([
+		['name', 'a'.repeat(L.name), 'a'.repeat(L.name + 1)],
+		['book_title', 'a'.repeat(L.bookTitle), 'a'.repeat(L.bookTitle + 1)],
+		['book_page', 'a'.repeat(L.bookPage), 'a'.repeat(L.bookPage + 1)],
+		['notes', 'a'.repeat(L.notes), 'a'.repeat(L.notes + 1)],
+		['urls', [url(L.url)], [url(L.url + 1)]],
+		['urls', Array(L.urls).fill(url(20)), Array(L.urls + 1).fill(url(20))],
+		['image', url(L.url), url(L.url + 1)],
+		['prep_minutes', String(L.minutes), String(L.minutes + 1)],
+		['cook_minutes', L.minutes, 99_999_999_999],
+		['servings', L.servings, L.servings + 1]
+	])('%s: accepts the limit and rejects more', (field, ok, tooMuch) => {
+		expect(errorsOf({ [field]: ok })).toEqual({});
+		expect(errorsOf({ [field]: tooMuch })[field]?.[0]).toMatch(/höchstens|Höchstens/);
+	});
+
+	it.each(['name', 'book_title', 'book_page', 'notes', 'urls', 'image'])(
+		'%s: rejects NUL with a German message',
+		(field) => {
+			const value = field === 'urls' || field === 'image' ? 'https://a.de/\0' : 'a\0b';
+			expect(errorsOf({ [field]: value })[field]?.[0]).toContain('ungültiges Zeichen');
+		}
+	);
+
+	it('refuses a URL that would not fit into the index once percent-encoded', () => {
+		expect(errorsOf({ urls: [`https://a.de/${'€'.repeat(600)}`] }).urls).toBeDefined();
+	});
+});
+
+it('dates are accepted from 1900-01-01 to 2999-12-31 only', () => {
+	expect(['1900-01-01', '2999-12-31'].map(isIsoDate)).toEqual([true, true]);
+	expect(['1899-12-31', '3000-01-01', '9999-12-31', '0000-01-01'].map(isIsoDate)).toEqual([
+		false,
+		false,
+		false,
+		false
+	]);
+});
+
+it('search filters ignore NUL characters', () => {
+	const filters = parseSearchFilters(new URLSearchParams('q=%00abcd&inc=a%00&exc=%00'));
+	expect(filters).toMatchObject({ q: 'abcd', inc: ['a'], exc: [] });
 });

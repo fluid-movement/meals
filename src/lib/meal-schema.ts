@@ -1,7 +1,8 @@
 // The one validation schema for meal input, shared by the meal forms and the import.
 // It accepts raw form values (strings, "" for empty fields) as well as typed JSON values.
 import { z } from 'zod';
-import { de } from '#lib/i18n/de.ts';
+import { de, t } from '#lib/i18n/de.ts';
+import { normalizeUrl } from '#lib/normalize.ts';
 
 const msg = de.meals.errors;
 
@@ -15,12 +16,50 @@ const blankToUndefined = (value: unknown) => {
 	return value;
 };
 
-const optionalText = z.preprocess(blankToUndefined, z.string().optional());
+/** Longest accepted values; larger ones are refused by the forms and the import. */
+export const MEAL_LIMITS = {
+	name: 300,
+	bookTitle: 300,
+	bookPage: 100,
+	notes: 20_000,
+	url: 2000,
+	urls: 100,
+	minutes: 10_000,
+	servings: 1000
+} as const;
 
-const optionalCount = z.preprocess(
-	blankToUndefined,
-	z.coerce.number({ error: msg.number }).int(msg.number).min(0, msg.number).optional()
-);
+/** Bytes a normalized URL may have to fit into the URL index (percent-encoding expands it). */
+const MAX_INDEXED_URL = 2500;
+
+const f = de.meals.fields;
+const tooLong = (field: string, max: number) => t('meals.errors.tooLong', { field, max });
+
+/** Postgres cannot store the NUL character. */
+export const hasNoNul = (value: string) => !value.includes('\0');
+
+const text = (field: string, max: number) =>
+	z.string().max(max, tooLong(field, max)).refine(hasNoNul, t('meals.errors.nul', { field }));
+
+const optionalText = (field: string, max: number) =>
+	z.preprocess(blankToUndefined, text(field, max).optional());
+
+const optionalCount = (field: string, max: number) =>
+	z.preprocess(
+		blankToUndefined,
+		z.coerce
+			.number({ error: msg.number })
+			.int(msg.number)
+			.min(0, msg.number)
+			.max(max, t('meals.errors.tooBig', { field, max }))
+			.optional()
+	);
+
+/** The URL rules plus the length and character limits. */
+const limited = <T extends z.ZodType<string, string>>(url: T, field: string) =>
+	url
+		.refine((v) => v.length <= MEAL_LIMITS.url, tooLong(field, MEAL_LIMITS.url))
+		.refine((v) => normalizeUrl(v).length <= MAX_INDEXED_URL, tooLong(field, MEAL_LIMITS.url))
+		.refine(hasNoNul, t('meals.errors.nul', { field }));
 
 /** Only http and https: rejects javascript:, data:, ftp: and friends. */
 export const httpUrl = z.url({ protocol: /^https?$/, error: msg.url });
@@ -31,18 +70,24 @@ export const httpsUrl = z.url({ protocol: /^https$/, error: msg.image });
 export const mealSchema = z.object({
 	name: z.preprocess(
 		(value) => (typeof value === 'string' ? value.trim() : value),
-		z.string({ error: msg.nameRequired }).min(1, msg.nameRequired)
+		z
+			.string({ error: msg.nameRequired })
+			.min(1, msg.nameRequired)
+			.max(MEAL_LIMITS.name, tooLong(f.name, MEAL_LIMITS.name))
+			.refine(hasNoNul, t('meals.errors.nul', { field: f.name }))
 	),
 	urls: z.preprocess(
 		(value) =>
 			(Array.isArray(value) ? value : value === undefined || value === null ? [] : [value])
 				.map(blankToUndefined)
 				.filter((v) => v !== undefined),
-		z.array(httpUrl)
+		z
+			.array(limited(httpUrl, f.urls))
+			.max(MEAL_LIMITS.urls, t('meals.errors.tooManyUrls', { max: MEAL_LIMITS.urls }))
 	),
-	book_title: optionalText,
-	book_page: optionalText,
-	notes: optionalText,
+	book_title: optionalText(f.bookTitle, MEAL_LIMITS.bookTitle),
+	book_page: optionalText(f.bookPage, MEAL_LIMITS.bookPage),
+	notes: optionalText(f.notes, MEAL_LIMITS.notes),
 	effort: z.preprocess(
 		blankToUndefined,
 		z.coerce
@@ -52,10 +97,10 @@ export const mealSchema = z.object({
 			.max(3, msg.effort)
 			.optional()
 	),
-	prep_minutes: optionalCount,
-	cook_minutes: optionalCount,
-	servings: optionalCount,
-	image: z.preprocess(blankToUndefined, httpsUrl.optional())
+	prep_minutes: optionalCount(f.prepMinutes, MEAL_LIMITS.minutes),
+	cook_minutes: optionalCount(f.cookMinutes, MEAL_LIMITS.minutes),
+	servings: optionalCount(f.servings, MEAL_LIMITS.servings),
+	image: z.preprocess(blankToUndefined, limited(httpsUrl, f.image).optional())
 });
 
 export type MealInput = z.output<typeof mealSchema>;

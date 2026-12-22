@@ -170,13 +170,12 @@ describe('setMealTags / listTags / deleteTag', () => {
 		expect((await listTags(t.db, home)).find((x) => x.id === b)!.meal_count).toBe(1);
 	});
 
-	it('rejects foreign tag or meal ids without changing anything', async () => {
+	it('leaves out unknown and foreign tag ids and refuses a foreign meal', async () => {
 		const mine = await tagId(home, 'Pasta');
 		const foreign = await tagId(other, 'Reis');
 		const m = await addMeal(home, 'Gericht');
 		const foreignMeal = await addMeal(other, 'Fremd');
-		await setMealTags(t.db, home, m, [mine]);
-		expect(await setMealTags(t.db, home, m, [mine, foreign])).toBe(false);
+		expect(await setMealTags(t.db, home, m, [mine, foreign, 'gone'])).toBe(true);
 		expect(await setMealTags(t.db, home, foreignMeal, [mine])).toBe(false);
 		expect((await getMealTags(t.db, home, m)).map((x) => x.id)).toEqual([mine]);
 		expect(await getMealTags(t.db, other, m)).toEqual([]);

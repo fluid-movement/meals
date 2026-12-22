@@ -2,7 +2,7 @@
 // (db, householdId, ...): householdId always comes from locals, and every read and write is scoped
 // to it. An import is parse -> plan (the dry run) -> apply; apply runs in the same transaction as
 // the plan, and a file with any error writes nothing.
-import { and, asc, count, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import { de, t } from '#lib/i18n/de.ts';
 import {
@@ -13,14 +13,20 @@ import {
 	backupRequestSchema,
 	backupTagSchema,
 	FORMAT,
+	MAX_ALIASES_PER_TAG,
+	MAX_CATEGORIES,
 	MAX_IMPORT_BYTES,
 	MAX_MEALS,
 	MAX_PLANNED_ITEMS,
+	MAX_REQUESTS,
+	MAX_TAGS,
+	MAX_TAGS_PER_MEAL,
 	VERSION,
 	type AgentMeal,
 	type BackupFile,
 	type TagRef
 } from '#lib/import-export/schema.ts';
+import { MEAL_LIMITS } from '#lib/meal-schema.ts';
 import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
 import type { Db } from './db/index';
 import {
@@ -33,6 +39,7 @@ import {
 	tagAlias,
 	tagCategory
 } from './db/schema';
+import { lockImport, lockPlan } from './locks';
 import { resolveTag } from './tags';
 
 type Tx = Db;
@@ -141,6 +148,47 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 	!!value && typeof value === 'object' && !Array.isArray(value);
 
 /**
+ * The first count limit a file breaks, as a German message. Works on the raw rows, so such a file
+ * is refused before any row is validated or any database work is done.
+ */
+function overLimit(data: Record<string, unknown>, meals: unknown[]): string | null {
+	const rows = (field: string): unknown[] => {
+		const value = data[field];
+		return Array.isArray(value) ? value : [];
+	};
+	const tooMany = (what: string, max: number) => t('data.errors.tooManyEntries', { what, max });
+	if (rows('categories').length > MAX_CATEGORIES) return tooMany(e.categories, MAX_CATEGORIES);
+	if (rows('tags').length > MAX_TAGS) return tooMany(e.tags, MAX_TAGS);
+	if (rows('requests').length > MAX_REQUESTS) return tooMany(e.requests, MAX_REQUESTS);
+
+	const inRow = (row: unknown, i: number, field: string, what: string, max: number) => {
+		const value = isObject(row) ? row[field] : undefined;
+		if (!Array.isArray(value) || value.length <= max) return null;
+		const name = labelOf(row) ?? t('data.row', { n: i + 1 });
+		return t('data.errors.tooManyInRow', { name, what, max });
+	};
+	const names = new Set<string>();
+	for (const [i, row] of meals.entries()) {
+		const error =
+			inRow(row, i, 'urls', e.links, MEAL_LIMITS.urls) ??
+			inRow(row, i, 'tags', e.tags, MAX_TAGS_PER_MEAL) ??
+			inRow(row, i, 'tag_ids', e.tags, MAX_TAGS_PER_MEAL);
+		if (error) return error;
+		if (!isObject(row) || !Array.isArray(row.tags)) continue;
+		for (const ref of row.tags) {
+			const name: unknown = isObject(ref) ? ref.name : ref;
+			if (typeof name === 'string') names.add(normalizeName(name));
+		}
+		if (names.size > MAX_TAGS) return tooMany(e.tags, MAX_TAGS);
+	}
+	for (const [i, row] of rows('tags').entries()) {
+		const error = inRow(row, i, 'aliases', e.aliases, MAX_ALIASES_PER_TAG);
+		if (error) return error;
+	}
+	return null;
+}
+
+/**
  * Checks size, JSON, envelope and limits, then validates every row on its own so each bad row
  * gets its own errors. A file-level problem returns { ok: false, error }.
  */
@@ -167,6 +215,8 @@ export function parseImport(input: string | Uint8Array): ParseResult {
 	if (meals.length > MAX_MEALS) {
 		return { ok: false, error: t('data.errors.tooManyMeals', { max: MAX_MEALS }) };
 	}
+	const limit = overLimit(data, meals);
+	if (limit) return { ok: false, error: limit };
 	const names = meals.map((row, i) => labelOf(row) ?? t('data.row', { n: i + 1 }));
 	const errors: RowError[] = [];
 
@@ -803,9 +853,7 @@ export async function runImport(
 	return db.transaction(async (tx) => {
 		// One import per household at a time: a concurrent import waits, then plans against the
 		// rows the first one wrote (no duplicate meals from a double submit).
-		await tx.execute(
-			sql`select pg_advisory_xact_lock(hashtext('import'), hashtext(${householdId}))`
-		);
+		await lockImport(tx, householdId);
 		if (parsed.kind === 'meals') {
 			const plan = await planAgent(tx, householdId, parsed, mode, await loadIndex(tx, householdId));
 			report.rows = plan.rows;
@@ -819,6 +867,7 @@ export async function runImport(
 			return report;
 		}
 
+		await lockPlan(tx, householdId); // the restore writes planned_item
 		report.rows = parsed.names.map((name, index) => {
 			const bad = parsed.errors.some((err) => err.section === 'meals' && err.index === index);
 			return {

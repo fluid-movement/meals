@@ -224,3 +224,20 @@ describe('assignRequest', () => {
 		expect(await t.db.select().from(plannedItem)).toHaveLength(0);
 	});
 });
+
+it('assignRequest and archiveMeal of the same meal never deadlock', async () => {
+	for (let round = 0; round < 12; round++) {
+		const mealId = await addMeal(home, `Meal ${round}`);
+		await requestMeal(t.db, home, mealId, anna);
+		const [request] = await t.db
+			.select()
+			.from(requestedMeal)
+			.where(eq(requestedMeal.meal_id, mealId));
+		const assign = () =>
+			assignRequest(t.db, home, request.id, { date: TODAY, slot: 'dinner' }, null);
+		const archive = () => archiveMeal(t.db, home, mealId, new Date());
+		// Either order wins; neither may reject.
+		await Promise.all(round % 2 === 0 ? [assign(), archive()] : [archive(), assign()]);
+		expect(await openRequests()).toHaveLength(0);
+	}
+});

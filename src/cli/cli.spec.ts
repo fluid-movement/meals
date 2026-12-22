@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createAuth, type Auth } from '../lib/server/auth';
+import { createAuth, MAX_PASSWORD_LENGTH, type Auth } from '../lib/server/auth';
 import {
 	household,
 	meal,
@@ -21,7 +21,15 @@ import {
 	testServerUrl
 } from '../lib/server/test/pg';
 import { signInViaHandler } from '../lib/server/sign-in';
-import { CliError, createUser, deleteUser, linkUser, listUsers, resetPassword } from './commands';
+import {
+	assertPassword,
+	CliError,
+	createUser,
+	deleteUser,
+	linkUser,
+	listUsers,
+	resetPassword
+} from './commands';
 import { assignHousehold } from './households';
 import { openExistingDb } from './open-db';
 
@@ -143,6 +151,13 @@ describe('passwords', () => {
 		);
 		await addUser('anna');
 		await expect(resetPassword(ctx(), 'anna', 'short')).rejects.toThrow(/at least 12/);
+	});
+
+	it('accepts 128 characters and refuses 129, like Better Auth', async () => {
+		expect(MAX_PASSWORD_LENGTH).toBe(128);
+		expect((await auth.$context).password.config.maxPasswordLength).toBe(MAX_PASSWORD_LENGTH);
+		expect(() => assertPassword('a'.repeat(128))).not.toThrow();
+		expect(() => assertPassword('a'.repeat(129))).toThrow(/at most 128 characters/);
 	});
 
 	it("reset-password sets a hash that verifies and deletes only that user's sessions", async () => {

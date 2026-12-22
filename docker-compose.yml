@@ -52,7 +52,7 @@ services:
     environment:
       DATABASE_URL: postgres://meal_inspo:meal_inspo@db:5432/meal_inspo
       ORIGIN: http://localhost:3300
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET (32+ characters)}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
 
 volumes:
   pgdata:

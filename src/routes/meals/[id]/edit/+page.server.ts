@@ -7,8 +7,9 @@ import {
 	readPickedTags,
 	validateMealForm
 } from '#lib/server/meal-form.ts';
-import { getMeal, updateMeal } from '#lib/server/meals.ts';
-import { applyPickedTags, getMealTags, listCategories, listTags } from '#lib/server/tags.ts';
+import { saveMeal } from '#lib/server/meal-save.ts';
+import { getMeal } from '#lib/server/meals.ts';
+import { getMealTags, listCategories, listTags } from '#lib/server/tags.ts';
 import { de } from '#lib/i18n/de.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -40,10 +41,9 @@ export const actions: Actions = {
 		if (!result.ok) return fail(400, { values, picked, errors: result.errors });
 		const db = getDb();
 		const householdId = householdIdOf(locals);
-		if (!(await updateMeal(db, householdId, params.id, result.data))) {
+		if (!(await saveMeal(db, householdId, params.id, result.data, picked))) {
 			error(404, de.meals.notFound);
 		}
-		await applyPickedTags(db, householdId, params.id, picked);
 		redirect(303, `/meals/${params.id}`);
 	}
 };

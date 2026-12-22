@@ -149,6 +149,10 @@ export const de = {
 			image: 'Bitte einen gültigen https-Link zu einem Bild eingeben.',
 			effort: 'Aufwand muss 1, 2 oder 3 sein.',
 			number: 'Bitte eine ganze Zahl ab 0 eingeben.',
+			tooLong: '{field}: höchstens {max} Zeichen.',
+			tooBig: '{field}: höchstens {max}.',
+			tooManyUrls: 'Höchstens {max} Links pro Gericht.',
+			nul: '{field}: enthält ein ungültiges Zeichen.',
 			form: 'Da stimmt noch etwas nicht. Schau mal bei den markierten Feldern.'
 		}
 	},
@@ -462,6 +466,14 @@ export const de = {
 			structure: 'Der Aufbau der Datei stimmt nicht: „{field}“ fehlt oder ist keine Liste.',
 			tooManyMeals: 'Zu viele Gerichte in der Datei (höchstens {max}).',
 			tooManyPlanned: 'Zu viele Plan-Einträge in der Datei (höchstens {max}).',
+			tooManyEntries: 'Zu viele {what} in der Datei (höchstens {max}).',
+			tooManyInRow: '„{name}“ hat zu viele {what} (höchstens {max}).',
+			categories: 'Kategorien',
+			tags: 'Tags',
+			requests: 'Wünsche',
+			aliases: 'Aliase',
+			links: 'Links',
+			nameTooLong: 'Tag- und Kategorienamen dürfen höchstens {max} Zeichen haben.',
 			notEmpty:
 				'Ein komplettes Backup kann nur in einen Haushalt ohne Gerichte eingespielt werden. Hier gibt es schon Gerichte.',
 			invalidValue: '„{path}“ ist ungültig.',
@@ -474,12 +486,12 @@ export const de = {
 		}
 	},
 	offline: {
-		title: 'Du bist offline',
+		title: 'Gerade keine Verbindung',
 		text: 'Diese Seite hat der Kühlschrank gerade nicht vorrätig. Sobald du wieder Netz hast, geht es weiter.',
 		hint: 'Schon besucht und offline lesbar:',
 		retry: 'Nochmal versuchen',
 		/** Banner while a page or its data comes from the service worker cache. */
-		stale: 'Du bist offline – du siehst den zuletzt gespeicherten Stand.'
+		stale: 'Gerade keine Verbindung – du siehst den zuletzt gespeicherten Stand.'
 	},
 	empty: {
 		title: 'Hier ist noch nichts',

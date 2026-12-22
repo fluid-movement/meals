@@ -2,9 +2,10 @@ import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks'
 import { sequence } from '@sveltejs/kit/hooks';
 import { building, dev } from '$app/env';
 import { APP_TIMEZONE, BETTER_AUTH_SECRET, DATABASE_URL, ORIGIN } from '$app/env/private';
-import { getAuth, migrateAppDb } from '#lib/server/app.ts';
+import { closeAppDb, getAuth, migrateAppDb } from '#lib/server/app.ts';
 import { createAuthHandle } from '#lib/server/auth-handle.ts';
 import { assertDevEnv, assertProductionEnv } from '#lib/server/env-check.ts';
+import { redactError } from '#lib/server/redact.ts';
 import { TZ_COOKIE } from '#lib/date.ts';
 import { todayForRequest } from '#lib/server/timezone.ts';
 import { de } from '#lib/i18n/de.ts';
@@ -16,6 +17,9 @@ export const init: ServerInit = async () => {
 	else assertProductionEnv(env);
 	// Applies pending migrations under an advisory lock; fails fast if Postgres is unreachable.
 	await migrateAppDb();
+	// adapter-node emits this once the HTTP server has closed; idle pool connections would otherwise
+	// keep the process alive until Docker kills it.
+	process.once('sveltekit:shutdown', () => void closeAppDb());
 };
 
 // The client owns "today": it writes a tz cookie; APP_TIMEZONE only covers the first request.
@@ -37,8 +41,7 @@ export const handleError: HandleServerError = ({ kind, error, event }) => {
 	console.error('[error]', {
 		status,
 		route: event.route.id,
-		message: error instanceof Error ? error.message : known?.message,
-		stack: error instanceof Error ? error.stack : undefined
+		...(error instanceof Error ? redactError(error) : { message: known?.message })
 	});
 	return { status, message: status === 404 ? de.errors.notFound : de.errors.generic };
 };

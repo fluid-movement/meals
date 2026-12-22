@@ -24,7 +24,10 @@ export const emptyFilters: SearchFilters = {
 	liked: false
 };
 
-const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
+/** Postgres rejects NUL characters, so a crafted URL must not get one into a query. */
+export const withoutNul = (value: string) => value.replaceAll('\0', '');
+
+const unique = (values: string[]) => [...new Set(values.map(withoutNul).filter(Boolean))];
 
 function positiveInt(value: string | null, max: number): number | null {
 	if (!value || !/^\d+$/.test(value)) return null;
@@ -35,7 +38,7 @@ function positiveInt(value: string | null, max: number): number | null {
 export function parseSearchFilters(params: URLSearchParams): SearchFilters {
 	const inc = unique(params.getAll('inc'));
 	return {
-		q: (params.get('q') ?? '').trim(),
+		q: withoutNul(params.get('q') ?? '').trim(),
 		inc,
 		// A tag can't be both: include wins.
 		exc: unique(params.getAll('exc')).filter((id) => !inc.includes(id)),

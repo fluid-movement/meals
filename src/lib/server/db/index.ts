@@ -18,6 +18,11 @@ export type AppDb = NodePgDatabase<Schema> & { $client: pg.Pool };
 /** Pool size per process: two users, one instance; leaves room for the CLI and backups. */
 export const DEFAULT_POOL_SIZE = 10;
 
+/** Server-side limit per statement (waiting for a lock counts too). */
+export const STATEMENT_TIMEOUT_MS = 30_000;
+/** Client-side limit, for a server that no longer answers; later than the server's own. */
+export const QUERY_TIMEOUT_MS = 35_000;
+
 export type CreateDbOptions = { max?: number; connectionTimeoutMillis?: number };
 
 /**
@@ -30,6 +35,8 @@ export function createDb(url: string, opts: CreateDbOptions = {}): AppDb {
 		max: opts.max ?? DEFAULT_POOL_SIZE,
 		connectionTimeoutMillis: opts.connectionTimeoutMillis ?? 10_000,
 		idleTimeoutMillis: 30_000,
+		statement_timeout: STATEMENT_TIMEOUT_MS,
+		query_timeout: QUERY_TIMEOUT_MS,
 		// pg_trgm word_similarity threshold for the fuzzy name search
 		options: FUZZY_CONNECTION_OPTIONS
 	});

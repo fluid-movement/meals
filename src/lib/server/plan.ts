@@ -1,12 +1,15 @@
 // Plan data access: planned items in day slots. Every function takes (db, householdId, ...):
 // householdId always comes from locals, and every query and write is scoped to it.
 // Within one (date, slot) the items' sort_order is kept contiguous (0..n-1) after every write.
-// Concurrent edits are last-write-wins; writes that renumber a slot run in one transaction.
+// Every write runs in one transaction that first takes the household's plan lock (locks.ts), so
+// writes are serialized and each one reads the slot as the previous one left it; concurrent edits of
+// one item are last-write-wins.
 import { and, asc, eq, gte, isNull, lte, max } from 'drizzle-orm';
 import { isIsoDate } from '#lib/date.ts';
 import { mealSchema } from '#lib/meal-schema.ts';
 import type { Db } from './db/index';
 import { meal, plannedItem, slots, user, type Slot } from './db/schema';
+import { lockPlan } from './locks';
 import { createMeal, listMeals } from './meals';
 
 export type PlanTarget = { date: string; slot: Slot };
@@ -218,6 +221,7 @@ export async function createPlannedItem(
 ): Promise<PlanResult> {
 	if (!isTarget(input)) return fail('invalid_target');
 	return db.transaction(async (tx) => {
+		await lockPlan(tx, householdId);
 		if (!(await mealBelongs(tx, householdId, input.meal_id, true))) return fail('invalid_meal');
 		if (!(await cookBelongs(tx, householdId, input.cook_user_id ?? null))) {
 			return fail('invalid_cook');
@@ -237,6 +241,7 @@ export async function quickCreateAndPlan(
 	const parsed = mealSchema.safeParse({ name });
 	if (!parsed.success) return fail('invalid_meal');
 	return db.transaction(async (tx) => {
+		await lockPlan(tx, householdId);
 		if (!(await cookBelongs(tx, householdId, target.cook_user_id ?? null))) {
 			return fail('invalid_cook');
 		}
@@ -255,6 +260,7 @@ export async function movePlannedItem(
 ): Promise<PlanResult> {
 	if (!isTarget(target)) return fail('invalid_target');
 	return db.transaction(async (tx) => {
+		await lockPlan(tx, householdId);
 		const item = await getItemRow(tx, householdId, id);
 		if (!item) return fail('not_found');
 		if (item.date === target.date && item.slot === target.slot) return { ok: true, id } as const;
@@ -280,6 +286,7 @@ export async function duplicatePlannedItem(
 ): Promise<PlanResult> {
 	if (!isTarget(target)) return fail('invalid_target');
 	return db.transaction(async (tx) => {
+		await lockPlan(tx, householdId);
 		const item = await getItemRow(tx, householdId, id);
 		if (!item) return fail('not_found');
 		const newId = await insertItem(tx, householdId, {
@@ -300,6 +307,7 @@ export async function reorderPlannedItem(
 	direction: 'up' | 'down'
 ): Promise<PlanResult> {
 	return db.transaction(async (tx) => {
+		await lockPlan(tx, householdId);
 		const item = await getItemRow(tx, householdId, id);
 		if (!item) return fail('not_found');
 		const ids = await orderedIds(tx, householdId, item);
@@ -319,6 +327,7 @@ export async function updatePlannedItem(
 	input: { note: string | null; cook_user_id: string | null }
 ): Promise<PlanResult> {
 	return db.transaction(async (tx) => {
+		await lockPlan(tx, householdId);
 		if (!(await getItemRow(tx, householdId, id))) return fail('not_found');
 		if (!(await cookBelongs(tx, householdId, input.cook_user_id))) return fail('invalid_cook');
 		await tx
@@ -347,6 +356,7 @@ export async function deletePlannedItem(
 	id: string
 ): Promise<{ ok: true; id: string; removed: RemovedItem } | { ok: false; reason: PlanFailure }> {
 	return db.transaction(async (tx) => {
+		await lockPlan(tx, householdId);
 		const item = await getItemRow(tx, householdId, id);
 		if (!item) return { ok: false, reason: 'not_found' } as const;
 		await tx.delete(plannedItem).where(itemIn(householdId, id));
@@ -372,6 +382,7 @@ export async function restorePlannedItem(
 		return fail('not_found');
 	}
 	return db.transaction(async (tx) => {
+		await lockPlan(tx, householdId);
 		if (!(await mealBelongs(tx, householdId, item.meal_id, false))) return fail('invalid_meal');
 		if (!(await cookBelongs(tx, householdId, item.cook_user_id))) return fail('invalid_cook');
 		const inserted = await tx
