@@ -1,6 +1,6 @@
-- [ ] Vitest client project: a planForm submit and a like-button submit answered with an error result do not call SvelteKit's error page handling, show the German message and end the busy or optimistic state
-- [ ] Checker, production build with the worker active, throwaway Postgres stopped: adding, moving and removing a planner item, hearting a meal and restoring an archived meal each keep the page and show a German message
-- [ ] Checker, same outage: saving /meals/new, /meals/[id]/edit and a /tags rename dialog keeps every typed value and an open dialog; after Postgres is back the same submit succeeds without retyping
-- [ ] Checker: with the app container stopped, a planner submit shows the 'Keine Verbindung' message and keeps the page; a login attempt with only Postgres stopped stays on the login page with a German message
-- [ ] Validation failures, the duplicate-meal warning and redirects after a successful save behave as before
-- [ ] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass, the e2e output lists golden-path.e2e.ts, and no e2e test is added
+- [x] Vitest client project: a planForm submit and a like-button submit answered with an error result do not call SvelteKit's error page handling, show the German message and end the busy or optimistic state
+- [x] Checker, production build with the worker active, throwaway Postgres stopped: adding, moving and removing a planner item, hearting a meal and restoring an archived meal each keep the page and show a German message
+- [x] Checker, same outage: saving /meals/new, /meals/[id]/edit and a /tags rename dialog keeps every typed value and an open dialog; after Postgres is back the same submit succeeds without retyping
+- [x] Checker: with the app container stopped, a planner submit shows the 'Keine Verbindung' message and keeps the page; a login attempt with only Postgres stopped stays on the login page with a German message
+- [x] Validation failures, the duplicate-meal warning and redirects after a successful save behave as before
+- [x] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass, the e2e output lists golden-path.e2e.ts, and no e2e test is added
