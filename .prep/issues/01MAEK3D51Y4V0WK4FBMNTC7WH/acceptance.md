@@ -1,16 +1,19 @@
 - [ ] Vitest: networkFirst returns the cached copy and posts served-from-cache for a data request and a page load answered with 500, 502 and 503, does not post served-from-network, and does not store the failed response
-- [ ] Vitest: a 200 data reply with an error node of status 500 or higher counts as a server failure; one with a 404 error node is passed through; neither is stored
+- [ ] Vitest: a 200 data reply with a node {"type":"error","error":{"status":500,...}} (status under node.error, as Kit 3.5 sends it) counts as a server failure; the same with 404 is passed through; neither is stored
 - [ ] Vitest: without a cached copy, page loads answered with 502, 503 or 504 get the German offline page (cached and other pages), while a 500 and every 4xx are passed through unchanged
-- [ ] Vitest: a REVALIDATE message answered by a 5xx, an error-node reply or a network error yields updated: false, and by a healthy answer updated: true; a late 5xx after the navigation timeout posts no revalidated message
+- [ ] Vitest: a REVALIDATE answered by a 5xx, a 5xx error node or a network error yields updated: false; a healthy answer, a login redirect, a 401 and a 404 yield updated: true; every REVALIDATED carries the page URL; a late 5xx after the navigation timeout posts no revalidated message
 - [ ] Vitest: 401 and redirects to /login still clear the data caches
 - [ ] Vitest: the focus rule is true for /plan, /plan/[date], /meals, /meals/[id], /requests, /search, /tags and /stats, and false for /meals/new, /meals/[id]/edit, /settings/data, /login and /surprise; the offline allowlist is unchanged
-- [ ] Vitest: the page's own check before a refresh reports failure for a 5xx, an error node of status 500 or higher and a network error, and success for a healthy answer and a login redirect
-- [ ] Checker, production build with the worker active: with /plan open and cached, stop the throwaway Postgres and focus the window; the plan stays visible with the stale banner; a hard reload shows the cached plan with the banner; after Postgres is back the next focus refresh removes the banner
-- [ ] Checker, same outage on /search, /tags, /stats and /plan/[date], with the worker active and blocked: focus keeps the open page and shows the banner; after recovery a focus refresh, or navigating to another of these pages, removes it
+- [ ] Vitest: the page's own check before a refresh reports failure for a 5xx, an error node of status 500 or higher and a network error, and success for a healthy answer and a login redirect; a 404 also counts as success
+- [ ] Vitest: a REVALIDATED or served-from message for a URL other than the current page neither refreshes the page nor changes its banner
+- [ ] Vitest: POST requests are still passed through by the worker
+- [ ] Checker, production build with the worker active: with /plan open and cached, stop the throwaway Postgres and focus the window; the plan stays visible with the stale banner; a normal reload (not Shift+reload) shows the cached plan with the banner; after Postgres is back a focus refresh at least 2 s after the previous one removes the banner
+- [ ] Checker, same outage on /search and /plan/[date] with the worker active, and on /search with it blocked: focus keeps the open page and shows the banner; after recovery a focus refresh (at least 2 s later) removes it; with the worker blocked, navigating from /search to /plan also removes it
+- [ ] Checker: with auth working and only one page's load failing (e.g. rename one table in the throwaway database), focus on /plan keeps the plan and shows the banner
 - [ ] Checker, two sessions of one household, worker active: a change made by the partner appears on /plan/[date], /search, /tags and /stats within 1 s of refocusing, without a reload
-- [ ] Checker: text typed in the /tags rename dialog, in the /search field and in the planner sheet on /plan/[date] survives a focus refresh that brings changed data
-- [ ] Committed e2e: sw-freshness.e2e.ts covers the focus refresh of one page the worker does not cache and, if context.route reaches the worker's requests, the 5xx fallback; at most two new tests, none elsewhere
+- [ ] Checker: the partner renames the same tag whose rename dialog is open, and changes data shown on /search and /plan/[date]; after the focus refresh the typed text in the dialog, the search field and the planner sheet is unchanged
+- [ ] Committed e2e in sw-freshness.e2e.ts, exactly two new tests and none elsewhere: the 5xx fallback on /plan and one focus refresh on /tags; the 5xx test asserts that the route handler was hit by a worker request (request.serviceWorker() not null) and that the banner is visible; the existing focus test waits for the refresh request (x-sveltekit-invalidated), not the check
 - [ ] Checker: with an expired session, choosing an import file on /settings/data leads to /login, and signing in returns to /settings/data
-- [ ] README's freshness section states the server-error fallback, the uncached 502-504 case, the failed focus refresh and the pages refreshed on focus
+- [ ] README's freshness section states the server-error fallback, the uncached 502-504 case, the failed focus refresh, the pages refreshed on focus, and that a page that always fails with 500 keeps showing its old copy
 - [ ] git diff touches neither src/lib/i18n/de.ts nor src/lib/server, src/hooks.server.ts or any +page.server.ts, and adds no src/error.html
 - [ ] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass, and the e2e output lists golden-path.e2e.ts and sw-freshness.e2e.ts
