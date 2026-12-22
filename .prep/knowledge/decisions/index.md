@@ -322,3 +322,13 @@
 * [Device time zone lookup moved into `format.ts`](/decisions/01MAEKB14NDDDWMHKCH40S33EY.md) - The root layout called `Intl.DateTimeFormat().resolvedOptions()`, which criterion 1's grep would hit.
 * [Removed strings](/decisions/01MAEKB14SGE199P7KDHZ1Z7Z7.md) - `app.tagline`, `common.add`, `common.loading`, `plan.subtitle`, `requests.on`, `suggest.stripHint`, `search.noTags`, `search.effortUpTo`.
 * [Merged `common` strings: UX 2's `undo` and `restored` kept, `loading` stays removed](/decisions/01MAEKB14W5HSR141G2P0RAQD4.md) - This was the only merge conflict.
+* [Plan writes serialize on a per-household advisory lock (changes 01MACXFD3GQRES7V9NSRR11CPQ)](/decisions/01MAEKRB425SCPKYC57GWRW7CZ.md) - Every transaction that writes `planned_item` takes `lockPlan` before any row lock or read it relies on; `archiveMeal` takes it too.
+* [CLI user delete and link also take the plan lock](/decisions/01MAEKRB47JDWJHQVHZYF1BKPY.md) - Both write `planned_item`.
+* [Meal and tags are saved in one transaction under a tag lock (changes 01MAC4TP4E98DH1F4TAGMBJB24)](/decisions/01MAEKRB49JDJ7Q7WKBPSVZ97E.md) - `saveMeal` takes `lockTags` first; rename, merge and delete of tags and categories take the same lock.
+* [A new picked tag whose category is gone is created without a category](/decisions/01MAEKRB4DKN9XSJSZTG3CSB9Y.md) - Before, `createTag` returned undefined and the tag was silently dropped, which is the loss item 3 is about.
+* [NUL characters are stripped from picked tags and from search parameters](/decisions/01MAEKRB4HCZNDT2Y4YKEVM43W.md) - Picked tags are not covered by `mealSchema`, and a NUL in a tag name or id gave a 500.
+* [URLs are also limited by their normalized length](/decisions/01MAEKRB4KXPCZ6K7XSQVWZ61X.md) - `url_normalized` is in a btree index (row limit about 2700 bytes), and percent-encoding can expand a URL under 2,000 characters past that.
+* [Meal form shows errors for book title, page and notes](/decisions/01MAEKRB4QKGGT34NXARHA1ERT.md) - These fields had no error display, so their new limit messages would not have been visible.
+* [Import count limits are checked on the raw file, the others per row](/decisions/01MAEKRB4T5WYA9H62JBHGKQGH.md) - Counts (tags, URLs, aliases, categories, requests) refuse the whole file in `parseImport`, before any database work.
+* [Which Postgres cause messages are logged](/decisions/01MAEKRB4X2V0HWHRAKHJA5H7P.md) - An allow-list of SQLSTATE classes (08, 28, 3D, 40, 42, 53, 57, 58); all others, including 22 and 23, log no message.
+* [Pool timeouts](/decisions/01MAEKRB51WS7S6PW872XK9ZFC.md) - `statement_timeout` 30 s and `query_timeout` 35 s are set in `createDb`, so they apply to the CLI and tests as well as the app.
