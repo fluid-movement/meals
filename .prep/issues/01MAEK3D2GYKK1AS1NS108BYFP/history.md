@@ -1,0 +1,1 @@
+- 2026-12-22T10:00:52Z claude-code: orchestrate: impl sonnet, check opus, worktree ../meal-inspo-wt/h1 B=7ae24df9cb60957c86be0c04d2e24500ece6519a
