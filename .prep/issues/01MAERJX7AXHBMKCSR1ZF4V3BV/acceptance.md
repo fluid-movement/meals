@@ -1,12 +1,12 @@
-- [ ] Checker, two sessions: when ben removes the item whose sheet anna has open, anna's sheet closes on focus with 'Diesen Eintrag gibt es nicht (mehr).' exactly once; removing or moving the item herself never shows that message
-- [ ] Vitest client test: the plan board closes the open item sheet and shows the message when the item disappears from its data, and does not show it after the user's own removal
-- [ ] Checker: a double click on a wish in the slot picker plans the meal once and shows only the success toast
-- [ ] Vitest client test on the import page: a file whose read fails gives the message to choose the file again and clears the selection, and a failed fetch still gives de.errors.network
-- [ ] Checker, Chromium: pick an invalid file, correct it on disk, tap 'Vorschau' (message to choose again), choose the same path again: the preview is correct; a file changed between preview and 'Importieren' is not imported
-- [ ] request-button.svelte.spec.ts: an 'exists' answer with a typed note keeps the text and says the note was not saved; without a note, and for a new wish, message and reset are as before
-- [ ] Checker: in a household with 3 meals all planned this week, and in an empty household, /surprise and the 'Wiederentdecken' strip show the same German text, which is true in both cases, with both buttons
-- [ ] Checker, accessibility tree: the toast region has a German name, every icon button on /tags names its tag or category, the combobox search field has a name, and a 404 and a 500 page have exactly one h1 while other empty states keep their h2
-- [ ] Checker: deleting a tag used by 1 meal says '1 Gericht' and by 3 meals '3 Gerichten'; 'Keine Datei ausgewählt' wraps only between words at 375px and a 100-character file name does not overflow; the effort label on /search and /surprise says 'höchstens' or equivalent
-- [ ] The backup hint says that who cooks and who made a wish are not included; export format and restore are unchanged
-- [ ] All new texts are in src/lib/i18n/de.ts, informal German without emojis; no e2e test is added
-- [ ] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass, and the e2e output lists golden-path.e2e.ts
+- [x] Checker, two sessions: when ben removes the item whose sheet anna has open, anna's sheet closes on focus with 'Diesen Eintrag gibt es nicht (mehr).' exactly once; removing or moving the item herself never shows that message
+- [x] Vitest client test: the plan board closes the open item sheet and shows the message when the item disappears from its data, and does not show it after the user's own removal
+- [x] Checker: a double click on a wish in the slot picker plans the meal once and shows only the success toast
+- [x] Vitest client test on the import page: a file whose read fails gives the message to choose the file again and clears the selection, and a failed fetch still gives de.errors.network
+- [x] Checker, Chromium: pick an invalid file, correct it on disk, tap 'Vorschau' (message to choose again), choose the same path again: the preview is correct; a file changed between preview and 'Importieren' is not imported
+- [x] request-button.svelte.spec.ts: an 'exists' answer with a typed note keeps the text and says the note was not saved; without a note, and for a new wish, message and reset are as before
+- [x] Checker: in a household with 3 meals all planned this week, and in an empty household, /surprise and the 'Wiederentdecken' strip show the same German text, which is true in both cases, with both buttons
+- [x] Checker, accessibility tree: the toast region has a German name, every icon button on /tags names its tag or category, the combobox search field has a name, and a 404 and a 500 page have exactly one h1 while other empty states keep their h2
+- [x] Checker: deleting a tag used by 1 meal says '1 Gericht' and by 3 meals '3 Gerichten'; 'Keine Datei ausgewählt' wraps only between words at 375px and a 100-character file name does not overflow; the effort label on /search and /surprise says 'höchstens' or equivalent
+- [x] The backup hint says that who cooks and who made a wish are not included; export format and restore are unchanged
+- [x] All new texts are in src/lib/i18n/de.ts, informal German without emojis; no e2e test is added
+- [x] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass, and the e2e output lists golden-path.e2e.ts
