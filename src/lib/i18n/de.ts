@@ -30,6 +30,8 @@ export const de = {
 		edit: 'Bearbeiten',
 		back: 'Zurück',
 		close: 'Schließen',
+		undo: 'Rückgängig',
+		restored: 'Ist wieder da.',
 		retry: 'Nochmal versuchen'
 	},
 	combobox: {
@@ -125,6 +127,7 @@ export const de = {
 		},
 		effortLevel: 'Aufwand {n} von 3',
 		like: 'Gefällt mir',
+		rowActions: 'Weitere Aktionen für {name}',
 		history: {
 			title: 'Schon gegessen',
 			empty: 'Noch nie gegessen.',
@@ -272,7 +275,7 @@ export const de = {
 			moved: 'Verschoben.',
 			duplicated: 'Kopiert.',
 			saved: 'Gespeichert.',
-			removed: 'Entfernt.'
+			removed: '„{name}“ entfernt.'
 		},
 		errors: {
 			not_found: 'Diesen Eintrag gibt es nicht (mehr).',
@@ -297,7 +300,7 @@ export const de = {
 		assignTitle: 'Wann soll es das geben?',
 		assigned: 'Eingeplant. Wunsch erfüllt!',
 		remove: 'Wunsch entfernen',
-		removed: 'Wunsch entfernt.',
+		removed: 'Wunsch für „{name}“ entfernt.',
 		notFound: 'Diesen Wunsch gibt es nicht (mehr).',
 		emptyTitle: 'Keine offenen Wünsche',
 		emptyText:
@@ -438,6 +441,15 @@ export const de = {
 		errorsTitle: 'Das passt noch nicht',
 		errorsText:
 			'Wegen dieser Fehler wird nichts importiert. Korrigier die Datei und probier es nochmal.',
+		overwriteHint: 'Achtung: Vorhandene Gerichte werden überschrieben.',
+		overwriteTitle: 'Gerichte überschreiben?',
+		overwriteText:
+			'Gerichte, die es schon gibt, bekommen Name, Zeiten, Aufwand, Kochbuch, Bild, Notizen, Links und Tags aus der Datei. Deine bisherigen Angaben gehen dabei verloren. Herzen, Archiv und Plan bleiben. Das kannst du nicht rückgängig machen.',
+		overwriteConfirm: 'Überschreiben',
+		restoreTitle: 'Backup einspielen?',
+		restoreText:
+			'Gerichte, Archiv, Herzen, Tags, Wünsche und Plan werden aus der Datei übernommen. Tags, die es schon gibt, bekommen die Kategorie aus dem Backup. Das kannst du nicht rückgängig machen.',
+		restoreConfirm: 'Einspielen',
 		done: 'Import fertig: {created} neu, {updated} aktualisiert, {skipped} übersprungen.',
 		restored: 'Backup eingespielt. Willkommen zurück!',
 		errors: {
@@ -476,7 +488,8 @@ export const de = {
 	errors: {
 		generic: 'Huch, da ist etwas schiefgelaufen.',
 		notFound: 'Diese Seite ist wohl schon aufgegessen.',
-		network: 'Keine Verbindung. Probier es gleich nochmal.'
+		network: 'Keine Verbindung. Probier es gleich nochmal.',
+		server: 'Auf dem Server ist etwas schiefgelaufen. Probier es gleich nochmal.'
 	},
 	errorPage: {
 		// The 404 heading is errors.notFound.

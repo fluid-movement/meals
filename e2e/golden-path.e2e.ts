@@ -38,7 +38,9 @@ test('create, edit, heart, plan, request, import dry run and logout stay fresh',
 	const staleSeen = () => page.evaluate(() => sessionStorage.getItem('stale-seen') !== null);
 	const nav = (label: string) => page.getByRole('link', { name: label, exact: true });
 	const heading = (text: string) => page.getByRole('heading', { level: 1, name: text });
-	const mealRow = (text: string) => page.getByRole('listitem').filter({ hasText: text });
+	// Scoped to the page content: a toast is a list item too and may name the meal.
+	const mealRow = (text: string) =>
+		page.getByRole('main').getByRole('listitem').filter({ hasText: text });
 	const back = () => page.getByRole('link', { name: new RegExp(de.common.back) }).click();
 
 	await login(page);
@@ -114,7 +116,10 @@ test('create, edit, heart, plan, request, import dry run and logout stay fresh',
 	// Request it, then remove the request: the cached Wünsche page follows both.
 	await nav(de.nav.meals).click();
 	await expect(heading(de.meals.title)).toBeVisible();
-	await mealRow(renamed).getByRole('button', { name: de.requests.request }).click();
+	await mealRow(renamed)
+		.getByRole('button', { name: t('meals.rowActions', { name: renamed }) })
+		.click();
+	await page.getByRole('menuitem', { name: de.requests.request }).click();
 	await expect(page.getByText(de.requests.requested)).toBeVisible();
 	await nav(de.nav.wishes).click();
 	await expect(heading(de.requests.title)).toBeVisible();

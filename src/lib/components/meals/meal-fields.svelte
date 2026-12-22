@@ -219,6 +219,7 @@
 						placeholder={f.urlPlaceholder}
 						autocomplete="off"
 						aria-invalid={errors.urls ? true : undefined}
+						aria-describedby={errors.urls ? 'meal-urls-error' : undefined}
 						class="min-w-0 flex-1"
 					/>
 					{#if urls.length > 1 || urls[i] !== ''}
@@ -275,6 +276,7 @@
 				orientation="horizontal"
 				aria-labelledby="{uid}-effort"
 				aria-invalid={errors.effort ? true : undefined}
+				aria-describedby={errors.effort ? 'meal-effort-error' : undefined}
 				class="grid grid-cols-2 gap-2 sm:grid-cols-4"
 			>
 				<!-- flex-wrap: on narrow phones the flames go above the label instead of splitting it. -->
@@ -306,7 +308,9 @@
 						min="0"
 						step="1"
 						bind:value={counts[field.key]}
+						enterkeyhint="done"
 						aria-invalid={errors[field.key] ? true : undefined}
+						aria-describedby={errors[field.key] ? `meal-${field.key}-error` : undefined}
 					/>
 					{@render fieldError(errors[field.key], `meal-${field.key}-error`)}
 				</div>
@@ -324,7 +328,7 @@
 				placeholder={f.urlPlaceholder}
 				autocomplete="off"
 				aria-invalid={errors.image ? true : undefined}
-				aria-describedby="meal-image-hint"
+				aria-describedby={errors.image ? 'meal-image-hint meal-image-error' : 'meal-image-hint'}
 			/>
 			<p id="meal-image-hint" class="text-sm text-muted-foreground">{f.imageHint}</p>
 			{@render fieldError(errors.image, 'meal-image-error')}

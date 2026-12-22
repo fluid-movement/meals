@@ -7,18 +7,19 @@ import { de } from '#lib/i18n/de.ts';
 export type PlanFormOptions = {
 	/** Toast shown on success; omit for silent actions such as reordering. */
 	success?: string;
-	onsuccess?: () => void;
+	/** Gets the action's returned data and the URL it was posted to. */
+	onsuccess?: (data: Record<string, unknown> | undefined, action: URL) => void;
 	onbusy?: (busy: boolean) => void;
 };
 
 export function planForm({ success, onsuccess, onbusy }: PlanFormOptions = {}) {
-	return fromAction(enhance, () => () => {
+	return fromAction(enhance, () => ({ action }) => {
 		onbusy?.(true);
 		return async ({ result, update }) => {
 			onbusy?.(false);
 			if (result.type === 'success') {
 				if (success) toast.success(success);
-				onsuccess?.();
+				onsuccess?.(result.data, action);
 			} else if (result.type === 'failure') {
 				const message = result.data?.error;
 				toast.error(typeof message === 'string' ? message : de.errors.generic);

@@ -31,6 +31,7 @@
 
 <form
 	method="POST"
+	novalidate
 	class="flex flex-col gap-5"
 	{@attach fromAction(enhance, () => ({ action }) => {
 		submitting = true;

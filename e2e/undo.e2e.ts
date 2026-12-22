@@ -1,0 +1,34 @@
+// Removing a planned item happens at once; "Rückgängig" in the toast puts it back for good.
+import { expect, test } from '@playwright/test';
+import { de, t } from '../src/lib/i18n/de';
+import { formatLongDate } from '../src/lib/i18n/format';
+import { FIXTURE_PLANNED_MEAL, FIXTURE_PLANNED_SLOT, fixtureIds } from './fixture';
+import { login } from './sw';
+
+test('undoing the removal of a planned item restores it in its slot', async ({ page }) => {
+	const { plannedDate } = fixtureIds();
+	await login(page);
+	await page.goto(`/plan/${plannedDate}`);
+	const slot = page
+		.getByRole('region', { name: formatLongDate(plannedDate), exact: true })
+		.locator(':scope > div')
+		.filter({
+			has: page.getByRole('heading', { name: de.plan.slots[FIXTURE_PLANNED_SLOT], exact: true })
+		});
+	const item = slot.getByRole('button', {
+		name: t('plan.openItem', { name: FIXTURE_PLANNED_MEAL })
+	});
+	await expect(item).toHaveCount(1);
+
+	await item.click();
+	await page.getByRole('dialog').getByRole('button', { name: de.plan.item.remove }).click();
+	await expect(item).toHaveCount(0);
+	await expect(
+		page.getByText(t('plan.toast.removed', { name: FIXTURE_PLANNED_MEAL }))
+	).toBeVisible();
+
+	await page.getByRole('button', { name: de.common.undo }).click();
+	await expect(item).toHaveCount(1);
+	await page.reload();
+	await expect(item).toHaveCount(1);
+});

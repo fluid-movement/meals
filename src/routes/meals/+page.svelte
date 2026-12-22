@@ -6,7 +6,7 @@
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
-	import RequestButton from '#lib/components/meals/request-button.svelte';
+	import MealRowMenu from '#lib/components/meals/meal-row-menu.svelte';
 	import MealListItem from '#lib/components/meals/meal-list-item.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -83,30 +83,33 @@
 {:else}
 	<ul class="flex flex-col gap-3">
 		{#each data.meals as meal (meal.id)}
-			<li class="flex items-stretch gap-2">
-				<MealListItem {meal} />
-				<LikeButton
-					mealId={meal.id}
-					liked={meal.liked}
-					class="h-full min-h-12"
-					action={`?${data.archived ? 'archived=1&' : ''}/toggleLike`}
-				/>
-				{#if !data.archived}
-					<RequestButton mealId={meal.id} class="h-full" />
-				{/if}
-				{#if data.archived}
-					<form method="POST" action="?archived=1&/restore" class="flex" {@attach restoreEnhance}>
-						<input type="hidden" name="id" value={meal.id} />
-						<Button
-							type="submit"
-							variant="secondary"
-							class="press h-full min-h-12 rounded-full px-4 text-base"
-						>
-							<icons.restore aria-hidden="true" class="size-5" />
-							<span class="sr-only sm:not-sr-only">{de.meals.restore}</span>
-						</Button>
-					</form>
-				{/if}
+			<li class="flex">
+				<MealListItem {meal}>
+					{#snippet actions()}
+						<LikeButton
+							mealId={meal.id}
+							liked={meal.liked}
+							class="size-11"
+							action={`?${data.archived ? 'archived=1&' : ''}/toggleLike`}
+						/>
+						{#if data.archived}
+							<form
+								method="POST"
+								action="?archived=1&/restore"
+								class="flex"
+								{@attach restoreEnhance}
+							>
+								<input type="hidden" name="id" value={meal.id} />
+								<Button type="submit" variant="secondary" size="touch" class="press min-w-11 px-3">
+									<icons.restore aria-hidden="true" class="size-5" />
+									<span class="sr-only sm:not-sr-only">{de.meals.restore}</span>
+								</Button>
+							</form>
+						{:else}
+							<MealRowMenu mealId={meal.id} name={meal.name} />
+						{/if}
+					{/snippet}
+				</MealListItem>
 			</li>
 		{/each}
 	</ul>

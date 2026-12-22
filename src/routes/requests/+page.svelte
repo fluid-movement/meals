@@ -11,6 +11,8 @@
 	import { de, t } from '#lib/i18n/de.ts';
 	import { formatDayShort, formatTimestamp } from '#lib/i18n/format.ts';
 	import { isHttpsUrl } from '#lib/meal-schema.ts';
+	import { undoToast } from '#lib/undo-toast.ts';
+	import type { RemovedRequest } from '#lib/server/requests.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -22,6 +24,19 @@
 	const assigning = $derived(data.requests.find((r) => r.id === assignId) ?? null);
 
 	let busy = $state(false);
+
+	/** Removal happens at once; the toast's "Rückgängig" posts the removed values back. */
+	function removed(data: Record<string, unknown> | undefined, action: URL, name: string) {
+		const gone = data?.removed as RemovedRequest | undefined;
+		if (!gone) return;
+		const restoreUrl = action.href.replace(/\/remove$/, '/restore');
+		undoToast(t('requests.removed', { name }), restoreUrl, {
+			meal_id: gone.meal_id,
+			requested_at: gone.requested_at.toISOString(),
+			requested_by: gone.requested_by ?? '',
+			note: gone.note ?? ''
+		});
+	}
 </script>
 
 <svelte:head>
@@ -98,7 +113,10 @@
 						method="POST"
 						action="?/remove"
 						class="flex"
-						{@attach planForm({ success: de.requests.removed, onbusy: (b) => (busy = b) })}
+						{@attach planForm({
+							onbusy: (b) => (busy = b),
+							onsuccess: (data, action) => removed(data, action, r.meal.name)
+						})}
 					>
 						<input type="hidden" name="id" value={r.id} />
 						<Button

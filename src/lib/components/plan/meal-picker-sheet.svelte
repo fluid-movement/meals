@@ -49,6 +49,15 @@
 	const exact = $derived(meals.some((m) => normalizeName(m.name) === needle));
 	const close = () => (open = false);
 
+	// On touch screens a focused search field would open the keyboard over the list meant for
+	// tapping, so the title takes the focus there. With a mouse the default (search) stays.
+	let title = $state<HTMLElement | null>(null);
+	function onOpenAutoFocus(event: Event) {
+		if (!matchMedia('(pointer: coarse)').matches) return;
+		event.preventDefault();
+		title?.focus();
+	}
+
 	const submitted = (success: string) =>
 		planForm({ success, onbusy: (b) => (busy = b), onsuccess: close });
 
@@ -58,11 +67,12 @@
 
 <Sheet.Root bind:open>
 	<Sheet.Content
+		{onOpenAutoFocus}
 		side="bottom"
 		class="mx-auto flex h-[85dvh] w-full max-w-lg flex-col rounded-t-3xl pb-[env(safe-area-inset-bottom)]"
 	>
 		<Sheet.Header class="pb-3">
-			<Sheet.Title class="font-display text-xl">
+			<Sheet.Title bind:ref={title} tabindex={-1} class="font-display text-xl outline-none">
 				<SlotIcon of={slot} class="mr-1 inline-block size-5 align-[-0.15em] text-primary" />
 				{t('plan.picker.title', { slot: de.plan.slots[slot], date: formatLongDate(date) })}
 			</Sheet.Title>

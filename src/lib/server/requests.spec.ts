@@ -4,7 +4,13 @@ import { mealSchema } from '#lib/meal-schema.ts';
 import { household, plannedItem, requestedMeal, user } from './db/schema';
 import { archiveMeal, createMeal } from './meals';
 import { createPlannedItem, deletePlannedItem } from './plan';
-import { assignRequest, listRequests, removeRequest, requestMeal } from './requests';
+import {
+	assignRequest,
+	listRequests,
+	removeRequest,
+	requestMeal,
+	restoreRequest
+} from './requests';
 import { useTestDb } from './test/db';
 import { placeholderAddress } from './username';
 
@@ -96,10 +102,44 @@ describe('removeRequest', () => {
 		const pasta = await addMeal(home, 'Pasta');
 		await requestMeal(t.db, home, pasta, anna);
 		const id = (await openRequests())[0].id;
-		expect(await removeRequest(t.db, other, id)).toBe(false);
+		expect(await removeRequest(t.db, other, id)).toBeNull();
 		expect(await openRequests()).toHaveLength(1);
-		expect(await removeRequest(t.db, home, id)).toBe(true);
+		expect(await removeRequest(t.db, home, id)).toMatchObject({ meal_id: pasta });
 		expect(await openRequests()).toHaveLength(0);
+	});
+});
+
+describe('restoreRequest', () => {
+	async function removed() {
+		const pasta = await addMeal(home, 'Pasta');
+		await requestMeal(t.db, home, pasta, ben, 'mit Käse');
+		const [before] = await openRequests();
+		return { pasta, before, gone: (await removeRequest(t.db, home, before.id))! };
+	}
+
+	it('brings the wish back with its meal, time, requester and note', async () => {
+		const { before, gone } = await removed();
+		expect(await restoreRequest(t.db, home, gone)).toBe('created');
+		const [after] = await openRequests();
+		expect(after).toEqual({ ...before, id: after.id });
+	});
+
+	it('cannot restore into another household, and keeps a newer wish', async () => {
+		const { pasta, gone } = await removed();
+		expect(await restoreRequest(t.db, other, gone)).toBe('invalid_meal');
+		expect(await openRequests()).toHaveLength(0);
+		await requestMeal(t.db, home, pasta, anna);
+		expect(await restoreRequest(t.db, home, gone)).toBe('exists');
+		expect(await openRequests()).toMatchObject([{ requested_by: anna }]);
+	});
+
+	it('drops a requester from another household and refuses archived meals', async () => {
+		const { pasta, gone } = await removed();
+		const stranger = await addUser(other, 'Fremd');
+		expect(await restoreRequest(t.db, home, { ...gone, requested_by: stranger })).toBe('created');
+		expect(await openRequests()).toMatchObject([{ requested_by: null }]);
+		await archiveMeal(t.db, home, pasta, new Date());
+		expect(await restoreRequest(t.db, home, gone)).toBe('invalid_meal');
 	});
 });
 
