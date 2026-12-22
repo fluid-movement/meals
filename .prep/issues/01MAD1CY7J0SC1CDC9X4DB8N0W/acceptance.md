@@ -3,6 +3,6 @@
 - [x] plan/rediscover-strip.svelte uses Button href instead of a button-styled anchor
 - [x] ui/button/button.svelte keeps the default and icon sizes unchanged and has touch and icon-touch sizes; `rg 'h-12 rounded-full px-6 text-base' src` returns at most a handful of intentional exceptions; `rg 'lg:size-' src` finds no shrink on a touch target
 - [x] Checker script (not committed, devices['iPhone 13'] with hasTouch) at 375px on /plan, /plan/<today>, /meals, /meals/<id>, /meals/new, /search, /surprise, /tags, /requests, /settings/data and every sheet and dialog they open: every visible button, link, input, textarea, [role=option], [role=radio] and [aria-pressed] has a box of at least 44x44px, except inline text links inside paragraphs and sonner toasts
-- [ ] Same checker script: on each listed route at 375px html and every open sheet or dialog have scrollWidth <= clientWidth, no sheet or dialog title box intersects its close button, and one pass at 1280px shows no overflow either
+- [x] Same checker script: on each listed route at 375px html and every open sheet or dialog have scrollWidth <= clientWidth, no sheet or dialog title box intersects its close button, and one pass at 1280px shows no overflow either
 - [x] At a 1024px viewport with a coarse pointer icon buttons and close buttons are still 44px; at 1280px with a fine pointer icon-touch buttons are 36px
 - [x] pnpm check, pnpm lint, pnpm test:unit --run and pnpm test:e2e pass (auth e2e included), and the test:e2e output lists golden-path.e2e.ts

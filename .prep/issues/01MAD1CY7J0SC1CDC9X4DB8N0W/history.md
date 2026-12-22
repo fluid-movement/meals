@@ -29,3 +29,5 @@
 - 2026-12-22T09:18:02Z claude-code: Implemented, ready for check: "Kochprojekt" no longer splits in the meal form's effort chips: when the flames and the label do not fit on one line, the flames go above it. A word-split check at 360px and 375px found no other split label, and 72-character unbroken values still do not overflow. The change is uncommitted in the main checkout (/Users/andre/coding/web/meal-inspo, branch main), on top of b5d6c3e.
 
 - 2026-12-22T09:19:19Z claude-code: gate dbe9cb0527dc170d4fd6e34ed6a27b7ec58d7d5c covers dbe9cb0527dc170d4fd6e34ed6a27b7ec58d7d5c: 0 check+lint+unit+e2e
+
+- 2026-12-22T09:23:33Z claude-code: Check failed: - **Mid-word splits:** none found in UI words at 360px or 375px on either dataset (seeded long tokens and words of 25+ characters skipped). All four effort labels stay on one line in every selection state, on new and edit, and the flames move above the label when space is short. - The only console error was the expected 409 from submitting a duplicate meal name. - Everything I started is stopped, both `mi_check_*` DBs are dropped and `git status` is clean.
