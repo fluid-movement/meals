@@ -4,6 +4,7 @@
 // to the browser: worker messages, focus and navigation.
 import { refreshAll } from '$app/navigation';
 import { navigating } from '$app/state';
+import { tick } from 'svelte';
 import { toast } from 'svelte-sonner';
 import { de } from '#lib/i18n/de.ts';
 import { CACHE_STATUS, REVALIDATE, type AppMessage } from './messages.ts';
@@ -89,12 +90,20 @@ async function apply(answer: Response) {
 		window.fetch = original;
 		return Promise.resolve(answer);
 	};
+	const focused = document.activeElement;
 	try {
 		await refreshAll();
 	} finally {
 		window.fetch = original;
 	}
+	// A row that moves in a sorted list loses the focus: give it back, unless the user has moved it.
+	await tick();
+	if (focused instanceof HTMLElement && focused.isConnected && isFocusLost()) {
+		focused.focus({ preventScroll: true });
+	}
 }
+
+const isFocusLost = () => !document.activeElement || document.activeElement === document.body;
 
 let latest = 0;
 

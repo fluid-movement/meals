@@ -1,8 +1,9 @@
 // A refused name is shown in the form that sent it, and nowhere else.
+import { refreshAll } from '$app/navigation';
 import { toast } from 'svelte-sonner';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { de, t } from '#lib/i18n/de.ts';
 import { pending } from '#lib/test/forms-stub.ts';
 import TagsPage from './+page.svelte';
@@ -39,11 +40,13 @@ const openRename = (name: string) =>
 	page.getByRole('button', { name: t('tags.renameLabel', { name }) }).click();
 const save = () => dialog().getByRole('button', { name: de.common.save }).click();
 
+let view: Awaited<ReturnType<typeof render>>;
+
 beforeEach(async () => {
 	vi.clearAllMocks();
 	pending.length = 0;
 	vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
-	await render(TagsPage, { data, form: null, params: {} } as never);
+	view = await render(TagsPage, { data, form: null, params: {} } as never);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -90,4 +93,27 @@ it('empties the field of a stored category and keeps a refused one', async () =>
 	await pending[1].answer(stored);
 	await expect.element(field).toHaveValue('');
 	await expect.element(page.getByText(de.tags.errors.blank)).not.toBeInTheDocument();
+});
+
+it('keeps the focus on the rename button when the new name moves its row', async () => {
+	let answer: (response: Response) => void = () => {};
+	vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (answer = resolve)));
+	const sorted = { ...data, tags: [tag('t2', 'Mild'), tag('t1', 'Zzz')] };
+	const start = { ...data, tags: [tag('t1', 'Italienisch'), tag('t2', 'Mild')] };
+	vi.mocked(refreshAll).mockImplementationOnce(() => view.rerender({ data: sorted } as never));
+	await view.rerender({ data: start } as never);
+
+	await openRename('Italienisch');
+	await nameField().fill('Zzz');
+	await userEvent.keyboard('{Enter}');
+	await vi.waitFor(() => expect(pending).toHaveLength(1));
+	const settled = pending[0].answer(stored);
+	await expect.element(dialog()).not.toBeInTheDocument();
+	const button = (name: string) =>
+		page.getByRole('button', { name: t('tags.renameLabel', { name }) });
+	await expect.element(button('Italienisch')).toHaveFocus();
+
+	answer(Response.json({ type: 'data', nodes: [] }));
+	await settled;
+	await expect.element(button('Zzz')).toHaveFocus();
 });
