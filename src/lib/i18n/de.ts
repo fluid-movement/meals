@@ -239,7 +239,6 @@ export const de = {
 		dayEmpty: 'Noch nichts geplant.',
 		addTo: 'Zu {slot} hinzufügen',
 		showExtras: 'Frühstück & Snack',
-		hideExtras: 'Weniger anzeigen',
 		archivedMeal: 'archiviert',
 		cooks: '{name} kocht',
 		moveUp: 'Nach oben',

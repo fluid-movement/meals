@@ -48,7 +48,8 @@
 <section
 	aria-label={formatLongDate(date)}
 	class={cn(
-		'flex min-w-0 flex-col gap-3 card-surface',
+		'flex min-w-0 flex-col card-surface',
+		full ? 'gap-3' : 'gap-2',
 		isToday && 'border-2 border-primary shadow-md'
 	)}
 >
@@ -63,9 +64,23 @@
 					<span class="text-sm text-muted-foreground">{formatDayMonth(date)}</span>
 				</span>
 			</a>
-			{#if isToday}
-				<Badge class="shrink-0 font-semibold">{de.plan.today}</Badge>
-			{/if}
+			<div class="flex shrink-0 items-center gap-1">
+				{#if isToday}
+					<Badge class="font-semibold">{de.plan.today}</Badge>
+				{/if}
+				{#if !full && collapsed.canToggle}
+					<Button
+						variant="ghost"
+						size="icon-touch"
+						class="text-muted-foreground"
+						aria-label={de.plan.showExtras}
+						aria-expanded={extrasOn}
+						onclick={() => (extrasOn = !extrasOn)}
+					>
+						<icons.expand aria-hidden="true" class={cn('size-5', extrasOn && 'rotate-180')} />
+					</Button>
+				{/if}
+			</div>
 		</header>
 	{/if}
 
@@ -139,7 +154,7 @@
 			{#each collapsed.addable as slot (slot)}
 				<button
 					type="button"
-					class="press inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed px-4 text-sm font-medium transition-colors hover:bg-muted"
+					class="press inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed px-3 text-sm font-medium transition-colors hover:bg-muted"
 					onclick={() => onadd(slot)}
 				>
 					<icons.add aria-hidden="true" class="size-4 shrink-0" />
@@ -147,21 +162,6 @@
 					{de.plan.slots[slot]}
 				</button>
 			{/each}
-			{#if collapsed.canToggle}
-				<button
-					type="button"
-					class="press inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted"
-					aria-expanded={extrasOn}
-					onclick={() => (extrasOn = !extrasOn)}
-				>
-					{#if extrasOn}
-						{de.plan.hideExtras}
-					{:else}
-						<icons.add aria-hidden="true" class="size-4 shrink-0" />
-						{de.plan.showExtras}
-					{/if}
-				</button>
-			{/if}
 		</div>
 	{/if}
 </section>

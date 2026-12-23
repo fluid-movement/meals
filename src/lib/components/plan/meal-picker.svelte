@@ -25,7 +25,7 @@
 		meals: PlanMeal[];
 		/** Query prefix for form actions, e.g. "?week=2026-12-21&". */
 		actionPrefix: string;
-		/** Extra section above the meal list, e.g. open requests. */
+		/** Extra sections above the meal list, e.g. open requests; hidden while searching. */
 		top?: Snippet<[{ date: string; slot: PlanSlot; close: () => void }]>;
 		onclose: () => void;
 	} = $props();
@@ -78,7 +78,7 @@
 		</form>
 	{/if}
 
-	{#if top}{@render top({ ...target, close: onclose })}{/if}
+	{#if top && !needle}{@render top({ ...target, close: onclose })}{/if}
 
 	<section class="flex flex-col gap-1">
 		<h3 class="text-sm font-semibold text-muted-foreground">{de.plan.picker.mealsHeading}</h3>
