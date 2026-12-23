@@ -96,6 +96,18 @@ export const meal = pgTable(
 	]
 );
 
+/** A website that meals are saved from. Rows come from the links and may outlive their last one. */
+export const website = pgTable(
+	'website',
+	{
+		id: id(),
+		household_id: householdId(),
+		/** hostOf(url_normalized), such as "chefkoch.de". */
+		host: text('host').notNull()
+	},
+	(t) => [uniqueIndex('website_household_host_unique').on(t.household_id, t.host)]
+);
+
 export const mealUrl = pgTable('meal_url', {
 	id: id(),
 	household_id: householdId(),
@@ -104,6 +116,8 @@ export const mealUrl = pgTable('meal_url', {
 		.references(() => meal.id, { onDelete: 'cascade' }),
 	url: text('url').notNull(),
 	url_normalized: text('url_normalized').notNull(),
+	/** NULL for a link without a host. */
+	website_id: text('website_id').references(() => website.id, { onDelete: 'set null' }),
 	sort_order: integer('sort_order').notNull().default(0)
 });
 

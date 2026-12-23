@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeName, normalizeUrl } from './normalize';
+import { hostOf, normalizeName, normalizeUrl } from './normalize';
 
 describe('normalizeName', () => {
 	it('lowercases, trims and collapses whitespace', () => {
@@ -59,5 +59,21 @@ describe('normalizeUrl', () => {
 
 	it('returns unparseable input trimmed', () => {
 		expect(normalizeUrl('  not a url ')).toBe('not a url');
+	});
+});
+
+describe('hostOf', () => {
+	it.each([
+		['https://chefkoch.de/rezepte/1', 'chefkoch.de'],
+		['http://WWW.Chefkoch.DE', 'chefkoch.de'],
+		['https://anna:geheim@www.chefkoch.de?id=1', 'chefkoch.de'],
+		['https://chefkoch.de#a/b', 'chefkoch.de'],
+		['https://chefkoch.de:443/a', 'chefkoch.de'],
+		['https://chefkoch.de:8080/a', 'chefkoch.de:8080'],
+		['https://mobile.chefkoch.de/a', 'mobile.chefkoch.de'],
+		['https://www./a', undefined],
+		['kein Link?u=https://chefkoch.de', undefined]
+	])('%s: %s', (url, host) => {
+		expect(hostOf(normalizeUrl(url))).toBe(host);
 	});
 });

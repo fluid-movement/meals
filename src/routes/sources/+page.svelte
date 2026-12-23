@@ -154,6 +154,29 @@
 	{/if}
 </section>
 
+<section class="mt-8 flex flex-col gap-3">
+	<h2 class="flex items-center gap-2 font-display text-xl font-semibold">
+		<icons.website aria-hidden="true" class="size-5 shrink-0 text-primary" />{s.websitesTitle}
+	</h2>
+	{#if data.websites.length === 0}
+		<p class="text-muted-foreground">{s.websitesEmpty}</p>
+	{:else}
+		<ul class="flex flex-col gap-2">
+			{#each data.websites as website (website.id)}
+				<li class="flex card-surface p-2 transition-colors has-[>a:hover]:bg-muted sm:p-3">
+					<a
+						href={resolve('/sources/websites/[id]', { id: website.id })}
+						class="press flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-card-inner"
+					>
+						<span class="font-display text-lg font-semibold wrap-anywhere">{website.host}</span>
+						<span class="text-sm text-muted-foreground">{count(website.meal_count)}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+</section>
+
 {#snippet errorLine(error: string | undefined, id: string)}
 	{#if error}
 		<Alert.Root variant="destructive" {id}>

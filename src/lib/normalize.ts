@@ -88,3 +88,7 @@ export function normalizeUrl(value: string): string {
 	const search = url.searchParams.size > 0 ? `?${url.searchParams.toString()}` : '';
 	return `${url.protocol}//${host}${path}${search}${url.hash}`;
 }
+
+/** The website of a link that went through `normalizeUrl`: its host with a port, if it has one. */
+export const hostOf = (normalizedUrl: string): string | undefined =>
+	/^[^/?#]*:\/\/([^/?#]+)/.exec(normalizedUrl)?.[1];

@@ -10,15 +10,22 @@ import {
 } from '#lib/server/books.ts';
 import { formText } from '#lib/server/form.ts';
 import { householdIdOf } from '#lib/server/household.ts';
+import { listWebsites } from '#lib/server/websites.ts';
 import { de } from '#lib/i18n/de.ts';
 import { bookAuthorError, bookTitleError } from '#lib/meal-schema.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const e = de.sources.errors;
 
-export const load: PageServerLoad = async ({ locals }) => ({
-	books: await listBooks(getDb(), householdIdOf(locals))
-});
+export const load: PageServerLoad = async ({ locals }) => {
+	const db = getDb();
+	const householdId = householdIdOf(locals);
+	const [books, websites] = await Promise.all([
+		listBooks(db, householdId),
+		listWebsites(db, householdId)
+	]);
+	return { books, websites };
+};
 
 const notFound = () => fail(404, { error: e.notFound });
 

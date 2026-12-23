@@ -37,6 +37,7 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 - One submit is one transaction, and a result with `ok: false` leaves nothing behind.
 - There is one query builder for lists of meals: `listMeals` in `src/lib/server/search.ts` (library, archive, planner picker, suggestions).
 - Cookbooks are found by title only through `src/lib/server/books.ts`; a meal stores `book_id`, only files carry `book_title`.
+- Links are written only by `insertUrls` (`src/lib/server/meals.ts`), which sets their website (`hostOf`); nothing else creates a website.
 - The import writes meals and tags through the same functions as the forms; its dry run is the real run, rolled back. Two meals are the same by import ID or name (`findSameName`, active before archived), never by link.
 
 ## Forms

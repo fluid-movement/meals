@@ -23,7 +23,7 @@ const book = (id: string, title: string, meal_count = 0, archived_count = 0) => 
 const s = de.sources;
 const dialog = () => page.getByRole('dialog');
 const show = (books: ReturnType<typeof book>[]) =>
-	render(SourcesPage, { data: { books }, form: null, params: {} } as never);
+	render(SourcesPage, { data: { books, websites: [] }, form: null, params: {} } as never);
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -48,7 +48,7 @@ it('shows a taken title in the form and keeps what was typed', async () => {
 
 it('closes the dialog of a book that the partner deleted, but not the one of a new book', async () => {
 	const view = await show([book('b1', 'Ofen')]);
-	const refresh = () => view.rerender({ data: { books: [] } } as never);
+	const refresh = () => view.rerender({ data: { books: [], websites: [] } } as never);
 	await page.getByRole('button', { name: t('sources.editLabel', { name: 'Ofen' }) }).click();
 	await refresh();
 	await expect.element(dialog()).not.toBeInTheDocument();

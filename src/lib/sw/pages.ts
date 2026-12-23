@@ -8,7 +8,7 @@ export const opensOffline = ({ pathname, search }: { pathname: string; search: s
 	(pathname === '/meals' && !search) ||
 	/^\/(plan|requests)$/.test(pathname) ||
 	/^\/meals\/(?!new$|__data\.json$)[^/]+$/.test(pathname) ||
-	/^\/sources\/books\/[^/]+$/.test(pathname);
+	/^\/sources\/(books|websites)\/[^/]+$/.test(pathname);
 
 /** Pages reloaded on focus: never one with a form, and not the random /surprise. */
 export const refreshesOnFocus = ({ pathname }: { pathname: string }) =>

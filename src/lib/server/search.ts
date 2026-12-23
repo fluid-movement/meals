@@ -28,7 +28,7 @@ export type MealListItem = Pick<Meal, Exclude<keyof typeof listColumns, 'book_ti
 };
 
 /** Where meals were saved from. */
-export type MealSource = { book_id: string };
+export type MealSource = { book_id: string } | { website_id: string };
 
 /** Tag ids that belong to the household. */
 async function ownTagIds(db: ReadDb, householdId: string, ids: string[]): Promise<string[]> {
@@ -56,6 +56,11 @@ export async function ownFilters(
 const hasTag = (householdId: string, tagId: string) =>
 	sql`exists (select 1 from meal_tag mt where mt.meal_id = ${meal.id} and mt.tag_id = ${tagId} and mt.household_id = ${householdId})`;
 
+const isFrom = (householdId: string, source: MealSource) =>
+	'book_id' in source
+		? eq(meal.book_id, source.book_id)
+		: sql`exists (select 1 from meal_url mu where mu.meal_id = ${meal.id} and mu.website_id = ${source.website_id} and mu.household_id = ${householdId})`;
+
 /**
  * Meals by folded name: the active ones, or with `archived` only the archived ones. A text matches
  * the name or the notes, both folded, the notes also as typed without umlaut dots; meals that only
@@ -79,7 +84,7 @@ export async function listMeals(
 	for (const id of exc) conditions.push(sql`not ${hasTag(householdId, id)}`);
 	if (filters.effort) conditions.push(sql`${meal.effort} <= ${filters.effort}`);
 	if (filters.liked) conditions.push(eq(meal.liked, true));
-	if (source) conditions.push(eq(meal.book_id, source.book_id));
+	if (source) conditions.push(isFrom(householdId, source));
 	const where = and(...conditions);
 	const itsBook = and(eq(book.id, meal.book_id), eq(book.household_id, householdId));
 	const order = [asc(meal.name_normalized), asc(meal.id)];

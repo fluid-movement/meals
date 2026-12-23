@@ -2,10 +2,11 @@
 // locals, and every query and write is scoped to it.
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { MEAL_FIELDS, type MealInput } from '#lib/meal-schema.ts';
-import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
+import { hostOf, normalizeName, normalizeUrl } from '#lib/normalize.ts';
 import type { Db } from './db/index';
 import { book, meal, mealUrl, requestedMeal } from './db/schema';
 import { householdWrite, type ReadDb } from './db/write';
+import { websiteIds } from './websites';
 
 export type Meal = typeof meal.$inferSelect;
 export type MealUrl = Pick<typeof mealUrl.$inferSelect, 'id' | 'url' | 'sort_order'>;
@@ -31,14 +32,25 @@ function mealColumns(input: MealInput) {
 	};
 }
 
+/** The only place that writes links, so every link gets its website. */
 async function insertUrls(tx: Db, householdId: string, mealId: string, urls: string[]) {
 	if (urls.length === 0) return;
+	const links = urls.map((url) => {
+		const url_normalized = normalizeUrl(url);
+		return { url, url_normalized, host: hostOf(url_normalized) };
+	});
+	const websites = await websiteIds(
+		tx,
+		householdId,
+		links.flatMap(({ host }) => host ?? [])
+	);
 	await tx.insert(mealUrl).values(
-		urls.map((url, i) => ({
+		links.map(({ url, url_normalized, host }, i) => ({
 			household_id: householdId,
 			meal_id: mealId,
 			url,
-			url_normalized: normalizeUrl(url),
+			url_normalized,
+			website_id: host && websites.get(host),
 			sort_order: i
 		}))
 	);

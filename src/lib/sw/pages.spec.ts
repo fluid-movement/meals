@@ -15,6 +15,7 @@ it.each([
 	['/tags', false, true],
 	['/sources', false, true],
 	['/sources/books/abc123', true, true],
+	['/sources/websites/abc123', true, true],
 	['/sources/books/abc123/__data.json', false, false],
 	['/stats', false, true],
 	['/meals/new', false, false],

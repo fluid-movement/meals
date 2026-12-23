@@ -209,6 +209,8 @@ export const de = {
 		subtitle: 'Woher deine Gerichte kommen.',
 		booksTitle: 'Kochbücher',
 		booksEmpty: 'Noch keine Kochbücher. Trag dein erstes ein!',
+		websitesTitle: 'Websites',
+		websitesEmpty: 'Noch keine Websites. Sie kommen von allein, sobald ein Gericht einen Link hat.',
 		mealCount: '{n} Gerichte',
 		mealCountOne: '1 Gericht',
 		newBook: 'Neues Kochbuch',
@@ -229,12 +231,16 @@ export const de = {
 		deleteArchived: 'Davon im Archiv: {n}.',
 		bookEmptyTitle: 'Noch nichts daraus gekocht',
 		bookEmptyText: 'Wähl dieses Kochbuch bei einem Gericht aus, dann taucht es hier auf.',
+		websiteEmptyTitle: 'Gerade kein Gericht von hier',
+		websiteEmptyText:
+			'Füg einem Gericht einen Link zu dieser Website hinzu, dann taucht es hier auf.',
 		saved: 'Gespeichert.',
 		deleted: 'Gelöscht.',
 		errors: {
 			blank: 'Gib einen Titel ein.',
 			conflict: 'Dieses Kochbuch gibt es schon.',
-			notFound: 'Dieses Kochbuch gibt es nicht (mehr).'
+			notFound: 'Dieses Kochbuch gibt es nicht (mehr).',
+			websiteNotFound: 'Diese Website gibt es nicht (mehr).'
 		}
 	},
 	plan: {

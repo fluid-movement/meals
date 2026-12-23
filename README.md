@@ -13,7 +13,8 @@ installed on phones, and works on desktop too.
 - **Search:** on the meals page: text, include/exclude tags, effort and liked only.
 - **Tags:** rename, merge and delete; the old name of a renamed or merged tag is kept as an alias.
   Look-alikes are offered for merging.
-- **Sources ("Quellen"):** the cookbooks with title and author, and the meals saved from each.
+- **Sources ("Quellen"):** the cookbooks with title and author, the websites
+  recognised from the links, and the meals saved from each.
 - **Planner:** days with fixed slots (breakfast, lunch, dinner, snack); plan, move and copy items.
 - **Requests ("Wünsche"):** a queue of meals one of you would like to eat soon.
 - **History and likes:** what you ate is derived from the plan; meals can be hearted.
@@ -86,7 +87,8 @@ no messages.
 when a page load gets no answer, a server failure (status 500 or above, or a proxy's 404), or takes
 over 3 s. A banner then says so, until the next good answer.
 
-- **Which pages open offline:** `/plan`, `/meals` without a filter, `/meals/[id]`, `/sources/books/[id]` and `/requests`, once
+- **Which pages open offline:** `/plan`, `/meals` without a filter, `/meals/[id]`, `/sources/books/[id]`,
+  `/sources/websites/[id]` and `/requests`, once
   opened in any way; the 50 opened last are kept. A filtered `/meals` falls back to the saved
   `/meals`. Every other page gets the German offline page. A tap while offline is a full page load.
 - **How a page is saved:** as a whole, in the cache `data-pages`. After the data of such a page has

@@ -32,6 +32,7 @@ import EyeIcon from '@lucide/svelte/icons/eye';
 import FlameIcon from '@lucide/svelte/icons/flame';
 import FolderIcon from '@lucide/svelte/icons/folder';
 import ForwardIcon from '@lucide/svelte/icons/forward';
+import GlobeIcon from '@lucide/svelte/icons/globe';
 import HandHeartIcon from '@lucide/svelte/icons/hand-heart';
 import Heading2Icon from '@lucide/svelte/icons/heading-2';
 import Heading3Icon from '@lucide/svelte/icons/heading-3';
@@ -103,6 +104,7 @@ export const icons = {
 	effort: FlameIcon,
 	cookPerson: ChefHatIcon,
 	book: BookOpenIcon,
+	website: GlobeIcon,
 	link: LinkIcon,
 	note: StickyNoteIcon,
 	history: HistoryIcon,
