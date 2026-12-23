@@ -1,6 +1,6 @@
 // Shared steps for the specs that run with the service worker active (the default
 // `serviceWorkers: 'allow'`). Not a spec: only `*.e2e.ts` files run.
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 import { E2E_USER } from './user';
 
 /** Signs in as the fixture user and waits for the home page. */
@@ -37,21 +37,19 @@ export async function focusWindow(page: Page): Promise<void> {
 	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 }
 
-/** Names of the worker's data caches (`data-<version>`). */
-export const dataCaches = (page: Page) =>
-	page.evaluate(async () => (await caches.keys()).filter((key) => key.startsWith('data-')));
+/** For a data request: the server answers as if a new build of the app had been deployed. */
+export async function answerFromNewBuild(route: Route): Promise<void> {
+	const response = await route.fetch();
+	await route.fulfill({
+		response,
+		headers: { ...response.headers(), 'x-sveltekit-version': '1' }
+	});
+}
 
-/** Path (with query) of every entry in the worker's data caches. */
+/** Path (with query) of every page the worker has saved (cache `data-pages`). */
 export const cachedPaths = (page: Page) =>
 	page.evaluate(async () => {
-		const paths: string[] = [];
-		for (const name of await caches.keys()) {
-			if (!name.startsWith('data-')) continue;
-			const cache = await caches.open(name);
-			for (const request of await cache.keys()) {
-				const url = new URL(request.url);
-				paths.push(url.pathname + url.search);
-			}
-		}
-		return paths.sort();
+		if (!(await caches.has('data-pages'))) return [];
+		const saved = await (await caches.open('data-pages')).keys();
+		return saved.map(({ url }) => new URL(url).pathname + new URL(url).search).sort();
 	});

@@ -4,7 +4,7 @@ import { deserialize, type ActionResult } from '$app/forms';
 import { toast } from 'svelte-sonner';
 import { de } from '#lib/i18n/de.ts';
 import { settle } from '#lib/submit-form.ts';
-import { ACTION_BUTTON } from '#lib/sw/client.svelte.ts';
+import { ACTION_BUTTON, refreshOpenPage, UNDO_BUTTON } from '#lib/sw/client.svelte.ts';
 
 async function send(action: string, fields: Record<string, string>): Promise<ActionResult> {
 	/** Set once the whole answer is there. */
@@ -37,7 +37,10 @@ async function restore(action: string, fields: Record<string, string>) {
 export function undoToast(message: string, action: string, fields: Record<string, string>) {
 	toast.success(message, {
 		duration: 8000,
-		classes: { actionButton: ACTION_BUTTON },
+		classes: { actionButton: `${ACTION_BUTTON} ${UNDO_BUTTON}` },
+		// A new build waited for this toast.
+		onAutoClose: refreshOpenPage,
+		onDismiss: refreshOpenPage,
 		action: { label: de.common.undo, onClick: () => void restore(action, fields) }
 	});
 }

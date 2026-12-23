@@ -53,6 +53,11 @@ Application:
       an old and a new container starting side by side apply them exactly once. A container whose
       `DATABASE_URL` is wrong or unreachable exits at startup with a clear message, so Coolify keeps
       the old one running.
+- [ ] **The proxy compresses pages.** After every refresh the app asks for the open page once more to
+      keep its offline copy current (about 45 KB compressed for 300 meals, several times that
+      without). Check with
+      `curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' https://<domain>/login | grep -i content-encoding`;
+      if nothing is printed, turn on gzip for the application in Coolify.
 - [ ] **`BODY_SIZE_LIMIT`:** `6M` is set in the image (it must stay above the 5 MB import limit). Do
       not override it, or set it to at least `6M`.
 - [ ] **Users:** created only via the CLI in the running container:

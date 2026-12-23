@@ -1,67 +1,60 @@
-/* eslint-disable svelte/prefer-svelte-reactivity -- the URLs here are read once, never kept as state */
 // App side of the service worker: registration (production only), the refresh of the open page, the
-// message about an expired session, and the wiring of page freshness (src/lib/sw/page-freshness.ts)
-// to the browser: worker messages, focus and navigation.
+// change to a new build, the stale banner and the message about an expired session. App and worker
+// exchange no messages: a saved page says so itself (`data-stale`).
+import { version } from '$app/env';
 import { refreshAll } from '$app/navigation';
-import { navigating } from '$app/state';
+import { navigating, updated } from '$app/state';
 import { tick } from 'svelte';
 import { toast } from 'svelte-sonner';
 import { de } from '#lib/i18n/de.ts';
-import { CACHE_STATUS, REVALIDATE, type AppMessage } from './messages.ts';
-import { createPageFreshness, type ReceivedMessage } from './page-freshness.ts';
-import { dataUrl, isCacheableRequest, isFocusRefreshed } from './rules.ts';
+import { opensOffline, refreshesOnFocus } from './pages.ts';
 
-const SCRIPT_URL = '/service-worker.js';
+/** Focus and visibilitychange usually fire together; one refresh is enough. */
+const THROTTLE_MS = 2000;
+/** How long a refresh waits for a navigation under way, and for its own answer. */
+const ANSWER_MS = 10_000;
 
-/** Caches the worker creates (src/service-worker/index.ts). */
-const WORKER_CACHE_PREFIXES = ['data-', 'static-'];
-
-/** Set once the dev cleanup reloaded the tab, so it never reloads twice. */
-const DEV_RELOAD_FLAG = 'meal-inspo:sw-dev-reload';
+/**
+ * `stale`: the open page is a saved copy or could not be refreshed. `refreshed` counts how often it
+ * got fresh data.
+ */
+export const freshness = $state({ stale: false, refreshed: 0 });
 
 /** Registers the worker (production build; SvelteKit's own registration is off). */
 export function registerWorker(): void {
-	if (!('serviceWorker' in navigator)) return;
-	navigator.serviceWorker.register(SCRIPT_URL).catch(() => {
+	navigator.serviceWorker?.register('/service-worker.js').catch(() => {
 		// No worker (private mode, unsupported): the app works online without it.
 	});
 }
 
-/**
- * Under `pnpm dev` no worker runs: removes a registration left from an earlier dev session or a
- * production build on the same origin, deletes its caches and, if a worker controlled this page,
- * reloads once (guarded by sessionStorage, so it can never loop).
- */
+/** Under `pnpm dev` no worker runs: removes one left from a production build on the same origin. */
 export async function unregisterDevWorker(): Promise<void> {
-	if (!('serviceWorker' in navigator)) return;
-	const controlled = navigator.serviceWorker.controller !== null;
-	const registrations = await navigator.serviceWorker.getRegistrations();
-	const removed = await Promise.all(registrations.map((r) => r.unregister()));
-	if ('caches' in window) {
-		for (const key of await caches.keys()) {
-			if (WORKER_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) await caches.delete(key);
-		}
-	}
-	if (controlled && removed.some(Boolean) && !sessionStorage.getItem(DEV_RELOAD_FLAG)) {
-		sessionStorage.setItem(DEV_RELOAD_FLAG, '1');
-		location.reload();
+	for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) await r.unregister();
+	if (!('caches' in window)) return; // plain http from another device
+	for (const key of await caches.keys()) {
+		if (/^(data|static)-/.test(key)) await caches.delete(key);
 	}
 }
 
-/** How long a refresh waits for a navigation under way, and for its own answer. */
-const ANSWER_MS = 10_000;
-
-/** `refreshed` counts how often the open page got fresh data. */
-export const freshness = $state({ refreshed: 0 });
+/** Asks for the open page itself, only so that the worker saves it. Always after its data. */
+function savePage(): void {
+	if (!navigator.serviceWorker?.controller || !opensOffline(location)) return;
+	fetch(location.href, { cache: 'no-store', signal: AbortSignal.timeout(ANSWER_MS) }).catch(
+		() => {}
+	);
+}
 
 type Reply =
 	| { type: 'data'; nodes: ({ type: string; error?: { status?: number } } | null)[] }
 	| { type: 'redirect'; location: string };
 
-/** The page's data; `login` when the session has expired; null when the app gave no good answer. */
-async function askForData(url: URL): Promise<Response | 'login' | null> {
+/**
+ * The page's data; `login` when the session has expired; `build` when another build of the app
+ * answered; null when the app gave no good answer.
+ */
+async function askForData(path: string): Promise<Response | 'login' | 'build' | null> {
 	try {
-		const answer = await fetch(url, {
+		const answer = await fetch(path, {
 			cache: 'no-store',
 			signal: AbortSignal.timeout(ANSWER_MS)
 		});
@@ -72,7 +65,9 @@ async function askForData(url: URL): Promise<Response | 'login' | null> {
 			return new URL(reply.location, location.origin).pathname === '/login' ? 'login' : null;
 		}
 		const failed = reply.nodes.some((n) => n?.type === 'error' && (n.error?.status ?? 500) >= 500);
-		return answer.ok && !failed ? answer : null;
+		if (!answer.ok || failed) return null;
+		// Data of another build may not fit the code of this page.
+		return (answer.headers.get('x-sveltekit-version') ?? version) === version ? answer : 'build';
 	} catch {
 		return null; // no answer, or one that is not from the app
 	}
@@ -86,7 +81,7 @@ async function apply(answer: Response) {
 	const original = window.fetch;
 	window.fetch = (input, init) => {
 		const url = new URL(input instanceof Request ? input.url : input, location.origin);
-		if (url.pathname !== dataUrl(new URL(location.href)).pathname) return original(input, init);
+		if (url.pathname !== `${location.pathname}/__data.json`) return original(input, init);
 		window.fetch = original;
 		return Promise.resolve(answer);
 	};
@@ -105,13 +100,40 @@ async function apply(answer: Response) {
 
 const isFocusLost = () => !document.activeElement || document.activeElement === document.body;
 
+/** Something is typed: an open dialog, or a filled field with the focus or in a form that saves. */
+const hasInput = () =>
+	!!document.querySelector('[data-state=open]:is([role=dialog], [role=alertdialog])') ||
+	[...document.querySelectorAll<HTMLInputElement>('input:not([type=hidden]), textarea')].some(
+		(field) =>
+			field.value &&
+			(field === document.activeElement || field.closest('form[method=post i]')) &&
+			// Sheets stay in the page while they animate out.
+			!field.closest('[data-state=closed]')
+	);
+
+/** What a page load would lose: something typed, a save under way, or an undo still on offer. */
+const wouldLose = () =>
+	hasInput() ||
+	!!document.querySelector(
+		`form[aria-busy=true], [data-sonner-toast][data-removed=false] .${UNDO_BUTTON}`
+	);
+
+/** The old page takes no more input meanwhile: text typed while the new one loads would be lost. */
+function loadAnew() {
+	document.body.inert = true;
+	location.reload();
+}
+
 let latest = 0;
 
 /**
  * Refreshes the open page's data. It never leaves the page or replaces it by an error page: only
- * data from the app is applied, otherwise nothing changes. The newest call wins.
+ * data from the app is applied. The newest call wins. When another build answered, the page is
+ * loaded anew, unless that would lose something; the next refresh or tap then tries again.
+ * `onOpen`: a saved page that was just opened is never loaded again, or a slow server would send it
+ * round in a circle.
  */
-export async function refreshPage(): Promise<void> {
+export async function refreshPage(onOpen = false): Promise<void> {
 	const mine = ++latest;
 	// A navigation under way may have read its data before the change was stored.
 	const under = navigating.complete;
@@ -119,20 +141,36 @@ export async function refreshPage(): Promise<void> {
 		await Promise.race([under, new Promise((r) => setTimeout(r, ANSWER_MS))]).catch(() => {});
 	}
 	if (mine !== latest) return;
-	const { href } = location;
-	const answer = await askForData(dataUrl(new URL(href)));
+	const { href, pathname, search } = location;
+	const answer = await askForData(`${pathname}/__data.json${search}`);
 	if (mine !== latest) return;
-	if (location.href !== href) return refreshPage();
-	if (answer === 'login') sessionExpired();
-	else if (answer) {
+	if (location.href !== href) return refreshPage(onOpen);
+	if (answer instanceof Response) {
 		await apply(answer);
 		freshness.refreshed++;
+		freshness.stale = false;
 		sessionProven();
+		savePage();
+	} else if (answer === 'login') {
+		freshness.stale = false;
+		sessionExpired();
+	} else {
+		if (answer === 'build') sessionProven();
+		if (answer === 'build' && !onOpen && !wouldLose()) loadAnew();
+		else freshness.stale = true;
 	}
+}
+
+/** The refresh nobody asked for: only on pages without a form, and never the random /surprise. */
+export function refreshOpenPage(): void {
+	if (refreshesOnFocus(location)) void refreshPage();
 }
 
 /** Sonner's own button is 24px high; this one is a tap target. */
 export const ACTION_BUTTON = '!h-11 !px-4 !text-sm';
+
+/** Marks the undo button, so that a new build waits for its toast. */
+export const UNDO_BUTTON = 'undo';
 
 const LOGIN_TOAST = 'login';
 
@@ -149,82 +187,41 @@ export function sessionExpired(): void {
 /** Ends the message; for any answer that only a signed-in user gets. */
 export const sessionProven = () => void toast.dismiss(LOGIN_TOAST);
 
-/** Focus and visibilitychange usually fire together; one revalidation is enough. */
-const THROTTLE_MS = 2000;
+/**
+ * Keeps the open page fresh: on focus, on reconnect, and at once when it is a saved copy. Called once
+ * by the root layout, which stays for the life of the document.
+ */
+export function watchFreshness(onFocus: () => void): void {
+	freshness.stale = document.documentElement.hasAttribute('data-stale');
+	if (freshness.stale && refreshesOnFocus(location)) void refreshPage(true);
+	let last = 0;
+	const check = () => {
+		if (document.visibilityState !== 'visible' || Date.now() - last < THROTTLE_MS) return;
+		last = Date.now();
+		onFocus();
+		refreshOpenPage();
+	};
+	window.addEventListener('focus', check);
+	document.addEventListener('visibilitychange', check);
+	window.addEventListener('online', refreshOpenPage);
+	// A new worker took over: only now the files of its build are stored, so the page can be saved.
+	navigator.serviceWorker?.addEventListener('controllerchange', savePage);
+}
 
-export type FreshnessOptions = {
-	/** Called whenever the window regains focus. */
-	onFocus: () => void;
-	/** Called with the pages (`pageKey`) that show a saved copy, whenever that set changes. */
-	onStale: (pages: ReadonlySet<string>) => void;
-	/** Reloads the current page's data; called only after the server answered for this page. */
-	reload: () => void;
-};
+type Target = { url: URL } | null;
 
 /**
- * Listens to the worker's messages and to window focus. On focus the pages in the focus list
- * (`isFocusRefreshed`) are refreshed: cached pages through the worker, the others, and every page
- * without a worker, through the page's own check. Call `navigated` after every navigation.
+ * After a tap inside the app: its data came from the server. A failed page, or data of another build,
+ * which may not fit this code, is loaded in full. Not while something is typed in a live search: that
+ * only changes the query. A running save or an undo on offer does not count here, unlike in a
+ * refresh: the data of the other build is already in the page.
  */
-export function watchFreshness({ onFocus, onStale, reload }: FreshnessOptions): {
-	navigated: (type: string, status: number) => void;
-	stop: () => void;
-} {
-	const sw = 'serviceWorker' in navigator ? navigator.serviceWorker : undefined;
-	const pages = createPageFreshness({
-		currentUrl: () => location.href,
-		fetch: (url) => fetch(url),
-		onStale,
-		reload
-	});
-	let last = 0;
-
-	/** The worker controlling this page, if it is the one that answers for the current page. */
-	const answeringWorker = () =>
-		isCacheableRequest(new URL(location.href), 'GET', location.origin)
-			? (sw?.controller ?? null)
-			: null;
-
-	const onMessage = (event: MessageEvent) => {
-		const message = event.data as ReceivedMessage | null;
-		if (message) pages.receive(message);
-	};
-
-	const onRegainFocus = () => {
-		if (document.visibilityState !== 'visible') return;
-		const now = Date.now();
-		if (now - last < THROTTLE_MS) return;
-		last = now;
-
-		onFocus();
-		if (!isFocusRefreshed(new URL(location.href))) return;
-		const worker = answeringWorker();
-		if (worker) {
-			const message: AppMessage = { type: REVALIDATE, url: location.href };
-			worker.postMessage(message);
-		} else {
-			void pages.refresh();
-		}
-	};
-
-	sw?.addEventListener('message', onMessage);
-	window.addEventListener('focus', onRegainFocus);
-	document.addEventListener('visibilitychange', onRegainFocus);
-	// The document itself may have come from the cache before this listener existed.
-	const query: AppMessage = { type: CACHE_STATUS };
-	sw?.controller?.postMessage(query);
-
-	return {
-		navigated: (type, status) => {
-			pages.navigated(answeringWorker() !== null);
-			if (type === 'enter' || status >= 400) return;
-			freshness.refreshed++;
-			sessionProven();
-		},
-		stop: () => {
-			sw?.removeEventListener('message', onMessage);
-			window.removeEventListener('focus', onRegainFocus);
-			document.removeEventListener('visibilitychange', onRegainFocus);
-		}
-	};
+export function navigated(type: string, from: Target, to: Target, status: number): void {
+	if (type === 'enter') return;
+	const searching = from?.url.pathname === to?.url.pathname && hasInput();
+	if (status >= 400 || (updated.current && !searching)) return loadAnew();
+	freshness.stale = false;
+	freshness.refreshed++;
+	sessionProven();
+	savePage();
 }

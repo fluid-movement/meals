@@ -3,7 +3,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import { dev } from '$app/env';
-	import { page } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { ModeWatcher } from 'mode-watcher';
@@ -15,12 +15,12 @@
 	import { TZ_COOKIE } from '#lib/date.ts';
 	import { deviceTimeZone } from '#lib/i18n/format.ts';
 	import {
-		refreshPage,
+		freshness,
+		navigated,
 		registerWorker,
 		unregisterDevWorker,
 		watchFreshness
 	} from '#lib/sw/client.svelte.ts';
-	import { pageKey } from '#lib/sw/rules.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { cn } from '#lib/utils.js';
 	import type { LayoutProps } from './$types';
@@ -47,24 +47,12 @@
 		else void unregisterDevWorker();
 	});
 
-	// Pages that show a saved copy (offline, failing server or slow network); the banner is about
-	// the open page only.
-	let stalePages = $state.raw<ReadonlySet<string>>(new Set());
-	const stale = $derived(stalePages.has(pageKey(new URL(page.url.href))));
-
-	// Pages may come from the service worker cache with a stale "today": re-derive it from the
-	// device after hydration and on focus, and refresh read pages when the window regains focus.
-	let freshness: ReturnType<typeof watchFreshness> | undefined;
+	// A saved page may have a stale "today": re-derive it from the device after hydration and on focus.
 	onMount(() => {
 		refreshDeviceToday();
-		freshness = watchFreshness({
-			onFocus: refreshDeviceToday,
-			onStale: (pages) => (stalePages = pages),
-			reload: () => void refreshPage()
-		});
-		return freshness.stop;
+		watchFreshness(refreshDeviceToday);
 	});
-	afterNavigate(({ type }) => freshness?.navigated(type, page.status));
+	afterNavigate(({ type, from, to }) => navigated(type, from, to, page.status));
 
 	// The login page has no app shell (nav needs a session).
 	const bare = $derived(page.url.pathname === '/login');
@@ -98,7 +86,14 @@
 	containerAriaLabel={de.toasts.region}
 />
 
-{#if stale}
+<!-- A slow tap: the bar appears after a moment, and stays while the page is loaded in full (`inert`). -->
+<div
+	aria-hidden="true"
+	data-loading={navigating.to ? '' : undefined}
+	class="loading-bar fixed inset-x-0 top-[env(safe-area-inset-top)] z-60 h-1 bg-primary"
+></div>
+
+{#if freshness.stale}
 	<div
 		role="status"
 		class="sticky top-0 z-50 bg-accent px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-center text-sm font-medium text-accent-foreground shadow-sm"

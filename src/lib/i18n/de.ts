@@ -490,8 +490,8 @@ export const de = {
 		text: 'Diese Seite hat der Kühlschrank gerade nicht vorrätig. Sobald du wieder Netz hast, geht es weiter.',
 		hint: 'Schon besucht und offline lesbar:',
 		retry: 'Nochmal versuchen',
-		/** Banner while a page or its data comes from the service worker cache. */
-		stale: 'Gerade keine Verbindung – du siehst den zuletzt gespeicherten Stand.'
+		/** Banner over a saved page, after a failed refresh, and while a new build of the app waits. */
+		stale: 'Vielleicht nicht mehr ganz frisch: Du siehst den zuletzt geladenen Stand.'
 	},
 	toasts: {
 		region: 'Benachrichtigungen'

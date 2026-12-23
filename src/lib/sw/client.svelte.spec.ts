@@ -14,7 +14,7 @@ const kit = vi.hoisted(() => ({
 }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 vi.mock('$app/forms', () => import('#lib/test/forms-stub.ts'));
-vi.mock('$app/state', () => ({ navigating: kit.navigating }));
+vi.mock('$app/state', () => ({ navigating: kit.navigating, updated: { current: false } }));
 vi.mock('$app/navigation', () => ({ refreshAll: kit.refreshAll }));
 
 const start = location.href;

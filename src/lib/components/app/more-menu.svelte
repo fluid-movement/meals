@@ -2,7 +2,6 @@
 	/* eslint-disable svelte/no-navigation-without-resolve -- static app routes, no base path; some routes land in later issues */
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { de } from '#lib/i18n/de.ts';
-	import { CLEAR_DATA_CACHES, type AppMessage } from '#lib/sw/messages.ts';
 	import { cn } from '#lib/utils.js';
 	import { setMode, userPrefersMode } from 'mode-watcher';
 	import { moreIcon, moreNav, logoutIcon, themeChoices } from './nav-items.ts';
@@ -24,13 +23,6 @@
 	const LogoutIcon = logoutIcon;
 
 	let logoutForm: HTMLFormElement | undefined = $state();
-
-	// The logout response also sends Clear-Site-Data; this covers browsers that ignore it.
-	function logout() {
-		const message: AppMessage = { type: CLEAR_DATA_CACHES };
-		navigator.serviceWorker?.controller?.postMessage(message);
-		logoutForm?.requestSubmit();
-	}
 </script>
 
 <DropdownMenu.Root>
@@ -65,7 +57,11 @@
 			</DropdownMenu.RadioGroup>
 		</DropdownMenu.Group>
 		<DropdownMenu.Separator />
-		<DropdownMenu.Item variant="destructive" class="min-h-11 text-base" onSelect={logout}>
+		<DropdownMenu.Item
+			variant="destructive"
+			class="min-h-11 text-base"
+			onSelect={() => logoutForm?.requestSubmit()}
+		>
 			<LogoutIcon aria-hidden="true" />
 			{de.nav.logout}
 		</DropdownMenu.Item>

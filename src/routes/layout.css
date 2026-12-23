@@ -211,6 +211,37 @@
 	}
 }
 
+/* The progress bar of the root layout: hidden for quick taps, then it creeps towards the end. */
+.loading-bar {
+	display: none;
+	transform-origin: left;
+}
+.loading-bar[data-loading],
+body[inert] .loading-bar {
+	display: block;
+	animation: loading-bar 10s cubic-bezier(0.1, 0.7, 0.2, 1) 200ms both;
+}
+@keyframes loading-bar {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(0.95);
+	}
+}
+
+/* A toast takes no pointer while it slides in: sliding through a resting mouse would pause its timer
+   for good, and with it an undo and a new build that waits for it. */
+[data-sonner-toast] {
+	animation: toast-arrives 500ms;
+}
+@keyframes toast-arrives {
+	from,
+	to {
+		pointer-events: none;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

@@ -1,7 +1,7 @@
 /**
  * Clear-Site-Data for the logout response: drops the HTTP cache and site storage (service worker
- * caches and registration included), so no cached household data outlives the session. The app
- * also tells the service worker to clear its data caches, for browsers that ignore this header.
+ * caches and registration included), so no cached household data outlives the session. The service
+ * worker also deletes its saved pages after this answer, for browsers that ignore the header.
  */
 export const CLEAR_SITE_DATA = '"cache", "storage"';
 

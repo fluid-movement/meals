@@ -1,19 +1,42 @@
-// What a save must keep when the connection or the session is gone. Without the service worker:
-// it would answer a failing data request from its cache.
+// What must survive a save, a refresh, an ended session and a new build of the app, with the service
+// worker active.
 import { expect, test } from '@playwright/test';
 import { de, t } from '../src/lib/i18n/de';
 import { addDays, today } from '../src/lib/date';
 import { FIXTURE_PLANNED_MEAL } from './fixture';
-import { focusWindow, login } from './sw';
+import { answerFromNewBuild, cachedPaths, expectControlled, focusWindow, login } from './sw';
 import { E2E_TIMEZONE } from './user';
 
-test.use({ serviceWorkers: 'block' });
+test('a heart is in the offline copy without another tap', async ({ page, context }) => {
+	await login(page);
+	await expectControlled(page);
+	await page.goto('/meals');
+	await expect.poll(() => cachedPaths(page)).toContain('/meals');
+	const label = t('meals.like', { name: 'Käsespätzle' });
+	const heart = page.getByRole('button', { name: label });
+	const after = String((await heart.getAttribute('aria-pressed')) !== 'true');
+	const saved = () =>
+		page.evaluate(async (label) => {
+			const copy = await (await caches.open('data-pages')).match('/meals');
+			const html = new DOMParser().parseFromString(await copy!.text(), 'text/html');
+			const hearts = [...html.querySelectorAll('button[aria-pressed]')];
+			return hearts.find((x) => x.ariaLabel === label)?.ariaPressed;
+		}, label);
+	await heart.click();
+	await expect(heart).toHaveAttribute('aria-pressed', after);
+	await expect.poll(saved).toBe(after);
+	await context.setOffline(true);
+	await page.reload();
+	await expect(page.getByText(de.offline.stale)).toBeVisible();
+	await expect(heart).toHaveAttribute('aria-pressed', after);
+});
 
 test('typed text survives a refresh, and the login link opens beside it', async ({
 	page,
 	context
 }) => {
 	await login(page);
+	await expectControlled(page);
 	await page
 		.getByRole('button', { name: t('plan.openItem', { name: FIXTURE_PLANNED_MEAL }) })
 		.click();
@@ -24,13 +47,22 @@ test('typed text survives a refresh, and the login link opens beside it', async 
 	// The refresh uses the answer it has checked: one more request would fail and lose the page.
 	let asked = 0;
 	await context.route('**/plan/__data.json*', (route) =>
-		// The focus check of today's page freshness, then the refresh.
-		++asked > 2 ? route.abort() : route.continue()
+		asked++ ? route.abort() : route.continue()
 	);
 	await focusWindow(page);
-	await expect.poll(() => asked).toBeGreaterThan(1);
+	await expect.poll(() => asked).toBeGreaterThan(0);
 	await page.waitForTimeout(500);
 	await expect(note).toHaveValue('mit Reis');
+	await context.unroute('**/plan/__data.json*');
+
+	// A proxy's 404 while the app restarts is no answer.
+	await context.route('**/plan/__data.json*', (route) =>
+		route.fulfill({ status: 404, contentType: 'text/plain', body: '404 page not found' })
+	);
+	await focusWindow(page);
+	await expect(page.getByText(de.offline.stale)).toBeVisible();
+	await expect(note).toHaveValue('mit Reis');
+	await expect(page).toHaveURL('/plan');
 	await context.unroute('**/plan/__data.json*');
 
 	// The message lies over this sheet, where a tap never counts as outside. Beside a lower sheet
@@ -52,10 +84,34 @@ test('typed text survives a refresh, and the login link opens beside it', async 
 	// Back without signing in, the message returns; after signing in there, a refresh ends it.
 	await focusWindow(page);
 	await expect(loginToast).toBeVisible();
+	await expect(note).toHaveValue('mit Reis');
+	await expect(page).toHaveURL('/plan');
 	await login(loginPage);
 	await focusWindow(page);
 	await expect(loginToast).toHaveCount(0);
 	await expect(note).toHaveValue('mit Reis');
+});
+
+test('a new build waits for typed text, then comes by itself', async ({ page, context }) => {
+	await login(page);
+	await expectControlled(page);
+	await page.evaluate(() => Object.assign(window, { sameDocument: true }));
+	const sameDocument = () => page.evaluate(() => 'sameDocument' in window);
+	await context.route('**/plan/__data.json*', answerFromNewBuild);
+	await page
+		.getByRole('button', { name: t('plan.openItem', { name: FIXTURE_PLANNED_MEAL }) })
+		.click();
+	const note = page.getByRole('dialog').getByLabel(de.plan.item.note);
+	await note.fill('mit Reis');
+	await focusWindow(page);
+	await expect(page.getByText(de.offline.stale)).toBeVisible();
+	await expect(note).toHaveValue('mit Reis');
+	expect(await sameDocument()).toBe(true);
+
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await focusWindow(page);
+	await expect.poll(() => sameDocument().catch(() => true)).toBe(false);
 });
 
 test('a double tap plans once, and a lost answer still shows what was stored', async ({

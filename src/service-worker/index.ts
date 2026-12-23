@@ -1,192 +1,150 @@
-// Hand-rolled service worker (PWA decision): precaches the app shell, serves an allowlist of
-// read-only pages network-first with the cache as offline fallback, never writes offline. Caching
-// decisions live in src/lib/sw/rules.ts and src/lib/sw/network-first.ts so they are unit-tested;
-// this file only wires them to the Cache API and dispatches.
+// Precaches the build and keeps the HTML of visited read-only pages. Every page request goes to the
+// network and its answer is saved; the saved copy answers a page load only when the network or server
+// fails or takes over 3 s, marked `data-stale`. Data requests are not handled here: the app asks for
+// the page itself after a tap and after a refresh (src/lib/sw/client.svelte.ts).
 import { self } from '$app/service-worker';
 import { immutable, assets } from '$app/manifest';
 import { version } from '$app/env';
-import {
-	CACHE_STATUS,
-	CLEAR_DATA_CACHES,
-	REVALIDATE,
-	REVALIDATED,
-	SERVED_FROM_CACHE,
-	type AppMessage,
-	type WorkerMessage
-} from '#lib/sw/messages.ts';
-import { fetchAndStore, networkFirst, type CacheIO } from '#lib/sw/network-first.ts';
 import { offlineHtml } from '#lib/sw/offline.ts';
-import {
-	cacheKey,
-	dataUrl,
-	isCacheableRequest,
-	isGatewayFailure,
-	isServerFailure,
-	pageKey,
-	strategyFor
-} from '#lib/sw/rules.ts';
+import { filesOf, MAX_SAVED, opensOffline, PAGES_CACHE } from '#lib/sw/pages.ts';
 
-const STATIC_CACHE = `static-${version}`;
-/** Data caches are versioned too: cached pages reference this build's immutable assets. */
-const DATA_CACHE = `data-${version}`;
-const DATA_PREFIX = 'data-';
-
-const toPath = (path: string) => (path.startsWith('/') ? path : `/${path}`);
-const PRECACHE = [...immutable, ...assets].map((file) => toPath(file.path));
+const LOAD_MS = 3000;
+const PRECACHE = [...immutable, ...assets].map(({ path }) => (path[0] === '/' ? path : `/${path}`));
+/** The login page, or its data after a tap in the app. */
+const LOGIN = /^\/login(\/__data\.json)?$/;
 const PRECACHED = new Set(PRECACHE);
+/** The build that rendered a page (src/app.html); its files are in the cache of that name. */
+const buildOf = (html: string) => /<html[^>]* data-build="(\d+)"/.exec(html)?.[1];
+
+// Page requests are numbered when they start. An answer is saved unless a later request for the
+// same page was already saved, or the saved pages were deleted meanwhile.
+let requests = 0;
+let cleared = 0;
+const saved = new Map<string, number>();
+
+async function clear() {
+	cleared = ++requests;
+	await caches.delete(PAGES_CACHE);
+}
+
+/** Whether the files of a build are stored: stored all at once or not at all. */
+async function hasFiles(build: string): Promise<boolean> {
+	const name = filesOf(build);
+	return (await caches.has(name)) && (await (await caches.open(name)).keys()).length > 0;
+}
+
+async function save(key: string, response: Response, number: number) {
+	if (response.status !== 200) return;
+	const html = await response.text();
+	const build = buildOf(html);
+	// Not a page of this app, or it could not open offline: its files are not stored (yet).
+	if (!build || !(await hasFiles(build))) return;
+	const cache = await caches.open(PAGES_CACHE);
+	if (number < cleared || number < (saved.get(key) ?? 0)) return;
+	saved.set(key, number);
+	await cache.put(key, new Response(html, { headers: response.headers }));
+	const keys = await cache.keys(); // oldest save first
+	for (const old of keys.slice(0, Math.max(0, keys.length - MAX_SAVED))) await cache.delete(old);
+}
 
 self.addEventListener('install', (event) => {
 	event.waitUntil(
 		(async () => {
-			const cache = await caches.open(STATIC_CACHE);
-			await cache.addAll(PRECACHE);
+			await (await caches.open(filesOf(version))).addAll(PRECACHE);
 			await self.skipWaiting();
 		})()
 	);
 });
 
-self.addEventListener('activate', (event) => {
-	event.waitUntil(
-		(async () => {
-			for (const key of await caches.keys()) {
-				if (key !== STATIC_CACHE && key !== DATA_CACHE) await caches.delete(key);
-			}
-			await self.clients.claim();
-		})()
-	);
-});
-
-/** Bumped by every clear; a response whose request started before a clear is not stored. */
-let generation = 0;
-
-async function clearDataCaches() {
-	generation++;
-	for (const key of await caches.keys()) {
-		if (key.startsWith(DATA_PREFIX)) await caches.delete(key);
+/** Drops the files of older builds that no saved page needs. */
+async function dropOldBuilds() {
+	const cache = await caches.open(PAGES_CACHE);
+	const needed = new Set<string | undefined>();
+	for (const key of await cache.keys()) needed.add(buildOf(await (await cache.match(key))!.text()));
+	for (const name of await caches.keys()) {
+		const build = name.replace(/^\w+-/, '');
+		if (Number(build) < Number(version) && !needed.has(build)) await caches.delete(name);
 	}
 }
 
-const io: CacheIO = {
-	fetch: (request) => fetch(request),
-	match: async (key) => (await caches.open(DATA_CACHE)).match(key),
-	put: async (key, response, expected) => {
-		const cache = await caches.open(DATA_CACHE);
-		if (generation !== expected) return;
-		await cache.put(key, response);
-	},
-	clear: clearDataCaches,
-	generation: () => generation
-};
+self.addEventListener('activate', (event) => {
+	event.waitUntil(Promise.all([self.clients.claim(), dropOldBuilds()]));
+});
 
-/**
- * Clients whose document came from the cache, with that page's URL. The page asks once it listens
- * (CACHE_STATUS): a message posted while the navigation is answered arrives before the page has a
- * listener.
- */
-const staleClients = new Map<string, string>();
-
-async function postTo(clientId: string, message: WorkerMessage) {
-	if (!clientId) return;
-	const client = await self.clients.get(clientId);
-	client?.postMessage(message);
+async function savedCopy(url: URL): Promise<Response | undefined> {
+	const cache = await caches.open(PAGES_CACHE);
+	const copy = await cache.match(url.href);
+	if (copy) {
+		const html = (await copy.text()).replace('<html', '<html data-stale');
+		return new Response(html, { headers: copy.headers });
+	}
+	// Searches are not saved: show the library without the filter.
+	if (url.pathname === '/meals' && url.search && (await cache.match('/meals'))) {
+		return Response.redirect('/meals', 302);
+	}
 }
 
-function offlinePage(): Response {
-	return new Response(offlineHtml(), {
+/** The login page itself, reached directly or by a redirect: it answers only without a session. */
+const isLogin = (r: Response) => r.ok && LOGIN.test(new URL(r.url).pathname);
+
+/** No answer of the app: none at all, a server error, or a proxy's 404 while the app restarts. */
+const failed = (r: Response | null) =>
+	!r || r.status >= 500 || (r.status === 404 && !r.headers.has('x-sveltekit-page'));
+
+const offlinePage = () =>
+	new Response(offlineHtml(), {
 		status: 503,
-		headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }
+		headers: {
+			'content-type': 'text/html; charset=utf-8',
+			'cache-control': 'no-store'
+		}
 	});
-}
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+async function loadPage(event: FetchEvent, url: URL): Promise<Response> {
+	const number = ++requests;
+	const keeps = opensOffline(url);
+	const opens = keeps || url.pathname === '/meals'; // a search falls back to the library
+	const network = fetch(event.request).catch(() => null);
+	event.waitUntil(
+		network.then((r) => {
+			if (r && isLogin(r)) return clear();
+			if (r && keeps) return save(url.href, r.clone(), number);
+		})
+	);
+	if (event.request.mode !== 'navigate') return (await network) ?? Response.error();
+	if (opens) {
+		const first = await Promise.race([
+			network,
+			new Promise<null>((resolve) => setTimeout(() => resolve(null), LOAD_MS))
+		]);
+		const copy = failed(first) ? await savedCopy(url) : undefined;
+		if (copy) return copy;
+	}
+	const response = await network;
+	// A 500 is the app's own error page.
+	return !response || (failed(response) && response.status !== 500) ? offlinePage() : response;
+}
 
 self.addEventListener('fetch', (event) => {
 	const { request } = event;
 	const url = new URL(request.url);
-	const strategy = strategyFor(
-		{ url, method: request.method, mode: request.mode },
-		self.location.origin,
-		PRECACHED
-	);
-
-	switch (strategy.kind) {
-		case 'cache-first':
-			event.respondWith((async () => (await caches.match(url.pathname)) ?? fetch(request))());
-			return;
-		case 'network-first': {
-			const navigate = request.mode === 'navigate';
-			// A navigation's page does not exist yet: address it by its future client id.
-			const clientId = navigate ? event.resultingClientId : event.clientId;
-			event.respondWith(
-				networkFirst(io, {
-					url,
-					// Navigations keep their own request, so redirects stay manual for the browser.
-					request,
-					navigate,
-					timeoutMs: strategy.timeoutMs,
-					sleep,
-					waitUntil: (promise) => event.waitUntil(promise),
-					notify: async (message) => {
-						if (navigate && message.type === SERVED_FROM_CACHE)
-							staleClients.set(clientId, message.url);
-						else if (navigate) staleClients.delete(clientId);
-						await postTo(clientId, message);
-					},
-					offline: offlinePage
-				})
-			);
-			return;
-		}
-		case 'offline-fallback':
-			// Only a failed navigation gets the offline page; the app's own errors pass through.
-			event.respondWith(
-				fetch(request).then(
-					(response) => (isGatewayFailure(response) ? offlinePage() : response),
-					() => offlinePage()
-				)
-			);
-			return;
-		case 'passthrough':
-			return;
+	url.hash = '';
+	if (url.origin !== self.location.origin) return;
+	// Its answer ends the session. A page asked for before it must not be saved afterwards.
+	if (request.method === 'POST' && url.pathname === '/logout') {
+		return event.respondWith(fetch(request).catch(offlinePage).finally(clear));
 	}
-});
-
-/**
- * Refetches a page and its data when the window regains focus. True when the server answered both,
- * whatever it said: after a redirect to /login, a 401 or a 404 the page must reload its data too.
- */
-async function revalidatePage(pageUrl: string): Promise<boolean> {
-	const url = new URL(pageUrl);
-	if (!isCacheableRequest(url, 'GET', self.location.origin)) return false;
-	const responses = await Promise.all([
-		fetchAndStore(io, cacheKey(url)),
-		fetchAndStore(io, cacheKey(dataUrl(url)))
-	]);
-	for (const response of responses) {
-		if (!response || (await isServerFailure(response))) return false;
-	}
-	return true;
-}
-
-self.addEventListener('message', (event) => {
-	const message = event.data as AppMessage | null;
-	const source = event.source instanceof Client ? event.source : null;
-	if (message?.type === CLEAR_DATA_CACHES) {
-		event.waitUntil(clearDataCaches());
-	} else if (message?.type === REVALIDATE) {
-		event.waitUntil(
-			(async () => {
-				const updated = await revalidatePage(message.url);
-				const url = pageKey(new URL(message.url));
-				const reply: WorkerMessage = { type: REVALIDATED, updated, url };
-				source?.postMessage(reply);
-			})()
+	if (request.method !== 'GET') return;
+	if (url.pathname.startsWith('/_app/immutable/')) {
+		// From any build we hold: a saved page may be older than this worker.
+		event.respondWith(caches.match(url.pathname).then((hit) => hit ?? fetch(request)));
+	} else if (PRECACHED.has(url.pathname)) {
+		event.respondWith(
+			caches
+				.match(url.pathname, { cacheName: filesOf(version) })
+				.then((hit) => hit ?? fetch(request))
 		);
-	} else if (message?.type === CACHE_STATUS && source) {
-		const url = staleClients.get(source.id);
-		if (url === undefined) return;
-		staleClients.delete(source.id);
-		const reply: WorkerMessage = { type: SERVED_FROM_CACHE, url };
-		source.postMessage(reply);
+	} else if (request.mode === 'navigate' || opensOffline(url) || LOGIN.test(url.pathname)) {
+		event.respondWith(loadPage(event, url));
 	}
 });

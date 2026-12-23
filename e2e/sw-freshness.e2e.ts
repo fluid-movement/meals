@@ -1,55 +1,52 @@
 // The service worker's offline side of the freshness contract (README): with the network gone or
-// the server failing, visited pages and their data come from the cache and the stale banner says so.
+// the server failing, visited pages open as the saved copy and the stale banner says so.
 import { expect, test } from '@playwright/test';
 import { de, t } from '../src/lib/i18n/de';
 import { FIXTURE_PLANNED_MEAL, fixtureIds } from './fixture';
 import { cachedPaths, expectControlled, focusWindow, login } from './sw';
 import { E2E_USER } from './user';
 
-test('offline: visited pages render from the cache with the stale banner', async ({
+test('offline: pages reached by tapping open as saved copies with the stale banner', async ({
 	page,
 	context
 }) => {
 	const banner = page.getByRole('status').filter({ hasText: de.offline.stale });
 	const nav = (name: string) => page.getByRole('link', { name, exact: true });
-	const mealsHeading = page.getByRole('heading', { level: 1, name: de.meals.title });
-	const planHeading = page.getByRole('heading', { level: 1, name: de.plan.title });
+	const heading = (name: string) => page.getByRole('heading', { level: 1, name });
+	const meal = page.getByRole('main').getByRole('link', { name: /Linsensuppe/ });
+	const mealPath = `/meals/${fixtureIds().meals.Linsensuppe}`;
 
 	await login(page);
 	await expectControlled(page);
 
-	// Warm: a full load caches the /meals document, client navigations fill the data entries.
-	await page.goto('/meals');
-	await nav(de.nav.plan).click();
-	await expect(planHeading).toBeVisible();
+	// Only by tapping: no page load saves these.
+	await nav(de.nav.wishes).click();
+	await expect(heading(de.requests.title)).toBeVisible();
 	await nav(de.nav.meals).click();
-	await expect(mealsHeading).toBeVisible();
+	await meal.click();
+	await expect(heading('Linsensuppe')).toBeVisible();
 	await expect
 		.poll(() => cachedPaths(page))
-		.toEqual(expect.arrayContaining(['/meals', '/meals/__data.json', '/plan/__data.json']));
+		.toEqual(expect.arrayContaining(['/meals', mealPath, '/requests']));
 	await expect(banner).toHaveCount(0);
 
 	// setOffline reaches the worker's own fetch() in this Playwright version: the unvisited route
 	// below gets the worker's offline page, which proves the network is really off for it.
 	await context.setOffline(true);
 
-	await nav(de.nav.plan).click();
-	await expect(planHeading).toBeVisible();
-	await expect(page.getByText(FIXTURE_PLANNED_MEAL)).toBeVisible();
-	await expect(banner).toBeVisible();
-
 	await nav(de.nav.meals).click();
-	await expect(mealsHeading).toBeVisible();
-	await page.reload();
-	await expect(mealsHeading).toBeVisible();
-	await expect(page.getByRole('link', { name: /Linsensuppe/ })).toBeVisible();
+	await expect(meal).toBeVisible();
+	await expect(banner).toBeVisible();
+	await meal.click();
+	await expect(heading('Linsensuppe')).toBeVisible();
+	await expect(banner).toBeVisible();
+	await nav(de.nav.wishes).click();
+	await expect(heading(de.requests.title)).toBeVisible();
 	await expect(banner).toBeVisible();
 
-	// Back online, the next data request comes from the network and the banner goes away.
+	// Back online the open page refreshes by itself.
 	await context.setOffline(false);
-	await nav(de.nav.plan).click();
-	await expect(planHeading).toBeVisible();
-	await expect(banner).toHaveCount(0, { timeout: 1000 });
+	await expect(banner).toHaveCount(0);
 
 	await context.setOffline(true);
 	await page.goto('/tags');
@@ -67,13 +64,11 @@ test('server errors: a focus refresh keeps the open plan and shows the stale ban
 	await expectControlled(page);
 	await page.goto('/plan');
 	await focusWindow(page);
-	await expect
-		.poll(() => cachedPaths(page))
-		.toEqual(expect.arrayContaining(['/plan', '/plan/__data.json']));
+	await expect.poll(() => cachedPaths(page)).toContain('/plan');
 	await expect(planned).toBeVisible();
 	await expect(banner).toHaveCount(0);
 
-	// A proxy's answer during a redeploy, given to the worker's own requests.
+	// A proxy's answer during a redeploy, to the page and to the worker.
 	let workerHits = 0;
 	const isPlan = (url: URL) => url.pathname === '/plan' || url.pathname === '/plan/__data.json';
 	await context.route(isPlan, async (route) => {
@@ -83,11 +78,11 @@ test('server errors: a focus refresh keeps the open plan and shows the stale ban
 
 	await focusWindow(page);
 	await expect(banner).toBeVisible();
-	expect(workerHits).toBeGreaterThan(0);
 	await expect(planned).toBeVisible();
 
 	// A page load during the outage shows the cached page, too.
 	await page.reload();
+	expect(workerHits).toBeGreaterThan(0);
 	await expect(planned).toBeVisible();
 	await expect(banner).toBeVisible();
 
@@ -141,8 +136,7 @@ test('the built app is controlled by the worker after login and a reload', async
 	expect(controlled).toBe(true);
 });
 
-// Without a worker the page checks on focus that the server answers, then reloads its data
-// (refreshPage), as it does when the worker reports a successful revalidation.
+// The refresh does not need a worker.
 test.describe('focus refresh', () => {
 	test.use({ serviceWorkers: 'block' });
 

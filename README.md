@@ -71,44 +71,40 @@ pnpm cli user create anna # prompts for the password; or pipe it with --password
 
 ### Service worker and freshness
 
-The service worker (`src/service-worker/`, rules in `src/lib/sw/`) runs only in the production
-build; `pnpm dev` never registers it and removes one left over from an earlier session (deleting
-its `data-*`/`static-*` caches and reloading the tab once).
+The service worker (`src/service-worker/index.ts`) runs only in the production build; `pnpm dev`
+never registers it and removes one left over from a production build, with its caches. The app's side
+is `src/lib/sw/client.svelte.ts`, the page lists are in `src/lib/sw/pages.ts`. App and worker exchange
+no messages.
 
-Freshness contract: while the server is healthy, data and pages are always fresh. The cache answers
-only when the network or the server fails, or when a page load is slow.
+**Contract:** while the server is healthy, data and pages are always fresh. A saved page is shown only
+when a page load gets no answer, a server failure (status 500 or above, or a proxy's 404), or takes
+over 3 s. A banner then says so, until the next good answer.
 
-A **server failure** counts like a network error. It is any answer with status 500-599 (the app's
-own 500, or a proxy's 502/503/504 during a redeploy) or a `__data.json` reply with an error node of
-status 500 or higher (SvelteKit answers a failing `load` with status 200). A 4xx is an answer, not
-a failure: a 404 is shown, and a 401 or a redirect to `/login` clears the data caches.
+- **Which pages open offline:** `/plan`, `/meals` without a filter, `/meals/[id]` and `/requests`, once
+  opened in any way; the 50 opened last are kept. A filtered `/meals` falls back to the saved
+  `/meals`. Every other page gets the German offline page. A tap while offline is a full page load.
+- **How a page is saved:** as a whole, in the cache `data-pages`. After its data has arrived (a tap, a
+  change, a refresh) the app asks for the page once more, and the worker saves the answer, so the copy
+  shows what the app showed last. Data requests are never cached.
+- **Refresh:** after a change, on focus, on reconnect, when a saved page opens, and when an undo toast
+  ends. It asks for the page's data and applies exactly that answer, only if it is good data of the
+  page's own build. Otherwise the page stays as it is and shows the banner; there is no retry timer.
+  Besides the pages above, `/plan/[date]`, `/search`, `/tags` and `/stats` refresh on focus. Pages
+  with forms, `/login` and `/surprise` never do.
+- **An ended session** leaves the page and everything typed in place; a message offers the login in a
+  new tab.
+- **A new build:** the page loads in full by itself, but not while something is typed, a save is
+  running or an undo is on offer; the banner shows meanwhile. A tap loads in full at once, except in a
+  live search with typed text.
+- **Build files** stay in `static-<build>` as long as a saved page names that build (`data-build` in
+  `src/app.html`), so saved pages survive a deploy. "Older" compares build versions, so keep
+  SvelteKit's default version, a timestamp.
+- **Saved pages are deleted** when the login page has answered, and after a logout. Nothing else
+  deletes them: until the login page was opened, an expired session leaves them readable on the
+  device.
 
-- `__data.json` requests of the cached pages (`/meals`, `/meals/[id]`, `/plan`, `/requests`) are
-  network-first with no timeout and fall back to the cache on a network error or a server failure.
-- Page loads of those pages are network-first with a ~3 s timeout. On a timeout, a network error or
-  a server failure the cached page is shown; after a timeout, a late successful response still
-  updates the cache and tells the page to reload its data. On a very slow connection a client
-  navigation waits for the network (accepted trade-off).
-- Without a cached copy, a page load that fails on the network or is answered with 502, 503 or 504
-  gets the worker's German offline page, on every page. Any other answer, including the app's own
-  500, is passed through unchanged.
-- Whenever the open page shows a saved copy, a banner at the top says so; it goes away with the next
-  successful network answer for that page.
-- Refresh on focus is a separate rule from offline caching: when the window regains focus, the
-  cached pages plus `/plan/[date]`, `/search`, `/tags` and `/stats` reload their data. These four
-  are not available offline. Pages with forms (`/meals/new`, `/meals/[id]/edit`, `/settings/data`),
-  `/login` and `/surprise` are never refreshed on focus.
-- A focus refresh that fails leaves the open page exactly as it is and shows the banner; the next
-  focus tries again (there is no retry timer).
-- A refresh (after a change or on focus) applies only good data from the app. When the session has
-  expired, the page and everything typed stay, and a message offers the login in a new tab.
-- Partial data replies (`x-sveltekit-invalidated` with a `0`) and replies with an error node are
-  never stored as the page's entry.
-- The worker passes POST requests through; it never caches or retries them.
-- Logout clears the data caches, and no response that started before the clear is written back.
-
-A cached page that always fails with 500 (a bug, not an outage) keeps showing its old copy with the
-banner instead of an error page. The server log has the error.
+A page that always fails with 500 (a bug, not an outage) keeps showing its old copy with the banner.
+The server log has the error.
 
 A stale worker from an old build or an earlier dev session can still answer requests: a hard
 reload does not bypass it. Check DevTools > Application > Service Workers, click Unregister, then
@@ -180,7 +176,7 @@ src/routes/            pages: meals, search, plan, requests, surprise, stats, ta
 src/lib/server/        data modules (household-scoped queries), auth, DB (Postgres) and migrations
 src/lib/components/    UI, shadcn-svelte components in ui/
 src/lib/i18n/de.ts     all German UI strings
-src/service-worker/    offline caching (rules in src/lib/sw)
+src/service-worker/    offline copies of visited pages (app side in src/lib/sw)
 src/cli/               user-management CLI
 drizzle/               SQL migrations
 e2e/                   Playwright tests

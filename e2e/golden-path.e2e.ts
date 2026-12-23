@@ -6,7 +6,7 @@ import { de, t } from '../src/lib/i18n/de';
 import { formatLongDate } from '../src/lib/i18n/format';
 import { today } from '../src/lib/date';
 import { E2E_TIMEZONE } from './user';
-import { dataCaches, expectControlled, login } from './sw';
+import { cachedPaths, expectControlled, login } from './sw';
 
 const FRESH = { timeout: 1000 };
 
@@ -152,10 +152,11 @@ test('create, edit, heart, plan, request, import dry run and logout stay fresh',
 	await expect(page.getByText(de.offline.stale)).toHaveCount(0);
 	expect(await staleSeen()).toBe(false);
 
-	// Logout: back on /login with the data caches gone.
+	// Logout: back on /login with the saved pages gone.
 	await page.getByRole('button', { name: de.nav.moreMenu }).click();
+	expect(await cachedPaths(page)).toContain('/meals');
 	await page.getByRole('menuitem', { name: de.nav.logout }).click();
 	await expect(page).toHaveURL('/login');
-	await expect.poll(() => dataCaches(page)).toEqual([]);
+	await expect.poll(() => cachedPaths(page)).toEqual([]);
 	expect(await staleSeen()).toBe(false);
 });
