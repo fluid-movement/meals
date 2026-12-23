@@ -1,12 +1,12 @@
-// The refresh after a change, seen through a heart: whatever a slow navigation has read before the
-// change was stored, the heart ends with what is stored.
+// The refresh of the open page, seen through a heart: whatever was read before a change was stored, and
+// however late it arrives, the heart ends with what is stored.
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import LikeButton from '#lib/components/meals/like-button.svelte';
 import { t } from '#lib/i18n/de.ts';
 import { pending } from '#lib/test/forms-stub.ts';
-import { refreshPage } from './client.svelte.ts';
+import { freshness, refreshPage } from './client.svelte.ts';
 
 const kit = vi.hoisted(() => ({
 	navigating: { complete: null as Promise<void> | null },
@@ -107,4 +107,36 @@ it('starts again when the address changed while it asked', async () => {
 	stored = false;
 	await refreshPage();
 	await expect.element(heart).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('drops the late answer of an older refresh', async () => {
+	await openPage();
+	let release = () => {};
+	hold = new Promise((resolve) => (release = resolve));
+	const older = refreshPage();
+	await vi.waitFor(() => expect(asked).toHaveLength(1));
+
+	stored = true;
+	hold = null;
+	await refreshPage();
+	await expect.element(heart).toHaveAttribute('aria-pressed', 'true');
+	release();
+	await older;
+	await expect.element(heart).toHaveAttribute('aria-pressed', 'true');
+	expect(kit.refreshAll).toHaveBeenCalledTimes(1);
+});
+
+it('does not apply a data reply with a server error, although its status is 200', async () => {
+	await openPage();
+	await refreshPage();
+	expect(freshness.stale).toBe(false);
+	kit.refreshAll.mockClear();
+	const nodes = [
+		{ type: 'data', data: {} },
+		{ type: 'error', error: { status: 500 } }
+	];
+	vi.stubGlobal('fetch', () => Promise.resolve(Response.json({ type: 'data', nodes })));
+	await refreshPage();
+	expect(kit.refreshAll).not.toHaveBeenCalled();
+	expect(freshness.stale).toBe(true);
 });
