@@ -11,6 +11,7 @@
 	import { de, t } from '#lib/i18n/de.ts';
 	import { TAG_NAME_MAX } from '#lib/meal-schema.ts';
 	import { normalizeName } from '#lib/normalize.ts';
+	import { groupTags } from '#lib/tag-groups.ts';
 	import { categoryIdOf, NO_CATEGORY } from '#lib/category-choice.ts';
 
 	type Picked = { id: string | null; name: string; category_id: string | null };
@@ -75,21 +76,7 @@
 		}
 	}
 
-	const groups = $derived(
-		[
-			...categories.map((c) => ({ key: c.id, label: c.name })),
-			{ key: null, label: p.uncategorized }
-		]
-			.map((g) => ({
-				...g,
-				tags: tags.filter((tag) =>
-					g.key === null
-						? !categories.some((c) => c.id === tag.category_id)
-						: tag.category_id === g.key
-				)
-			}))
-			.filter((g) => g.tags.length > 0)
-	);
+	const groups = $derived(groupTags(tags, categories));
 
 	function toggle(tag: Tag) {
 		if (isPicked(tag)) picked = picked.filter((x) => x.id !== tag.id);

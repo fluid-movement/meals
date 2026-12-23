@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -9,7 +10,6 @@
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { formatDayShort, formatTimestamp } from '#lib/i18n/format.ts';
-	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import { submitForm } from '#lib/submit-form.ts';
 	import { undoToast } from '#lib/undo-toast.ts';
 	import type { RemovedRequest } from '#lib/server/requests.ts';
@@ -54,22 +54,7 @@
 		{#each data.requests as r (r.id)}
 			<li class="flex flex-col gap-3 card-surface">
 				<div class="flex items-center gap-3">
-					{#if isHttpsUrl(r.meal.image)}
-						<img
-							src={r.meal.image}
-							alt=""
-							loading="lazy"
-							referrerpolicy="no-referrer"
-							class="size-12 shrink-0 rounded-card-inner object-cover"
-						/>
-					{:else}
-						<span
-							aria-hidden="true"
-							class="flex size-12 shrink-0 items-center justify-center rounded-card-inner bg-accent text-accent-foreground"
-						>
-							<icons.meal aria-hidden="true" class="size-6 shrink-0" />
-						</span>
-					{/if}
+					<MealThumb image={r.meal.image} size="md" />
 					<div class="flex min-w-0 flex-col">
 						<a
 							href={resolve('/meals/[id]', { id: r.meal.id })}

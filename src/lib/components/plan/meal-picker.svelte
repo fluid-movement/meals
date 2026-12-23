@@ -5,9 +5,10 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
-	import { isHttpsUrl, MEAL_LIMITS } from '#lib/meal-schema.ts';
+	import { MEAL_LIMITS } from '#lib/meal-schema.ts';
 	import { normalizeName } from '#lib/normalize.ts';
 	import type { PlanSlot } from '#lib/plan-view.ts';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -97,22 +98,7 @@
 				<input type="hidden" name="slot" value={target.slot} />
 				{#each matches as meal (meal.id)}
 					<button type="submit" name="meal_id" value={meal.id} class={row}>
-						{#if isHttpsUrl(meal.image)}
-							<img
-								src={meal.image}
-								alt=""
-								loading="lazy"
-								referrerpolicy="no-referrer"
-								class="size-9 shrink-0 rounded-xl object-cover"
-							/>
-						{:else}
-							<span
-								aria-hidden="true"
-								class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
-							>
-								<icons.meal aria-hidden="true" class="size-5 shrink-0" />
-							</span>
-						{/if}
+						<MealThumb image={meal.image} />
 						<span class="min-w-0 truncate">{meal.name}</span>
 					</button>
 				{/each}

@@ -2,22 +2,17 @@
 	import { page } from '$app/state';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import FilterPanel from '#lib/components/app/filter-panel.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
 	import MealListItem from '#lib/components/meals/meal-list-item.svelte';
 	import MealRowMenu from '#lib/components/meals/meal-row-menu.svelte';
-	import TagChip from '#lib/components/search/tag-chip.svelte';
-	import { chip } from '#lib/components/app/chip.ts';
-	import { Toggle } from '#lib/components/ui/toggle/index.js';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
-	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { urlFilters } from '#lib/url-filters.svelte.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { icons } from '#lib/components/app/icons.ts';
-	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
-	import { isFiltered, tagStateOf, withTagState, type TagState } from '#lib/search-filters.ts';
+	import { isFiltered } from '#lib/search-filters.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -28,22 +23,6 @@
 	const filters = urlFilters('/search', () => data.filters);
 	const { inputs } = filters;
 
-	const groups = $derived(
-		[
-			...data.categories.map((c) => ({ key: c.id, label: c.name })),
-			{ key: null, label: de.tags.picker.uncategorized }
-		]
-			.map((g) => ({
-				...g,
-				tags: data.tags.filter((tag) =>
-					g.key === null
-						? !data.categories.some((c) => c.id === tag.category_id)
-						: tag.category_id === g.key
-				)
-			}))
-			.filter((g) => g.tags.length > 0)
-	);
-
 	const active = $derived(isFiltered(filters.current));
 
 	// Form actions keep the current filters in the URL while posting.
@@ -52,10 +31,6 @@
 	let assignOpen = $state(false);
 	// A copy, not a lookup: a refresh that drops the meal from the results must not close the sheet.
 	let assigning = $state.raw<{ id: string; name: string } | null>(null);
-
-	const effortValue = $derived(
-		filters.current.effort === null ? 'any' : String(filters.current.effort)
-	);
 </script>
 
 <svelte:head>
@@ -87,90 +62,15 @@
 		/>
 	</div>
 
-	{#if groups.length > 0}
-		<fieldset class="flex flex-col gap-3">
-			<legend class="inline-flex items-center gap-1.5 font-medium">
-				<icons.tag aria-hidden="true" class="size-4 shrink-0" />{de.search.tags}
-			</legend>
-			<p class="text-sm text-muted-foreground">{de.search.tagsHint}</p>
-			{#each groups as group (group.key)}
-				<div class="flex flex-col gap-2">
-					<h2 class="text-sm font-medium text-muted-foreground">{group.label}</h2>
-					<div class="flex flex-wrap gap-2">
-						{#each group.tags as tag (tag.id)}
-							<TagChip
-								name={tag.name}
-								state={tagStateOf(filters.current, tag.id)}
-								onchange={(state: TagState) =>
-									filters.change((f) => withTagState(f, tag.id, state))}
-							/>
-						{/each}
-					</div>
-				</div>
-			{/each}
-		</fieldset>
-	{/if}
-
-	<div class="flex flex-col gap-2">
-		<label for="search-minutes" class="inline-flex items-center gap-1.5 font-medium">
-			<icons.time aria-hidden="true" class="size-4 shrink-0" />{de.search.maxMinutes}
-		</label>
-		<Input
-			id="search-minutes"
-			type="number"
-			enterkeyhint="done"
-			inputmode="numeric"
-			min="1"
-			bind:value={inputs.values.maxMinutes}
-			oninput={inputs.typed}
-			onkeydown={inputs.onenter}
-			class="w-40"
-		/>
-		<p class="text-sm text-muted-foreground">{de.search.maxMinutesHint}</p>
-	</div>
-
-	<fieldset class="flex flex-col gap-2">
-		<legend id="effort-legend" class="mb-1 inline-flex items-center gap-1.5 font-medium">
-			<icons.effort aria-hidden="true" class="size-4 shrink-0" />{de.search.effort}
-		</legend>
-		<!-- Client state (the URL): tapping the chosen chip again ("") keeps it chosen. -->
-		<ToggleGroup.Root
-			type="single"
-			bind:value={
-				() => effortValue,
-				(v) => {
-					if (v) filters.change((f) => ({ ...f, effort: v === 'any' ? null : Number(v) }));
-				}
-			}
-			spacing={2}
-			aria-labelledby="effort-legend"
-			class="flex-wrap"
-		>
-			<ToggleGroup.Item value="any" class={chip}>{de.search.effortAny}</ToggleGroup.Item>
-			{#each [1, 2, 3] as level (level)}
-				<ToggleGroup.Item value={String(level)} class={chip}>
-					<EffortIndicator {level} decorative />
-					{de.meals.effort[level as 1 | 2 | 3]}
-				</ToggleGroup.Item>
-			{/each}
-		</ToggleGroup.Root>
-	</fieldset>
-
-	<div class="flex flex-wrap items-center gap-2">
-		<Toggle
-			pressed={filters.current.liked}
-			onPressedChange={(liked: boolean) => filters.change((f) => ({ ...f, liked }))}
-			class={chip}
-		>
-			<icons.like aria-hidden="true" class="size-4 shrink-0" />
-			{de.search.liked}
-		</Toggle>
-		{#if active}
-			<Button type="button" variant="ghost" onclick={filters.reset}>
-				{de.search.reset}
-			</Button>
-		{/if}
-	</div>
+	<FilterPanel
+		{filters}
+		tags={data.tags}
+		categories={data.categories}
+		{active}
+		labels={de.search}
+		groupHeadings
+		enterkeyhint="done"
+	/>
 </form>
 
 <p class="mb-3 text-sm text-muted-foreground" aria-live="polite">

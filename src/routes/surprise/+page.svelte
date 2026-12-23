@@ -3,20 +3,15 @@
 	import { resolve } from '$app/paths';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import FilterPanel from '#lib/components/app/filter-panel.svelte';
+	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
-	import TagChip from '#lib/components/search/tag-chip.svelte';
-	import { chip } from '#lib/components/app/chip.ts';
-	import { Toggle } from '#lib/components/ui/toggle/index.js';
-	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import { urlFilters } from '#lib/url-filters.svelte.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { icons } from '#lib/components/app/icons.ts';
-	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de } from '#lib/i18n/de.ts';
-	import { isHttpsUrl } from '#lib/meal-schema.ts';
-	import { isFiltered, tagStateOf, withTagState, type TagState } from '#lib/search-filters.ts';
+	import { isFiltered } from '#lib/search-filters.ts';
 	import { pickWeighted } from '#lib/suggest.ts';
 	import type { PageProps } from './$types';
 
@@ -42,23 +37,6 @@
 	const filters = urlFilters('/surprise', () => data.filters, {
 		onchange: () => (pickedId = null)
 	});
-	const { inputs } = filters;
-
-	const groups = $derived(
-		[
-			...data.categories.map((c) => ({ key: c.id, label: c.name })),
-			{ key: null, label: de.tags.picker.uncategorized }
-		]
-			.map((g) => ({
-				...g,
-				tags: data.tags.filter((tag) =>
-					g.key === null
-						? !data.categories.some((c) => c.id === tag.category_id)
-						: tag.category_id === g.key
-				)
-			}))
-			.filter((g) => g.tags.length > 0)
-	);
 
 	// This page has no text control, so a `q` in the URL does not count as an active filter.
 	const active = $derived(isFiltered({ ...filters.current, q: '' }));
@@ -69,10 +47,6 @@
 	const actionUrl = (name: string) => `${page.url.search ? `${page.url.search}&` : '?'}/${name}`;
 
 	let assignOpen = $state(false);
-
-	const effortValue = $derived(
-		filters.current.effort === null ? 'any' : String(filters.current.effort)
-	);
 </script>
 
 <svelte:head>
@@ -104,21 +78,7 @@
 				{de.suggest.pick}
 			</Button>
 		{:else}
-			{#if isHttpsUrl(picked.image)}
-				<img
-					src={picked.image}
-					alt=""
-					referrerpolicy="no-referrer"
-					class="size-32 rounded-3xl object-cover"
-				/>
-			{:else}
-				<div
-					class="flex size-32 items-center justify-center rounded-3xl bg-muted text-muted-foreground"
-					aria-hidden="true"
-				>
-					<icons.meal aria-hidden="true" class="size-12 shrink-0" />
-				</div>
-			{/if}
+			<MealThumb image={picked.image} size="lg" />
 			<h2 class="font-display text-2xl font-semibold" aria-live="polite">
 				{picked.name}
 			</h2>
@@ -136,85 +96,14 @@
 	</section>
 
 	<div class="flex flex-col gap-5">
-		{#if groups.length > 0}
-			<fieldset class="flex flex-col gap-3">
-				<legend class="inline-flex items-center gap-1.5 font-medium">
-					<icons.tag aria-hidden="true" class="size-4 shrink-0" />{de.suggest.tags}
-				</legend>
-				{#each groups as group (group.key)}
-					<div class="flex flex-wrap gap-2">
-						{#each group.tags as tag (tag.id)}
-							<TagChip
-								name={tag.name}
-								state={tagStateOf(filters.current, tag.id)}
-								onchange={(state: TagState) =>
-									filters.change((f) => withTagState(f, tag.id, state))}
-							/>
-						{/each}
-					</div>
-				{/each}
-			</fieldset>
-		{/if}
-
-		<div class="flex flex-col gap-2">
-			<label for="surprise-minutes" class="inline-flex items-center gap-1.5 font-medium">
-				<icons.time aria-hidden="true" class="size-4 shrink-0" />{de.suggest.maxMinutes}
-			</label>
-			<Input
-				id="surprise-minutes"
-				type="number"
-				inputmode="numeric"
-				min="1"
-				bind:value={inputs.values.maxMinutes}
-				oninput={inputs.typed}
-				onkeydown={inputs.onenter}
-				enterkeyhint="search"
-				class="w-40"
-			/>
-		</div>
-
-		<fieldset class="flex flex-col gap-2">
-			<legend id="effort-legend" class="mb-1 inline-flex items-center gap-1.5 font-medium">
-				<icons.effort aria-hidden="true" class="size-4 shrink-0" />{de.suggest.effort}
-			</legend>
-			<!-- Client state (the URL): tapping the chosen chip again ("") keeps it chosen. -->
-			<ToggleGroup.Root
-				type="single"
-				bind:value={
-					() => effortValue,
-					(v) => {
-						if (v) filters.change((f) => ({ ...f, effort: v === 'any' ? null : Number(v) }));
-					}
-				}
-				spacing={2}
-				aria-labelledby="effort-legend"
-				class="flex-wrap"
-			>
-				<ToggleGroup.Item value="any" class={chip}>{de.search.effortAny}</ToggleGroup.Item>
-				{#each [1, 2, 3] as level (level)}
-					<ToggleGroup.Item value={String(level)} class={chip}>
-						<EffortIndicator {level} decorative />
-						{de.meals.effort[level as 1 | 2 | 3]}
-					</ToggleGroup.Item>
-				{/each}
-			</ToggleGroup.Root>
-		</fieldset>
-
-		<div class="flex flex-wrap items-center gap-2">
-			<Toggle
-				pressed={filters.current.liked}
-				onPressedChange={(liked: boolean) => filters.change((f) => ({ ...f, liked }))}
-				class={chip}
-			>
-				<icons.like aria-hidden="true" class="size-4 shrink-0" />
-				{de.suggest.liked}
-			</Toggle>
-			{#if active}
-				<Button type="button" variant="ghost" onclick={filters.reset}>
-					{de.suggest.reset}
-				</Button>
-			{/if}
-		</div>
+		<FilterPanel
+			{filters}
+			tags={data.tags}
+			categories={data.categories}
+			{active}
+			labels={de.suggest}
+			enterkeyhint="search"
+		/>
 	</div>
 {/if}
 

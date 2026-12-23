@@ -5,10 +5,10 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { de } from '#lib/i18n/de.ts';
-	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import { submitForm } from '#lib/submit-form.ts';
 
 	type StripMeal = { id: string; name: string; image: string | null };
@@ -66,22 +66,7 @@
 					value={meal.id}
 					class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted"
 				>
-					{#if isHttpsUrl(meal.image)}
-						<img
-							src={meal.image}
-							alt=""
-							loading="lazy"
-							referrerpolicy="no-referrer"
-							class="size-9 shrink-0 rounded-xl object-cover"
-						/>
-					{:else}
-						<span
-							aria-hidden="true"
-							class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
-						>
-							<icons.meal aria-hidden="true" class="size-5 shrink-0" />
-						</span>
-					{/if}
+					<MealThumb image={meal.image} />
 					<span class="min-w-0 truncate">{meal.name}</span>
 				</button>
 			{/each}

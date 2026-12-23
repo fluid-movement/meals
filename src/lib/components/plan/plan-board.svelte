@@ -2,12 +2,12 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import RediscoverStrip from '#lib/components/rediscover-strip.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { submitForm, toastGone } from '#lib/submit-form.ts';
-	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import type { PlanSlot } from '#lib/plan-view.ts';
 	import { cn } from '#lib/utils.js';
 	import DayCard from './day-card.svelte';
@@ -154,22 +154,7 @@
 							value={r.id}
 							class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted"
 						>
-							{#if isHttpsUrl(r.meal.image)}
-								<img
-									src={r.meal.image}
-									alt=""
-									loading="lazy"
-									referrerpolicy="no-referrer"
-									class="size-9 shrink-0 rounded-xl object-cover"
-								/>
-							{:else}
-								<span
-									aria-hidden="true"
-									class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground"
-								>
-									<icons.meal aria-hidden="true" class="size-5 shrink-0" />
-								</span>
-							{/if}
+							<MealThumb image={r.meal.image} />
 							<span class="min-w-0 truncate">{r.meal.name}</span>
 						</button>
 					{/each}

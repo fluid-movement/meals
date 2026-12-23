@@ -2,10 +2,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
+	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
-	import { isHttpsUrl } from '#lib/meal-schema.ts';
 
 	type Item = {
 		id: string;
@@ -36,22 +36,11 @@
 		>
 			{meal.name}
 		</span>
-		{#if isHttpsUrl(meal.image)}
-			<img
-				src={meal.image}
-				alt=""
-				loading="lazy"
-				referrerpolicy="no-referrer"
-				class="col-start-1 row-start-2 mr-2 size-8 rounded-xl object-cover sm:row-span-2 sm:row-start-1 sm:mr-3 sm:size-12 sm:rounded-card-inner"
-			/>
-		{:else}
-			<span
-				aria-hidden="true"
-				class="col-start-1 row-span-2 row-start-1 mr-3 hidden size-12 items-center justify-center rounded-card-inner bg-accent text-accent-foreground sm:flex"
-			>
-				<icons.meal aria-hidden="true" class="size-6 shrink-0" />
-			</span>
-		{/if}
+		<MealThumb
+			image={meal.image}
+			size="row"
+			class="col-start-1 row-start-2 mr-2 sm:row-span-2 sm:row-start-1 sm:mr-3"
+		/>
 		<span
 			class="col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-muted-foreground"
 		>
