@@ -2,6 +2,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { on } from 'svelte/events';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
@@ -192,27 +193,38 @@
 	{/if}
 
 	{#if groups.length > 0}
-		<div class="flex flex-col gap-2">
-			<p class="text-sm font-medium text-muted-foreground">{p.available}</p>
-			{#each groups as group (group.key ?? 'none')}
-				<div class="flex flex-col gap-1">
-					<p class="text-xs text-muted-foreground">{group.label}</p>
-					<ul class="flex flex-wrap gap-2">
-						{#each group.tags as tag (tag.id)}
-							<li>
-								<Toggle
-									pressed={isPicked(tag)}
-									onPressedChange={() => toggle(tag)}
-									class={choiceChip}
-								>
-									{tag.name}
-								</Toggle>
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{/each}
-		</div>
+		<!-- Closed until asked for: the chosen tags are listed above. -->
+		<Collapsible.Root>
+			<Collapsible.Trigger
+				class="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-full px-1 text-left text-sm font-medium text-muted-foreground outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+			>
+				<span>{p.available}</span>
+				<icons.expand
+					aria-hidden="true"
+					class="size-5 shrink-0 transition-transform group-data-[state=open]:rotate-180"
+				/>
+			</Collapsible.Trigger>
+			<Collapsible.Content class="flex flex-col gap-2">
+				{#each groups as group (group.key ?? 'none')}
+					<div class="flex flex-col gap-1">
+						<p class="text-xs text-muted-foreground">{group.label}</p>
+						<ul class="flex flex-wrap gap-2">
+							{#each group.tags as tag (tag.id)}
+								<li>
+									<Toggle
+										pressed={isPicked(tag)}
+										onPressedChange={() => toggle(tag)}
+										class={choiceChip}
+									>
+										{tag.name}
+									</Toggle>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/each}
+			</Collapsible.Content>
+		</Collapsible.Root>
 	{/if}
 
 	<div class="flex flex-col gap-2 sm:flex-row sm:items-end">

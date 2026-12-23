@@ -10,6 +10,7 @@
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { actionErrorMessage, isLoginRedirect } from '#lib/action-errors.ts';
+	import { focusInvalid } from '#lib/focus-invalid.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { keepMealDraft, takeMealDraft, type MealDraft } from '#lib/meal-draft.ts';
 	import type { PageProps } from './$types';
@@ -44,7 +45,7 @@
 	method="POST"
 	novalidate
 	class="flex flex-col gap-5"
-	{@attach fromAction(enhance, () => ({ action, formData }) => {
+	{@attach fromAction(enhance, () => ({ action, formData, formElement }) => {
 		submitting = true;
 		return async ({ result, update }) => {
 			if (isLoginRedirect(result)) keepMealDraft(action.pathname + action.search, formData);
@@ -54,7 +55,10 @@
 			if (result.type === 'error') toast.error(actionErrorMessage(result));
 			else if (result.type === 'failure' && typeof result.data?.error === 'string') {
 				toast.error(result.data.error);
-			} else await update({ reset: false });
+			} else {
+				await update({ reset: false });
+				if (result.type === 'failure') await focusInvalid(formElement);
+			}
 			submitting = false;
 		};
 	})}

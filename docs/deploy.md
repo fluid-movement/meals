@@ -45,10 +45,9 @@ Application:
     origin check.
   - Optional: `APP_TIMEZONE`, an IANA zone for "today" before the browser has reported its own.
     The image sets `Europe/Berlin` as its default; outside the image, unset means UTC.
-- [ ] **Healthcheck:** enabled, path `/healthz`, port `3000`. The image ships a Dockerfile
-      `HEALTHCHECK` on `/healthz` (the slim image has no curl or wget, so it uses node); Coolify
-      uses a Dockerfile healthcheck when one is present. `/healthz` runs `SELECT 1` and answers `ok`,
-      or `503` when the database is unreachable.
+- [ ] **Healthcheck:** leave Coolify's own health check **off**. The image brings its `HEALTHCHECK`
+      on `/healthz` (`SELECT 1`; `ok`, or `503` when the database is unreachable). Coolify's check
+      needs curl or wget in the container, which the slim image lacks, so the deployment fails.
 - [ ] **Rolling updates can stay on.** Migrations run at startup under a Postgres advisory lock, so
       an old and a new container starting side by side apply them exactly once. A container whose
       `DATABASE_URL` is wrong or unreachable exits at startup with a clear message, so Coolify keeps

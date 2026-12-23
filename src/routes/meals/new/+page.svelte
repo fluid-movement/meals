@@ -11,6 +11,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { actionErrorMessage, isLoginRedirect } from '#lib/action-errors.ts';
+	import { focusInvalid } from '#lib/focus-invalid.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { keepMealDraft, takeMealDraft, type MealDraft } from '#lib/meal-draft.ts';
 	import type { TagSuggestion } from '#lib/server/metadata-tags.ts';
@@ -44,7 +45,7 @@
 	method="POST"
 	novalidate
 	class="flex flex-col gap-5"
-	{@attach fromAction(enhance, () => ({ action, formData }) => {
+	{@attach fromAction(enhance, () => ({ action, formData, formElement }) => {
 		submitting = true;
 		const restoring = action.search.startsWith('?/restore');
 		return async ({ result, update }) => {
@@ -60,7 +61,10 @@
 			if (result.type === 'error') toast.error(actionErrorMessage(result));
 			else if (result.type === 'failure' && typeof result.data?.error === 'string') {
 				toast.error(result.data.error);
-			} else await update({ reset: false });
+			} else {
+				await update({ reset: false });
+				if (result.type === 'failure') await focusInvalid(formElement);
+			}
 			submitting = false;
 		};
 	})}

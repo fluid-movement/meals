@@ -8,7 +8,6 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import * as Select from '#lib/components/ui/select/index.js';
-	import Combobox from '#lib/components/app/combobox.svelte';
 	import { NO_CATEGORY } from '#lib/category-choice.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
@@ -18,40 +17,59 @@
 
 	let { data }: PageProps = $props();
 
+	type Tag = PageProps['data']['tags'][number];
+	type Category = PageProps['data']['categories'][number];
+
+	/**
+	 * What an open dialog shows and holds: a snapshot of its entity, taken when it opens, and the
+	 * input and error of its form. Refreshed data (focus refresh, the partner's rename or delete)
+	 * changes neither.
+	 */
 	type Dialogs =
-		| { kind: 'tag'; id: string }
-		| { kind: 'merge'; source: string; target: string }
-		| { kind: 'delete'; id: string }
-		| { kind: 'category'; id: string }
-		| { kind: 'deleteCategory'; id: string }
-		| null;
+		| { kind: 'tag'; tag: Tag; name: string; categoryId: string; error: string }
+		| { kind: 'merge'; source: Tag; target: Tag }
+		| { kind: 'delete'; tag: Tag }
+		| {
+				kind: 'category';
+				category: Category;
+				name: string;
+				targetId: string;
+				mergeable: boolean;
+				error: string;
+		  }
+		| { kind: 'deleteCategory'; category: Category };
 
-	// `open` is separate from the payload: the payload (and the content shown) stays until the
-	// close animation has finished.
+	// `open` is separate from the dialog: its content stays until the close animation has finished.
 	let open = $state(false);
-	let dialog = $state<Dialogs>(null);
-	// A refused name, shown inline in the form that sent it. Every opening has its own payload
-	// object, so the next dialog starts clean.
-	let refused = $state.raw<{ own: Dialogs; text: string } | null>(null);
+	let dialog = $state<Dialogs | null>(null);
 	let newCategory = $state('');
+	// A refused name of the new category, shown inline.
+	let newCategoryError = $state('');
 
-	// Field values of the dialogs, seeded every time a dialog opens (never kept from the last one).
-	// Refreshed data (focus refresh, the partner's rename) must not overwrite what is being typed.
-	let renameName = $state('');
-	let renameCategory = $state(NO_CATEGORY);
-	let mergeCategoryTarget = $state('');
-
-	function openDialog(next: NonNullable<Dialogs>) {
-		if (next.kind === 'tag') {
-			renameName = tagById.get(next.id)?.name ?? '';
-			renameCategory = tagById.get(next.id)?.category_id ?? NO_CATEGORY;
-		}
-		if (next.kind === 'category') {
-			renameName = data.categories.find((c) => c.id === next.id)?.name ?? '';
-			mergeCategoryTarget = data.categories.find((c) => c.id !== next.id)?.id ?? '';
-		}
+	function openDialog(next: Dialogs) {
 		dialog = next;
 		open = true;
+	}
+
+	const openRename = (tag: Tag) =>
+		openDialog({
+			kind: 'tag',
+			tag,
+			name: tag.name,
+			categoryId: tag.category_id ?? NO_CATEGORY,
+			error: ''
+		});
+
+	function openCategory(category: Category) {
+		const other = data.categories.find((c) => c.id !== category.id);
+		openDialog({
+			kind: 'category',
+			category,
+			name: category.name,
+			targetId: other?.id ?? '',
+			mergeable: other !== undefined,
+			error: ''
+		});
 	}
 
 	const s = de.tags;
@@ -60,25 +78,15 @@
 		data.categories.find((c) => c.id === id)?.name ?? s.noCategory;
 	const count = (n: number) => (n === 1 ? s.mealCountOne : t('tags.mealCount', { n }));
 
-	const dialogId = $derived(dialog && 'id' in dialog ? dialog.id : undefined);
-	const live = $derived({
-		current: dialogId ? tagById.get(dialogId) : undefined,
-		currentCategory: data.categories.find((c) => c.id === dialogId),
-		mergeSource: dialog?.kind === 'merge' ? tagById.get(dialog.source) : undefined,
-		mergeTarget: dialog?.kind === 'merge' ? tagById.get(dialog.target) : undefined
-	});
 	/** The entity of the dialog is no longer in the data. */
-	const gone = $derived(
-		dialog?.kind === 'merge'
-			? !live.mergeSource || !live.mergeTarget
-			: !live.current && !live.currentCategory
-	);
-	// Remembers what the open dialog showed, so a deleted or merged entity does not empty the
-	// dialog while it animates out.
-	// svelte-ignore state_referenced_locally
-	let lastOpen = live;
-	$effect.pre(() => {
-		if (open && !gone) lastOpen = live;
+	const gone = $derived.by(() => {
+		if (!dialog) return false;
+		if (dialog.kind === 'merge') {
+			return !tagById.has(dialog.source.id) || !tagById.has(dialog.target.id);
+		}
+		if ('tag' in dialog) return !tagById.has(dialog.tag.id);
+		const { id } = dialog.category;
+		return !data.categories.some((c) => c.id === id);
 	});
 	// The partner deleted it: an own action closes the dialog before the data are refreshed.
 	$effect(() => {
@@ -86,11 +94,9 @@
 		open = false;
 		toastGone(s.errors.notFound);
 	});
-	const view = $derived(open && !gone ? live : lastOpen);
-	const current = $derived(view.current);
-	const currentCategory = $derived(view.currentCategory);
-	const mergeSource = $derived(view.mergeSource);
-	const mergeTarget = $derived(view.mergeTarget);
+
+	const nameError = (data: Record<string, unknown> | null) =>
+		(data?.errors as { name?: string } | undefined)?.name ?? '';
 
 	/** For a form of the open dialog: a late answer never touches the next dialog. */
 	const submit = (success: string) => {
@@ -100,42 +106,30 @@
 			onsuccess: () => {
 				if (dialog === own) open = false;
 			},
-			onfailure: (data) => refuse(own, data)
+			onfailure: (data) => {
+				const text = nameError(data);
+				if (open && dialog === own) {
+					if (own && 'error' in own) own.error = text;
+				}
+				// A dialog closed meanwhile has no place for the message.
+				else if (text) toast.error(text);
+			}
 		});
 	};
 
-	/** Keeps a refused name for the form that sent it; `own` is its dialog, null the new category. */
-	function refuse(own: Dialogs, data: Record<string, unknown> | null) {
-		const text = (data?.errors as { name?: string } | undefined)?.name;
-		if (!text) {
-			if (refused?.own === own) refused = null;
-		}
-		// A dialog closed meanwhile has no place for the message.
-		else if (own && !(open && dialog === own)) toast.error(text);
-		else refused = { own, text };
-	}
-
 	/** Ties a name field to its inline message while there is one. */
-	const invalid = (own: Dialogs) =>
-		refused?.own === own ? { 'aria-invalid': true, 'aria-describedby': 'tags-name-error' } : {};
+	const invalid = (error: string, id: string) =>
+		error ? { 'aria-invalid': true, 'aria-describedby': id } : {};
 
 	const categoryOptions = $derived([
 		{ value: NO_CATEGORY, label: s.noCategory },
 		...data.categories.map((c) => ({ value: c.id, label: c.name }))
 	]);
 	// A category deleted or merged meanwhile is not offered: the trigger then shows "no category".
-	const renameCategoryValue = $derived(
-		categoryOptions.some((o) => o.value === renameCategory) ? renameCategory : NO_CATEGORY
-	);
-	const mergeCategoryOptions = $derived(
-		data.categories
-			.filter((c) => c.id !== currentCategory?.id)
-			.map((c) => ({ value: c.id, label: c.name }))
-	);
-	// A merged (deleted) target is never kept: the submit stays disabled until a valid pick.
-	const mergeCategoryValue = $derived(
-		mergeCategoryOptions.some((o) => o.value === mergeCategoryTarget) ? mergeCategoryTarget : ''
-	);
+	const offeredCategory = (id: string) =>
+		categoryOptions.some((o) => o.value === id) ? id : NO_CATEGORY;
+	const otherCategories = (id: string) =>
+		data.categories.filter((c) => c.id !== id).map((c) => ({ value: c.id, label: c.name }));
 	const labelOf = (options: { value: string; label: string }[], value: string) =>
 		options.find((o) => o.value === value)?.label ?? '';
 </script>
@@ -162,7 +156,12 @@
 					<Button
 						type="button"
 						variant="secondary"
-						onclick={() => openDialog({ kind: 'merge', source: pair.a, target: pair.b })}
+						onclick={() =>
+							openDialog({
+								kind: 'merge',
+								source: tagById.get(pair.a)!,
+								target: tagById.get(pair.b)!
+							})}
 					>
 						<icons.merge data-icon="inline-start" aria-hidden="true" />
 						{s.merge}
@@ -197,7 +196,7 @@
 							variant="ghost"
 							size="icon-touch"
 							aria-label={t('tags.renameLabel', { name: tag.name })}
-							onclick={() => openDialog({ kind: 'tag', id: tag.id })}
+							onclick={() => openRename(tag)}
 						>
 							<icons.edit aria-hidden="true" class="size-5" />
 						</Button>
@@ -210,8 +209,8 @@
 							onclick={() =>
 								openDialog({
 									kind: 'merge',
-									source: tag.id,
-									target: data.tags.find((x) => x.id !== tag.id)!.id
+									source: tag,
+									target: data.tags.find((x) => x.id !== tag.id)!
 								})}
 						>
 							<icons.merge aria-hidden="true" class="size-5" />
@@ -221,7 +220,7 @@
 							variant="ghost"
 							size="icon-touch"
 							aria-label={t('tags.deleteLabel', { name: tag.name })}
-							onclick={() => openDialog({ kind: 'delete', id: tag.id })}
+							onclick={() => openDialog({ kind: 'delete', tag })}
 						>
 							<icons.delete aria-hidden="true" class="size-5" />
 						</Button>
@@ -247,7 +246,7 @@
 						variant="ghost"
 						size="icon-touch"
 						aria-label={t('tags.renameCategoryLabel', { name: category.name })}
-						onclick={() => openDialog({ kind: 'category', id: category.id })}
+						onclick={() => openCategory(category)}
 					>
 						<icons.edit aria-hidden="true" class="size-5" />
 					</Button>
@@ -256,7 +255,7 @@
 						variant="ghost"
 						size="icon-touch"
 						aria-label={t('tags.deleteCategoryLabel', { name: category.name })}
-						onclick={() => openDialog({ kind: 'deleteCategory', id: category.id })}
+						onclick={() => openDialog({ kind: 'deleteCategory', category })}
 					>
 						<icons.delete aria-hidden="true" class="size-5" />
 					</Button>
@@ -272,7 +271,7 @@
 		{@attach submitForm({
 			success: s.saved,
 			onsuccess: () => (newCategory = ''),
-			onfailure: (data) => refuse(null, data)
+			onfailure: (data) => (newCategoryError = nameError(data))
 		})}
 	>
 		<div class="flex flex-1 flex-col gap-2">
@@ -285,21 +284,23 @@
 				required
 				autocomplete="off"
 				placeholder={s.newCategoryPlaceholder}
-				{...invalid(null)}
+				{...invalid(newCategoryError, 'category-name-error')}
 			/>
 		</div>
 		<Button type="submit">
 			<icons.add data-icon="inline-start" aria-hidden="true" />
 			{s.createCategory}
 		</Button>
-		<div class="empty:hidden sm:w-full">{@render errorLine(null)}</div>
+		<div class="empty:hidden sm:w-full">
+			{@render errorLine(newCategoryError, 'category-name-error')}
+		</div>
 	</form>
 </section>
 
-{#snippet errorLine(own: Dialogs)}
-	{#if refused?.own === own}
-		<Alert.Root variant="destructive" id="tags-name-error">
-			<Alert.Description>{refused.text}</Alert.Description>
+{#snippet errorLine(error: string, id: string)}
+	{#if error}
+		<Alert.Root variant="destructive" {id}>
+			<Alert.Description>{error}</Alert.Description>
 		</Alert.Root>
 	{/if}
 {/snippet}
@@ -311,203 +312,218 @@
 	}}
 >
 	<Dialog.Content>
-		{#if dialog?.kind === 'tag' && current}
-			<Dialog.Header>
-				<Dialog.Title class="text-xl">{s.rename}</Dialog.Title>
-				<Dialog.Description>{s.renameHint}</Dialog.Description>
-			</Dialog.Header>
-			<form
-				method="POST"
-				action="?/renameTag"
-				novalidate
-				class="flex flex-col gap-3"
-				{@attach submit(s.saved)}
-			>
-				<input type="hidden" name="id" value={current.id} />
-				<Label for="rename-name">{s.name}</Label>
-				<Input
-					id="rename-name"
-					name="name"
-					required
-					bind:value={renameName}
-					maxlength={TAG_NAME_MAX}
-					autocomplete="off"
-					{...invalid(dialog)}
-				/>
-				{@render errorLine(dialog)}
-				<Label for="rename-category">{s.category}</Label>
-				<Select.Root
-					type="single"
-					name="category_id"
-					bind:value={() => renameCategoryValue, (v) => (renameCategory = v)}
-				>
-					<Select.Trigger id="rename-category" class="w-full">
-						<span data-slot="select-value">{labelOf(categoryOptions, renameCategoryValue)}</span>
-					</Select.Trigger>
-					<Select.Content>
-						{#each categoryOptions as option (option.value)}
-							<Select.Item value={option.value} label={option.label} />
-						{/each}
-					</Select.Content>
-				</Select.Root>
-				<Button type="submit">
-					{de.common.save}
-				</Button>
-			</form>
-		{:else if dialog?.kind === 'merge' && mergeSource && mergeTarget}
-			<Dialog.Header>
-				<Dialog.Title class="text-xl">{s.mergeTitle}</Dialog.Title>
-				<Dialog.Description>
-					{t('tags.mergeText', { source: mergeSource.name, target: mergeTarget.name })}
-				</Dialog.Description>
-			</Dialog.Header>
-			<form
-				method="POST"
-				action="?/mergeTags"
-				class="flex flex-col gap-3"
-				{@attach submit(s.merged)}
-			>
-				<input type="hidden" name="source_id" value={mergeSource.id} />
-				<input type="hidden" name="target_id" value={mergeTarget.id} />
-				<Label for="merge-target">{s.mergeSurvivor}</Label>
-				<div class="flex gap-2">
-					<Combobox
-						id="merge-target"
-						class="flex-1"
-						options={data.tags
-							.filter((x) => x.id !== mergeSource.id)
-							.map((x) => ({ value: x.id, label: x.name }))}
-						value={mergeTarget.id}
-						searchPlaceholder={s.mergeSurvivorSearch}
-						emptyText={s.mergeSurvivorEmpty}
-						onValueChange={(v: string) => {
-							if (dialog?.kind === 'merge') dialog.target = v;
-						}}
-					/>
-					<Button
-						type="button"
-						variant="outline"
-						onclick={() => {
-							// In place: the payload object stands for this opening of the dialog.
-							if (dialog?.kind === 'merge')
-								Object.assign(dialog, { source: dialog.target, target: dialog.source });
-						}}
-					>
-						<icons.swap data-icon="inline-start" aria-hidden="true" />
-						{s.mergeSwap}
-					</Button>
-				</div>
-				<p class="rounded-card-inner bg-muted px-4 py-3 font-medium">
-					{t('tags.mergeAffected', { n: mergeSource.meal_count })}
-				</p>
-				<Button type="submit">
-					<icons.merge data-icon="inline-start" aria-hidden="true" />
-					{s.merge}
-				</Button>
-			</form>
-		{:else if dialog?.kind === 'delete' && current}
-			<Dialog.Header>
-				<Dialog.Title class="text-xl">{s.deleteTitle}</Dialog.Title>
-				<Dialog.Description>
-					{t(current.meal_count === 1 ? 'tags.deleteTextOne' : 'tags.deleteText', {
-						name: current.name,
-						n: current.meal_count
-					})}
-				</Dialog.Description>
-			</Dialog.Header>
-			<form
-				method="POST"
-				action="?/deleteTag"
-				class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
-				{@attach submit(s.deleted)}
-			>
-				<input type="hidden" name="id" value={current.id} />
-				<Button type="button" variant="ghost" onclick={() => (open = false)}>
-					{de.common.cancel}
-				</Button>
-				<Button type="submit" variant="destructive">
-					{de.common.delete}
-				</Button>
-			</form>
-		{:else if dialog?.kind === 'category' && currentCategory}
-			<Dialog.Header>
-				<Dialog.Title class="text-xl">{s.rename}</Dialog.Title>
-			</Dialog.Header>
-			<form
-				method="POST"
-				action="?/renameCategory"
-				novalidate
-				class="flex flex-col gap-3"
-				{@attach submit(s.saved)}
-			>
-				<input type="hidden" name="id" value={currentCategory.id} />
-				<Label for="category-rename">{s.name}</Label>
-				<Input
-					id="category-rename"
-					name="name"
-					required
-					bind:value={renameName}
-					maxlength={TAG_NAME_MAX}
-					autocomplete="off"
-					{...invalid(dialog)}
-				/>
-				{@render errorLine(dialog)}
-				<Button type="submit">
-					{de.common.save}
-				</Button>
-			</form>
-			{#if data.categories.length > 1}
+		<!-- Every opening builds its own forms. -->
+		{#key dialog}
+			{#if dialog?.kind === 'tag'}
+				{const own = $derived(dialog)}
+				<Dialog.Header>
+					<Dialog.Title class="text-xl">{s.rename}</Dialog.Title>
+					<Dialog.Description>{s.renameHint}</Dialog.Description>
+				</Dialog.Header>
 				<form
 					method="POST"
-					action="?/mergeCategories"
-					class="flex flex-col gap-2"
+					action="?/renameTag"
+					novalidate
+					class="flex flex-col gap-3"
+					{@attach submit(s.saved)}
+				>
+					<input type="hidden" name="id" value={own.tag.id} />
+					<Label for="rename-name">{s.name}</Label>
+					<Input
+						id="rename-name"
+						name="name"
+						required
+						bind:value={own.name}
+						maxlength={TAG_NAME_MAX}
+						autocomplete="off"
+						{...invalid(own.error, 'tags-name-error')}
+					/>
+					{@render errorLine(own.error, 'tags-name-error')}
+					<Label for="rename-category">{s.category}</Label>
+					<Select.Root
+						type="single"
+						name="category_id"
+						bind:value={() => offeredCategory(own.categoryId), (v) => (own.categoryId = v)}
+					>
+						<Select.Trigger id="rename-category" class="w-full">
+							<span data-slot="select-value">
+								{labelOf(categoryOptions, offeredCategory(own.categoryId))}
+							</span>
+						</Select.Trigger>
+						<Select.Content>
+							{#each categoryOptions as option (option.value)}
+								<Select.Item value={option.value} label={option.label} />
+							{/each}
+						</Select.Content>
+					</Select.Root>
+					<Button type="submit">
+						{de.common.save}
+					</Button>
+				</form>
+			{:else if dialog?.kind === 'merge'}
+				{const own = $derived(dialog)}
+				<Dialog.Header>
+					<Dialog.Title class="text-xl">{s.mergeTitle}</Dialog.Title>
+					<Dialog.Description>
+						{t('tags.mergeText', { source: own.source.name, target: own.target.name })}
+					</Dialog.Description>
+				</Dialog.Header>
+				<form
+					method="POST"
+					action="?/mergeTags"
+					class="flex flex-col gap-3"
 					{@attach submit(s.merged)}
 				>
-					<input type="hidden" name="source_id" value={currentCategory.id} />
-					<Label for="category-merge">{s.mergeCategoryInto}</Label>
-					<div class="flex flex-col gap-2 sm:flex-row">
+					<input type="hidden" name="source_id" value={own.source.id} />
+					<input type="hidden" name="target_id" value={own.target.id} />
+					<Label for="merge-target">{s.mergeSurvivor}</Label>
+					<div class="flex gap-2">
 						<Select.Root
 							type="single"
-							name="target_id"
-							bind:value={() => mergeCategoryValue, (v) => (mergeCategoryTarget = v)}
+							bind:value={
+								() => own.target.id,
+								(id) => {
+									const picked = tagById.get(id);
+									if (picked) own.target = picked;
+								}
+							}
 						>
-							<Select.Trigger id="category-merge" class="w-full min-w-0 sm:flex-1">
-								<span data-slot="select-value">
-									{labelOf(mergeCategoryOptions, mergeCategoryValue)}
-								</span>
+							<Select.Trigger id="merge-target" class="min-w-0 flex-1">
+								<span data-slot="select-value">{own.target.name}</span>
 							</Select.Trigger>
 							<Select.Content>
-								{#each mergeCategoryOptions as option (option.value)}
-									<Select.Item value={option.value} label={option.label} />
+								{#each data.tags.filter((x) => x.id !== own.source.id) as tag (tag.id)}
+									<Select.Item value={tag.id} label={tag.name} />
 								{/each}
 							</Select.Content>
 						</Select.Root>
-						<Button type="submit" variant="secondary" disabled={!mergeCategoryValue}>
-							<icons.merge data-icon="inline-start" aria-hidden="true" />
-							{s.merge}
+						<Button
+							type="button"
+							variant="outline"
+							onclick={() => ([own.source, own.target] = [own.target, own.source])}
+						>
+							<icons.swap data-icon="inline-start" aria-hidden="true" />
+							{s.mergeSwap}
 						</Button>
 					</div>
+					<p class="rounded-card-inner bg-muted px-4 py-3 font-medium">
+						{t('tags.mergeAffected', { n: own.source.meal_count })}
+					</p>
+					<Button type="submit">
+						<icons.merge data-icon="inline-start" aria-hidden="true" />
+						{s.merge}
+					</Button>
+				</form>
+			{:else if dialog?.kind === 'delete'}
+				{const tag = $derived(dialog.tag)}
+				<Dialog.Header>
+					<Dialog.Title class="text-xl">{s.deleteTitle}</Dialog.Title>
+					<Dialog.Description>
+						{t(tag.meal_count === 1 ? 'tags.deleteTextOne' : 'tags.deleteText', {
+							name: tag.name,
+							n: tag.meal_count
+						})}
+					</Dialog.Description>
+				</Dialog.Header>
+				<form
+					method="POST"
+					action="?/deleteTag"
+					class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+					{@attach submit(s.deleted)}
+				>
+					<input type="hidden" name="id" value={tag.id} />
+					<Button type="button" variant="ghost" onclick={() => (open = false)}>
+						{de.common.cancel}
+					</Button>
+					<Button type="submit" variant="destructive">
+						{de.common.delete}
+					</Button>
+				</form>
+			{:else if dialog?.kind === 'category'}
+				{const own = $derived(dialog)}
+				<Dialog.Header>
+					<Dialog.Title class="text-xl">{s.rename}</Dialog.Title>
+				</Dialog.Header>
+				<form
+					method="POST"
+					action="?/renameCategory"
+					novalidate
+					class="flex flex-col gap-3"
+					{@attach submit(s.saved)}
+				>
+					<input type="hidden" name="id" value={own.category.id} />
+					<Label for="category-rename">{s.name}</Label>
+					<Input
+						id="category-rename"
+						name="name"
+						required
+						bind:value={own.name}
+						maxlength={TAG_NAME_MAX}
+						autocomplete="off"
+						{...invalid(own.error, 'tags-name-error')}
+					/>
+					{@render errorLine(own.error, 'tags-name-error')}
+					<Button type="submit">
+						{de.common.save}
+					</Button>
+				</form>
+				{#if own.mergeable}
+					{const options = $derived(otherCategories(own.category.id))}
+					<!-- A merged (deleted) target is never kept: the submit stays disabled until a valid pick. -->
+					{const target = $derived(
+						options.some((o) => o.value === own.targetId) ? own.targetId : ''
+					)}
+					<form
+						method="POST"
+						action="?/mergeCategories"
+						class="flex flex-col gap-2"
+						{@attach submit(s.merged)}
+					>
+						<input type="hidden" name="source_id" value={own.category.id} />
+						<Label for="category-merge">{s.mergeCategoryInto}</Label>
+						<div class="flex flex-col gap-2 sm:flex-row">
+							<Select.Root
+								type="single"
+								name="target_id"
+								bind:value={() => target, (v) => (own.targetId = v)}
+							>
+								<Select.Trigger id="category-merge" class="w-full min-w-0 sm:flex-1">
+									<span data-slot="select-value">{labelOf(options, target)}</span>
+								</Select.Trigger>
+								<Select.Content>
+									{#each options as option (option.value)}
+										<Select.Item value={option.value} label={option.label} />
+									{/each}
+								</Select.Content>
+							</Select.Root>
+							<Button type="submit" variant="secondary" disabled={!target}>
+								<icons.merge data-icon="inline-start" aria-hidden="true" />
+								{s.merge}
+							</Button>
+						</div>
+					</form>
+				{/if}
+			{:else if dialog?.kind === 'deleteCategory'}
+				{const category = $derived(dialog.category)}
+				<Dialog.Header>
+					<Dialog.Title class="text-xl">{s.deleteCategoryTitle}</Dialog.Title>
+					<Dialog.Description>{s.deleteCategoryText}</Dialog.Description>
+				</Dialog.Header>
+				<form
+					method="POST"
+					action="?/deleteCategory"
+					class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+					{@attach submit(s.deleted)}
+				>
+					<input type="hidden" name="id" value={category.id} />
+					<Button type="button" variant="ghost" onclick={() => (open = false)}>
+						{de.common.cancel}
+					</Button>
+					<Button type="submit" variant="destructive">
+						{de.common.delete}
+					</Button>
 				</form>
 			{/if}
-		{:else if dialog?.kind === 'deleteCategory' && currentCategory}
-			<Dialog.Header>
-				<Dialog.Title class="text-xl">{s.deleteCategoryTitle}</Dialog.Title>
-				<Dialog.Description>{s.deleteCategoryText}</Dialog.Description>
-			</Dialog.Header>
-			<form
-				method="POST"
-				action="?/deleteCategory"
-				class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
-				{@attach submit(s.deleted)}
-			>
-				<input type="hidden" name="id" value={currentCategory.id} />
-				<Button type="button" variant="ghost" onclick={() => (open = false)}>
-					{de.common.cancel}
-				</Button>
-				<Button type="submit" variant="destructive">
-					{de.common.delete}
-				</Button>
-			</form>
-		{/if}
+		{/key}
 	</Dialog.Content>
 </Dialog.Root>

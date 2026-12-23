@@ -33,11 +33,6 @@ export const de = {
 		restored: 'Ist wieder da.',
 		retry: 'Nochmal versuchen'
 	},
-	combobox: {
-		placeholder: 'Wähl etwas aus',
-		search: 'Suchen …',
-		empty: 'Nichts gefunden.'
-	},
 	login: {
 		title: 'Schön, dass du da bist!',
 		subtitle: 'Melde dich an und hol dir Appetit.',
@@ -180,8 +175,6 @@ export const de = {
 		mergeText: '„{source}“ geht in „{target}“ auf. Der alte Name bleibt als Alias erhalten.',
 		mergeAffected: 'Betroffene Gerichte: {n}',
 		mergeSurvivor: 'Dieser Tag bleibt bestehen',
-		mergeSurvivorSearch: 'Tag suchen …',
-		mergeSurvivorEmpty: 'Kein Tag gefunden.',
 		mergeSwap: 'Tauschen',
 		deleteTitle: 'Tag löschen?',
 		deleteText: '„{name}“ wird von {n} Gerichten entfernt. Die Gerichte selbst bleiben.',

@@ -38,6 +38,7 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 - Actions answer an expected failure with `fail` and either `error` (one sentence, becomes a toast) or `errors` (by field name, only for wrong input in a named field), never with `error()`.
 - Read form fields with `formText` / `formTexts` (`src/lib/server/form.ts`). Limits for typed text live in `src/lib/meal-schema.ts` and are checked in the action, not in data functions; undo accepts what was stored.
 - Never disable a button only because a save is running: it would lose the focus, and `aria-busy` already drops a second submit.
+- A form in a sheet or dialog is created when it opens, with a snapshot of its entity, and holds its own error; refreshed data never reseeds it.
 
 ## Testing
 

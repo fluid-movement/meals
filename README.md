@@ -10,7 +10,9 @@ installed on phones, and works on desktop too.
 - **Meals:** library with notes, effort, times, servings, cookbook reference and an image URL; tags
   grouped into categories; archive instead of delete. A recipe URL can prefill the form from the
   page's metadata.
-- **Search:** text, include/exclude tags, max total time, effort and liked only.
+- **Search:** on the meals page: text, include/exclude tags, max total time, effort and liked only.
+- **Tags:** rename, merge and delete; a merged tag's name is kept as an alias. Look-alikes are offered
+  for merging.
 - **Planner:** days with fixed slots (breakfast, lunch, dinner, snack); plan, move and copy items.
 - **Requests ("Wünsche"):** a queue of meals one of you would like to eat soon.
 - **History and likes:** what you ate is derived from the plan; meals can be hearted.
@@ -172,7 +174,7 @@ docker compose exec app cli user create anna --name Anna   # http://localhost:33
 ## Project layout
 
 ```
-src/routes/            pages: meals, search, plan, requests, surprise, stats, tags, settings/data
+src/routes/            pages: plan, meals (with search), requests, surprise, stats, tags, settings/data
 src/lib/server/        data modules (household-scoped queries), auth, DB (Postgres) and migrations
 src/lib/components/    UI, shadcn-svelte components in ui/
 src/lib/i18n/de.ts     all German UI strings

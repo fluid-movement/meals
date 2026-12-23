@@ -117,3 +117,41 @@ it('keeps the focus on the rename button when the new name moves its row', async
 	await settled;
 	await expect.element(button('Zzz')).toHaveFocus();
 });
+
+/** A close animation that lasts longer than the test, so a closing dialog stays to be read. */
+function holdClosingDialog() {
+	const style = document.head.appendChild(document.createElement('style'));
+	style.textContent = `@keyframes hold { to { opacity: 0.99 } }
+		[data-slot='dialog-content'][data-state='closed'] { animation: hold 60s }`;
+	return () => style.remove();
+}
+const refresh = (tags: ReturnType<typeof tag>[]) =>
+	view.rerender({ data: { ...data, tags } } as never);
+
+it('keeps typed text through a refresh, and its content while it closes after a delete', async () => {
+	const release = holdClosingDialog();
+	await openRename('Scharf');
+	await nameField().fill('Feurig');
+	await refresh([tag('t1', 'Pikant'), tag('t2', 'Mild')]);
+	await expect.element(nameField()).toHaveValue('Feurig');
+
+	await refresh([tag('t2', 'Mild')]);
+	await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(de.tags.errors.notFound));
+	await expect.element(dialog()).toHaveAttribute('data-state', 'closed');
+	await expect.element(dialog().getByText(de.tags.rename, { exact: true })).toBeVisible();
+	await expect.element(nameField()).toHaveValue('Feurig');
+	release();
+});
+
+it('keeps both names of a merge while it closes after the merged tag is gone', async () => {
+	const release = holdClosingDialog();
+	const text = t('tags.mergeText', { source: 'Scharf', target: 'Mild' });
+	await page.getByRole('button', { name: t('tags.mergeLabel', { name: 'Scharf' }) }).click();
+	await dialog().getByRole('button', { name: de.tags.merge, exact: true }).click();
+	await pending[0].answer(stored);
+	await refresh([tag('t2', 'Mild')]);
+	await expect.element(dialog()).toHaveAttribute('data-state', 'closed');
+	await expect.element(dialog().getByText(text)).toBeVisible();
+	await expect.element(dialog().getByText(t('tags.mergeAffected', { n: 1 }))).toBeVisible();
+	release();
+});

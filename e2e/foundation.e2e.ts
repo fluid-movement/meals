@@ -159,3 +159,20 @@ test('a double tap plans once, and a lost answer still shows what was stored', a
 	await expect(page.getByText(de.errors.lost)).toBeVisible();
 	await expect(planned('Ofenkartoffeln')).toHaveCount(1);
 });
+
+test('a refused meal brings the first wrong field into focus and on the screen', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 375, height: 667 });
+	await login(page);
+	await page.getByRole('link', { name: de.nav.meals, exact: true }).click();
+	await page.getByRole('link', { name: de.meals.newShort }).click();
+	await page.getByRole('button', { name: de.meals.fields.moreDetails }).click();
+	await page.getByLabel(de.meals.fields.image).fill('kein-link');
+	await page.getByRole('button', { name: de.common.save, exact: true }).click();
+
+	const name = page.getByLabel(de.meals.fields.name, { exact: true });
+	await expect(page.getByText(de.meals.errors.form)).toBeVisible();
+	await expect(name).toBeFocused();
+	await expect(name).toBeInViewport({ ratio: 1 });
+});

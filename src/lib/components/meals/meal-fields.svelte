@@ -6,7 +6,7 @@
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { resolve } from '$app/paths';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { chip } from '#lib/components/app/chip.ts';
 	import { icons } from '#lib/components/app/icons.ts';
@@ -164,27 +164,97 @@
 	];
 
 	const uid = $props.id();
+
+	/** What `field` gives its control. */
+	type Control = { id: string; 'aria-invalid'?: true; 'aria-describedby'?: string };
 </script>
 
 {#snippet fieldError(message: string | undefined, id: string)}
 	{#if message}<p {id} class="text-sm text-destructive">{message}</p>{/if}
 {/snippet}
 
-<div class="flex flex-col gap-2">
-	<Label for="meal-name" class="text-base">{f.name}</Label>
+<!-- Label, control, hint and error of one field; the control spreads what ties it to them. -->
+{#snippet field(
+	id: string,
+	label: string,
+	error: string | undefined,
+	control: Snippet<[Control]>,
+	hint?: string,
+	labelClass?: string
+)}
+	{const described = $derived(
+		[hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')
+	)}
+	<div class="flex min-w-0 flex-col gap-2">
+		<Label for={id} class={labelClass}>{label}</Label>
+		{@render control({
+			id,
+			'aria-invalid': error ? true : undefined,
+			'aria-describedby': described || undefined
+		})}
+		{#if hint}<p id="{id}-hint" class="text-sm text-muted-foreground">{hint}</p>{/if}
+		{@render fieldError(error, `${id}-error`)}
+	</div>
+{/snippet}
+
+{#snippet nameControl(control: Control)}
 	<Input
-		id="meal-name"
+		{...control}
 		name="name"
 		required
 		bind:value={name}
 		maxlength={MEAL_LIMITS.name}
 		placeholder={f.namePlaceholder}
 		autocomplete="off"
-		aria-invalid={errors.name ? true : undefined}
-		aria-describedby={errors.name ? 'meal-name-error' : undefined}
 	/>
-	{@render fieldError(errors.name, 'meal-name-error')}
-</div>
+{/snippet}
+
+{#snippet bookTitleControl(control: Control)}
+	<Input
+		{...control}
+		name="book_title"
+		value={values.book_title}
+		maxlength={MEAL_LIMITS.bookTitle}
+		placeholder={f.bookTitlePlaceholder}
+	/>
+{/snippet}
+
+{#snippet bookPageControl(control: Control)}
+	<Input
+		{...control}
+		name="book_page"
+		value={values.book_page}
+		maxlength={MEAL_LIMITS.bookPage}
+		inputmode="numeric"
+	/>
+{/snippet}
+
+{#snippet imageControl(control: Control)}
+	<Input
+		{...control}
+		name="image"
+		type="url"
+		inputmode="url"
+		bind:value={image}
+		maxlength={MEAL_LIMITS.url}
+		placeholder={f.urlPlaceholder}
+		autocomplete="off"
+	/>
+{/snippet}
+
+{#snippet notesControl(control: Control)}
+	<Textarea
+		{...control}
+		name="notes"
+		value={values.notes}
+		maxlength={MEAL_LIMITS.notes}
+		placeholder={f.notesPlaceholder}
+		rows={4}
+		class="text-base"
+	/>
+{/snippet}
+
+{@render field('meal-name', f.name, errors.name, nameControl, undefined, 'text-base')}
 
 {#if pasteUrl}
 	<Button type="button" variant="outline" class="self-start" onclick={pasteFromClipboard}>
@@ -251,32 +321,8 @@
 		</fieldset>
 
 		<div class="grid grid-cols-[1fr_6rem] gap-3">
-			<div class="flex min-w-0 flex-col gap-2">
-				<Label for="meal-book-title">{f.bookTitle}</Label>
-				<Input
-					id="meal-book-title"
-					name="book_title"
-					value={values.book_title}
-					maxlength={MEAL_LIMITS.bookTitle}
-					placeholder={f.bookTitlePlaceholder}
-					aria-invalid={errors.book_title ? true : undefined}
-					aria-describedby={errors.book_title ? 'meal-book-title-error' : undefined}
-				/>
-				{@render fieldError(errors.book_title, 'meal-book-title-error')}
-			</div>
-			<div class="flex min-w-0 flex-col gap-2">
-				<Label for="meal-book-page">{f.bookPage}</Label>
-				<Input
-					id="meal-book-page"
-					name="book_page"
-					value={values.book_page}
-					maxlength={MEAL_LIMITS.bookPage}
-					inputmode="numeric"
-					aria-invalid={errors.book_page ? true : undefined}
-					aria-describedby={errors.book_page ? 'meal-book-page-error' : undefined}
-				/>
-				{@render fieldError(errors.book_page, 'meal-book-page-error')}
-			</div>
+			{@render field('meal-book-title', f.bookTitle, errors.book_title, bookTitleControl)}
+			{@render field('meal-book-page', f.bookPage, errors.book_page, bookPageControl)}
 		</div>
 
 		<fieldset class="flex min-w-0 flex-col gap-2">
@@ -308,58 +354,24 @@
 		</fieldset>
 
 		<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-			{#each [{ key: 'prep_minutes', label: f.prepMinutes }, { key: 'cook_minutes', label: f.cookMinutes }, { key: 'servings', label: f.servings }] as const as field (field.key)}
-				<div class="flex min-w-0 flex-col gap-2">
-					<Label for="meal-{field.key}">{field.label}</Label>
+			{#each [{ key: 'prep_minutes', label: f.prepMinutes }, { key: 'cook_minutes', label: f.cookMinutes }, { key: 'servings', label: f.servings }] as const as count (count.key)}
+				{#snippet countControl(control: Control)}
 					<Input
-						id="meal-{field.key}"
-						name={field.key}
+						{...control}
+						name={count.key}
 						type="number"
 						inputmode="numeric"
 						min="0"
 						step="1"
-						bind:value={counts[field.key]}
+						bind:value={counts[count.key]}
 						enterkeyhint="done"
-						aria-invalid={errors[field.key] ? true : undefined}
-						aria-describedby={errors[field.key] ? `meal-${field.key}-error` : undefined}
 					/>
-					{@render fieldError(errors[field.key], `meal-${field.key}-error`)}
-				</div>
+				{/snippet}
+				{@render field(`meal-${count.key}`, count.label, errors[count.key], countControl)}
 			{/each}
 		</div>
 
-		<div class="flex flex-col gap-2">
-			<Label for="meal-image">{f.image}</Label>
-			<Input
-				id="meal-image"
-				name="image"
-				type="url"
-				inputmode="url"
-				bind:value={image}
-				maxlength={MEAL_LIMITS.url}
-				placeholder={f.urlPlaceholder}
-				autocomplete="off"
-				aria-invalid={errors.image ? true : undefined}
-				aria-describedby={errors.image ? 'meal-image-hint meal-image-error' : 'meal-image-hint'}
-			/>
-			<p id="meal-image-hint" class="text-sm text-muted-foreground">{f.imageHint}</p>
-			{@render fieldError(errors.image, 'meal-image-error')}
-		</div>
-
-		<div class="flex flex-col gap-2">
-			<Label for="meal-notes">{f.notes}</Label>
-			<Textarea
-				id="meal-notes"
-				name="notes"
-				value={values.notes}
-				maxlength={MEAL_LIMITS.notes}
-				placeholder={f.notesPlaceholder}
-				rows={4}
-				class="text-base"
-				aria-invalid={errors.notes ? true : undefined}
-				aria-describedby={errors.notes ? 'meal-notes-error' : undefined}
-			/>
-			{@render fieldError(errors.notes, 'meal-notes-error')}
-		</div>
+		{@render field('meal-image', f.image, errors.image, imageControl, f.imageHint)}
+		{@render field('meal-notes', f.notes, errors.notes, notesControl)}
 	</Collapsible.Content>
 </Collapsible.Root>
