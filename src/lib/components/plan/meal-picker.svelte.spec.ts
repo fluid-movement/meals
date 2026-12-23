@@ -10,7 +10,7 @@ import MealPicker from './meal-picker.svelte';
 vi.mock('$app/forms', () => import('#lib/test/forms-stub.ts'));
 vi.mock('$app/navigation', () => ({ refreshAll: vi.fn() }));
 
-const meal = (id: string, name: string) => ({ id, name, image: null });
+const meal = (id: string, name: string) => ({ id, name });
 
 describe('meal picker', () => {
 	it('hides the sections above the list while something is typed', async () => {

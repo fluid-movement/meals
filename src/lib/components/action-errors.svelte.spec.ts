@@ -63,7 +63,7 @@ describe('error results keep the page', () => {
 
 	it('a form names the error, drops a second submit and never disables its button', async () => {
 		await render(RediscoverStrip, {
-			meals: [{ id: 'm1', name: 'Linsensuppe', image: null }],
+			meals: [{ id: 'm1', name: 'Linsensuppe' }],
 			action: '?/plan'
 		});
 		const meal = page.getByRole('button', { name: 'Linsensuppe' });

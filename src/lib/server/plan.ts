@@ -23,11 +23,11 @@ export type PlannedItemView = {
 	note: string | null;
 	cook_user_id: string | null;
 	cook_name: string | null;
-	meal: { id: string; name: string; image: string | null; archived_at: Date | null };
+	meal: { id: string; name: string; archived_at: Date | null };
 };
 
 export type Cook = { id: string; name: string };
-export type PickerMeal = { id: string; name: string; image: string | null };
+export type PickerMeal = { id: string; name: string };
 
 export type PlanFailure = 'not_found' | 'invalid_target' | 'invalid_meal' | 'invalid_cook';
 export type PlanResult = { ok: true; id: string } | { ok: false; reason: PlanFailure };
@@ -123,7 +123,7 @@ export function listCooks(db: ReadDb, householdId: string): Promise<Cook[]> {
 /** All non-archived meals, for the slot picker, which searches in them itself. */
 export async function listPickerMeals(db: ReadDb, householdId: string): Promise<PickerMeal[]> {
 	const meals = await listMeals(db, householdId);
-	return meals.map(({ id, name, image }) => ({ id, name, image }));
+	return meals.map(({ id, name }) => ({ id, name }));
 }
 
 /** Planned items from `from` to `to` (inclusive), by date and sort_order (the UI groups by slot). */
@@ -144,7 +144,6 @@ export async function listPlan(
 			cook_name: user.name,
 			meal_id: meal.id,
 			meal_name: meal.name,
-			meal_image: meal.image,
 			meal_archived_at: meal.archived_at
 		})
 		.from(plannedItem)
@@ -174,7 +173,6 @@ export async function listPlan(
 		meal: {
 			id: r.meal_id,
 			name: r.meal_name,
-			image: r.meal_image,
 			archived_at: r.meal_archived_at
 		}
 	}));

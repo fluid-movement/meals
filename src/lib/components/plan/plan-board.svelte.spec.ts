@@ -27,7 +27,7 @@ const item: PlanItem = {
 	cook_user_id: null,
 	cook_name: null,
 	sort_order: 0,
-	meal: { id: 'm1', name: 'Linsensuppe', image: null, archived_at: null }
+	meal: { id: 'm1', name: 'Linsensuppe', archived_at: null }
 };
 const props = {
 	dates: ['2026-03-02'],

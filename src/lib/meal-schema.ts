@@ -23,23 +23,19 @@ export const MEAL_LIMITS = {
 	bookPage: 100,
 	notes: 20_000,
 	url: 2000,
-	urls: 100,
-	minutes: 10_000,
-	servings: 1000
+	urls: 100
 } as const;
 
 type MealLimits = Record<keyof typeof MEAL_LIMITS, number>;
 
-/** What a backup may hold: any length and count; the numbers fit into the database's columns. */
+/** What a backup may hold: any length and count. */
 const STORED_LIMITS: MealLimits = {
 	name: Infinity,
 	bookTitle: Infinity,
 	bookPage: Infinity,
 	notes: Infinity,
 	url: Infinity,
-	urls: Infinity,
-	minutes: 2 ** 31 - 1,
-	servings: 2 ** 31 - 1
+	urls: Infinity
 };
 
 /** Longest name of a tag or category. */
@@ -78,17 +74,6 @@ const text = (field: string, max: number, base = z.string()) =>
 export const optionalText = (field: string, max: number) =>
 	z.preprocess(blankToUndefined, text(field, max).optional());
 
-const optionalCount = (field: string, max: number) =>
-	z.preprocess(
-		blankToUndefined,
-		z.coerce
-			.number({ error: msg.number })
-			.int(msg.number)
-			.min(0, msg.number)
-			.max(max, t('meals.errors.tooBig', { field, max }))
-			.optional()
-	);
-
 /** The URL rules plus the length and character limits. */
 const limited = <T extends z.ZodType<string, string>>(url: T, field: string, max: number) =>
 	url
@@ -97,9 +82,6 @@ const limited = <T extends z.ZodType<string, string>>(url: T, field: string, max
 
 /** Only http and https: rejects javascript:, data:, ftp: and friends. */
 export const httpUrl = z.url({ protocol: /^https?$/, error: msg.url });
-
-/** Meal images are external https URLs only. */
-export const httpsUrl = z.url({ protocol: /^https$/, error: msg.image });
 
 const mealSchemaWithin = (limits: MealLimits) =>
 	z.object({
@@ -128,11 +110,7 @@ const mealSchemaWithin = (limits: MealLimits) =>
 				.min(1, msg.effort)
 				.max(3, msg.effort)
 				.optional()
-		),
-		prep_minutes: optionalCount(f.prepMinutes, limits.minutes),
-		cook_minutes: optionalCount(f.cookMinutes, limits.minutes),
-		servings: optionalCount(f.servings, limits.servings),
-		image: z.preprocess(blankToUndefined, limited(httpsUrl, f.image, limits.url).optional())
+		)
 	});
 
 /** Meals that are typed in or come from a meals file. */
@@ -146,19 +124,10 @@ export const MEAL_FIELDS = [
 	'book_title',
 	'book_page',
 	'notes',
-	'effort',
-	'prep_minutes',
-	'cook_minutes',
-	'servings',
-	'image'
+	'effort'
 ] as const satisfies (keyof MealInput)[];
 
 /** The notes are read by `notes.ts`, as this module is also loaded without the editor. */
 export type MealInput = z.output<typeof mealSchema> & { notes?: JSONContent };
 
 export const isHttpUrl = (value: unknown) => httpUrl.safeParse(value).success;
-
-/** For rendering: only an https URL may become an <img src>. */
-export function isHttpsUrl(value: string | null | undefined): value is string {
-	return !!value && httpsUrl.safeParse(value).success;
-}

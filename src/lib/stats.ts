@@ -116,13 +116,11 @@ export type LibraryMeal = {
 	name: string;
 	liked: boolean;
 	archived: boolean;
-	image: string | null;
 };
 
 export type ForgottenFavourite = {
 	id: string;
 	name: string;
-	image: string | null;
 	lastEaten: string | null;
 };
 
@@ -138,7 +136,7 @@ export function forgottenFavourites(
 		if (!m.liked || m.archived) continue;
 		const last = lastEatenByMeal.get(m.id) ?? null;
 		if (last !== null && daysBetween(last, today) < days) continue;
-		result.push({ id: m.id, name: m.name, image: m.image, lastEaten: last });
+		result.push({ id: m.id, name: m.name, lastEaten: last });
 	}
 	return result.sort((a, b) => {
 		if (a.lastEaten === b.lastEaten) return a.name.localeCompare(b.name, 'de');

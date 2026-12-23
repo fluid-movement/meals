@@ -1,5 +1,5 @@
 // URL metadata for the new-meal form: fetches a recipe page server-side (SSRF-hardened) and reads
-// name, image, times and tag suggestions from JSON-LD, then OpenGraph, then <title>.
+// name and tag suggestions from JSON-LD, then OpenGraph, then <title>.
 //
 // SSRF rules: http/https on ports 80/443 only; the host is checked after URL parsing, which turns
 // decimal, octal, hex and short IPv4 forms into dotted form; a name is resolved and every address
@@ -263,30 +263,9 @@ export async function fetchHtml(
 
 export type PageMetadata = {
 	name?: string;
-	/** External https URL; non-https images are dropped. */
-	image?: string;
-	prepMinutes?: number;
-	cookMinutes?: number;
-	totalMinutes?: number;
 	/** recipeCuisine, recipeCategory and keywords: suggestions only, never created automatically. */
 	tags: string[];
 };
-
-/** Minutes per year, month, week, day, hour, minute and second. */
-const DURATION_UNITS = [525600, 43200, 10080, 1440, 60, 1, 1 / 60];
-const DURATION =
-	/^P(?!$)(?:([\d.,]+)Y)?(?:([\d.,]+)M)?(?:([\d.,]+)W)?(?:([\d.,]+)D)?(?:T(?!$)(?:([\d.,]+)H)?(?:([\d.,]+)M)?(?:([\d.,]+)S)?)?$/i;
-
-/** ISO 8601 duration (P1DT2H30M, PT1.5H, PT90M) in whole minutes; undefined if unparseable or 0. */
-export function durationToMinutes(value: unknown): number | undefined {
-	const match = typeof value === 'string' && DURATION.exec(value.trim());
-	if (!match) return undefined;
-	const minutes = DURATION_UNITS.reduce(
-		(sum, unit, i) => sum + Number((match[i + 1] ?? '0').replace(',', '.')) * unit,
-		0
-	);
-	return Math.round(minutes) || undefined;
-}
 
 type JsonNode = Record<string, unknown>;
 
@@ -307,26 +286,6 @@ function cleanText(value: unknown): string | undefined {
 	if (typeof value !== 'string') return undefined;
 	const plain = value.replace(/<[a-z/!][^<>]*>/gi, '').replaceAll('<', '&lt;');
 	return parseHtml(plain).text.replace(/\s+/g, ' ').trim() || undefined;
-}
-
-function httpsImage(value: unknown, base: string): string | undefined {
-	if (typeof value !== 'string' || !value.trim()) return undefined;
-	try {
-		const url = new URL(value.trim(), base);
-		return url.protocol === 'https:' ? url.href : undefined;
-	} catch {
-		return undefined;
-	}
-}
-
-/** First https URL from a JSON-LD image: string, ImageObject, or an array of either. */
-function jsonLdImage(value: unknown, base: string): string | undefined {
-	for (const item of (Array.isArray(value) ? value : [value]) as unknown[]) {
-		const candidate = isNode(item) ? (item.url ?? item.contentUrl) : item;
-		const url = httpsImage(candidate, base);
-		if (url) return url;
-	}
-	return undefined;
 }
 
 /** The comma-separated entries of a text, a named object, or an array of either. */
@@ -442,32 +401,14 @@ function scanPage(html: string) {
 }
 
 /** Reads metadata from HTML: JSON-LD Recipe first, then OpenGraph, then <title>. */
-export function parseMetadata(html: string, baseUrl: string): PageMetadata {
+export function parseMetadata(html: string): PageMetadata {
 	const { jsonLd, meta, title } = scanPage(html);
-	const firstMeta = (...keys: string[]) => keys.map((key) => meta.get(key)).find(Boolean);
 	const recipe = findRecipe(jsonLd);
-	const result: PageMetadata = { tags: [] };
-
-	if (recipe) {
-		result.name = cleanText(recipe.name);
-		result.image = jsonLdImage(recipe.image, baseUrl);
-		result.prepMinutes = durationToMinutes(recipe.prepTime);
-		result.cookMinutes = durationToMinutes(recipe.cookTime);
-		result.totalMinutes = durationToMinutes(recipe.totalTime);
-		result.tags = suggestTags(recipe);
-	}
-
-	result.name ??= cleanText(firstMeta('og:title', 'twitter:title'));
-	result.image ??= httpsImage(
-		firstMeta('og:image:secure_url', 'og:image', 'og:image:url', 'twitter:image'),
-		baseUrl
-	);
-	result.name ??= cleanText(title);
-
-	for (const key of Object.keys(result) as (keyof PageMetadata)[]) {
-		if (result[key] === undefined) delete result[key];
-	}
-	return result;
+	const name =
+		cleanText(recipe?.name) ??
+		cleanText(meta.get('og:title') || meta.get('twitter:title')) ??
+		cleanText(title);
+	return { ...(name && { name }), tags: recipe ? suggestTags(recipe) : [] };
 }
 
 /** Fetches a page and reads its metadata. Any failure is reported, never thrown. */
@@ -480,7 +421,7 @@ export async function fetchMetadata(
 	const page = await fetchHtml(url, options);
 	if (!page.ok) return page;
 	try {
-		return { ok: true, metadata: parseMetadata(page.html, page.url) };
+		return { ok: true, metadata: parseMetadata(page.html) };
 	} catch {
 		return { ok: false, reason: 'parse_error' };
 	}

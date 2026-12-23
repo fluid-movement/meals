@@ -1,5 +1,5 @@
 <!--
-	The filters of /meals and /surprise: tags, minutes, effort, only hearts, only the archive and
+	The filters of /meals and /surprise: tags, effort, only hearts, only the archive and
 	reset. Renders into the page's flex column. The text field of /meals is not part of it.
 -->
 <script lang="ts">
@@ -8,7 +8,6 @@
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import TagChip from '#lib/components/search/tag-chip.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { Input } from '#lib/components/ui/input/index.js';
 	import { Toggle } from '#lib/components/ui/toggle/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 	import { de } from '#lib/i18n/de.ts';
@@ -22,20 +21,17 @@
 		categories,
 		active = false,
 		labels,
-		groupHeadings = false,
-		enterkeyhint
+		groupHeadings = false
 	}: {
 		filters: ReturnType<typeof urlFilters>;
 		tags: { id: string; name: string; category_id: string | null }[];
 		categories: { id: string; name: string }[];
 		/** Whether "reset" is offered here. */
 		active?: boolean;
-		/** The page's wording; the hints and the archive are left out where a page has none. */
+		/** The page's wording; the hint and the archive are left out where a page has none. */
 		labels: {
 			tags: string;
 			tagsHint?: string;
-			maxMinutes: string;
-			maxMinutesHint?: string;
 			effort: string;
 			liked: string;
 			archived?: string;
@@ -43,11 +39,8 @@
 		};
 		/** Shows the category names above the tags. */
 		groupHeadings?: boolean;
-		/** Label of the phone keyboard's Enter key in the minutes field. */
-		enterkeyhint: 'done' | 'search';
 	} = $props();
 
-	const inputs = $derived(filters.inputs);
 	const groups = $derived(groupTags(tags, categories));
 	const effortValue = $derived(
 		filters.current.effort === null ? 'any' : String(filters.current.effort)
@@ -86,27 +79,6 @@
 		{/each}
 	</fieldset>
 {/if}
-
-<div class="flex flex-col gap-2">
-	<label for="filter-minutes" class="inline-flex items-center gap-1.5 font-medium">
-		<icons.time aria-hidden="true" class="size-4 shrink-0" />{labels.maxMinutes}
-	</label>
-	<Input
-		id="filter-minutes"
-		name="maxMinutes"
-		type="number"
-		{enterkeyhint}
-		inputmode="numeric"
-		min="1"
-		bind:value={inputs.values.maxMinutes}
-		oninput={inputs.typed}
-		onkeydown={inputs.onenter}
-		class="w-40"
-	/>
-	{#if labels.maxMinutesHint}
-		<p class="text-sm text-muted-foreground">{labels.maxMinutesHint}</p>
-	{/if}
-</div>
 
 <fieldset class="flex flex-col gap-2">
 	<legend id="effort-legend" class="mb-1 inline-flex items-center gap-1.5 font-medium">

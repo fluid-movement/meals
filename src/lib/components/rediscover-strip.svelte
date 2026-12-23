@@ -5,13 +5,12 @@
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { de } from '#lib/i18n/de.ts';
 	import { submitForm } from '#lib/submit-form.ts';
 
-	type StripMeal = { id: string; name: string; image: string | null };
+	type StripMeal = { id: string; name: string };
 
 	let {
 		meals,
@@ -66,7 +65,6 @@
 					value={meal.id}
 					class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted"
 				>
-					<MealThumb image={meal.image} />
 					<span class="min-w-0 truncate">{meal.name}</span>
 				</button>
 			{/each}

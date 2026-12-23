@@ -328,7 +328,7 @@ describe('agent import', () => {
 				name: 'Lasagne',
 				notes: 'Neue Notiz',
 				book_title: 'Neues Buch',
-				servings: 6,
+				book_page: '6',
 				urls: ['https://example.com/a', 'https://example.com/new'],
 				tags: ['Neu']
 			}
@@ -350,7 +350,7 @@ describe('agent import', () => {
 			expect(await getMeal(t.db, home, id)).toMatchObject({
 				notes: notesFromMarkdown('Alte Notiz'),
 				book_title: null,
-				servings: null
+				book_page: null
 			});
 			expect(await tagNames(home, id)).toEqual(['Alt']);
 		});
@@ -361,7 +361,7 @@ describe('agent import', () => {
 			expect(await getMeal(t.db, home, id)).toMatchObject({
 				notes: notesFromMarkdown('Alte Notiz'),
 				book_title: 'Neues Buch',
-				servings: 6,
+				book_page: '6',
 				effort: 2
 			});
 			expect(await urlsOf(home, id)).toEqual(['https://example.com/a', 'https://example.com/new']);
@@ -375,7 +375,7 @@ describe('agent import', () => {
 			expect(await getMeal(t.db, home, id)).toMatchObject({
 				notes: notesFromMarkdown('Neue Notiz'),
 				book_title: 'Neues Buch',
-				servings: 6,
+				book_page: '6',
 				effort: null,
 				liked: true
 			});
@@ -419,7 +419,7 @@ describe('agent import', () => {
 		});
 		expect(report.counts.new).toBe(2);
 		expect(report.newTags).toEqual(['Nudeln', 'Italienisch', 'Suppe']);
-		expect(await getMeal(t.db, other, theirs)).toMatchObject({ notes: null, servings: null });
+		expect(await getMeal(t.db, other, theirs)).toMatchObject({ notes: null, book_title: null });
 		expect(await mealsOf(other)).toHaveLength(1);
 		expect(await mealsOf(home)).toHaveLength(2);
 		expect(await t.db.select().from(tag).where(eq(tag.household_id, other))).toEqual([foreign]);
@@ -466,9 +466,9 @@ describe('which stored meal a row means', () => {
 
 		const report = await run(
 			agentFile([
-				{ name: 'LASAGNE', notes: 'neu', servings: 4, urls: ['https://a.de/2'], tags: ['T0'] },
-				{ name: 'Heute', external_id: 'x-1', servings: 4, tags: ['T1'] },
-				{ name: 'Suppe', servings: 4, tags: ['T2'] },
+				{ name: 'LASAGNE', notes: 'neu', book_page: '4', urls: ['https://a.de/2'], tags: ['T0'] },
+				{ name: 'Heute', external_id: 'x-1', book_page: '4', tags: ['T1'] },
+				{ name: 'Suppe', book_page: '4', tags: ['T2'] },
 				{ name: 'lasagne', notes: 'Wiederholung', tags: ['T3'] },
 				{ name: 'Bolognese', notes: 'fremd', urls: ['https://www.a.de/link/'], tags: ['T4'] },
 				{ name: 'Neu 1', urls: ['https://a.de/neu'], tags: ['T5'] },
@@ -532,11 +532,11 @@ describe('which stored meal a row means', () => {
 		// Tags come only from rows that are written.
 		expect(report.newTags).toEqual(mode === 'skip' ? ['T5'] : ['T1', 'T0', 'T2', 'T5']);
 
-		const servings = mode === 'skip' ? null : 4;
+		const book_page = mode === 'skip' ? null : '4';
 		expect(await getMeal(t.db, home, byName)).toMatchObject({
 			name: mode === 'overwrite' ? 'LASAGNE' : 'Lasagne',
 			notes: notesFromMarkdown(mode === 'overwrite' ? 'neu' : 'alt'),
-			servings
+			book_page
 		});
 		expect(await urlsOf(home, byName)).toEqual(
 			{
@@ -549,10 +549,10 @@ describe('which stored meal a row means', () => {
 			name: mode === 'overwrite' ? 'Heute' : 'Früher',
 			notes: mode === 'overwrite' ? null : notesFromMarkdown('alt'),
 			external_id: 'x-1',
-			servings
+			book_page
 		});
 		expect(await getMeal(t.db, home, archived)).toMatchObject({
-			servings,
+			book_page,
 			archived_at: archivedAt
 		});
 		expect(await getMeal(t.db, home, linked)).toMatchObject({ name: 'Ragù', notes: null });
@@ -742,9 +742,6 @@ describe('what the app exports', () => {
 				notes: notesFromMarkdown(long('Notiz').repeat(50)),
 				book_title: long('Buch'),
 				book_page: long('Seite'),
-				servings: 5000,
-				prep_minutes: 2 ** 31 - 1,
-				image: `https://i.de/${long('b')}`,
 				// Two spellings of one link stay two links.
 				urls: ['https://a.de/x', 'https://www.a.de/x/', `https://a.de/${long('u')}`].concat(
 					Array.from({ length: 150 }, (_, i) => `https://a.de/l/${i}`)
@@ -902,7 +899,6 @@ describe('limits', () => {
 	it.each([
 		['too many tags', agentFile([{ name: 'A', tags: many(101) }]), /Zu viele Tags/],
 		['too many URLs', agentFile([{ name: 'A', urls: many(101) }]), /Höchstens 100 Links/],
-		['servings', agentFile([{ name: 'A', servings: 1001 }]), /Portionen: höchstens 1000/],
 		['a long tag name', agentFile([{ name: 'A', tags: ['a'.repeat(101)] }]), /höchstens 100/],
 		['a NUL in a tag name', agentFile([{ name: 'A', tags: ['a\0'] }]), /ungültig/],
 		[

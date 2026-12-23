@@ -5,7 +5,6 @@
 		{
 			"name": "Spaghetti Carbonara",
 			"effort": 1,
-			"cook_minutes": 20,
 			"tags": ["Nudeln", { "name": "Italienisch", "category": "Küche" }]
 		},
 		{

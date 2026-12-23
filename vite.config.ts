@@ -20,13 +20,13 @@ export default defineConfig({
 			// The root layout registers the worker in the build only, so `pnpm dev` runs without one.
 			serviceWorker: { register: false },
 
-			// Nonces for SSR pages, hashes for prerendered ones. Meal images are external https URLs.
+			// Nonces for SSR pages, hashes for prerendered ones.
 			// Inline style attributes stay allowed: bits-ui and svelte-sonner position with them.
 			csp: {
 				mode: 'auto',
 				directives: {
 					'default-src': ['self'],
-					'img-src': ['self', 'https:', 'data:'],
+					'img-src': ['self', 'data:'],
 					'connect-src': ['self'],
 					'style-src': ['self', 'unsafe-inline'],
 					'frame-ancestors': ['none'],

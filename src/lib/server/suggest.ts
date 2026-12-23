@@ -14,7 +14,7 @@ import { listMeals } from './search';
 /** Meals planned within this many days after today are not suggested again. */
 export const PLANNED_AHEAD_DAYS = 7;
 
-export type SuggestedMeal = { id: string; name: string; image: string | null; liked: boolean };
+export type SuggestedMeal = { id: string; name: string; liked: boolean };
 export type Suggestions = {
 	requested: SuggestedMeal[];
 	scored: (SuggestedMeal & { weight: number })[];
@@ -53,7 +53,6 @@ export async function loadSuggestions(
 		requested.push({
 			id: r.meal.id,
 			name: r.meal.name,
-			image: r.meal.image,
 			liked: found.liked
 		});
 	}
@@ -61,7 +60,7 @@ export async function loadSuggestions(
 
 	const pool = candidates
 		.filter((m) => !planned.has(m.id) && !requestedIds.has(m.id))
-		.map((m) => ({ id: m.id, name: m.name, image: m.image, liked: m.liked }));
+		.map((m) => ({ id: m.id, name: m.name, liked: m.liked }));
 	const scored = scoreMeals({
 		meals: pool,
 		lastEatenByMeal: await lastEaten(

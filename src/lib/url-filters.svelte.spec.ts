@@ -115,9 +115,9 @@ describe('urlFilters', () => {
 		tapTag('a', 'include');
 		type('Suppe');
 		goto.mockClear();
-		start('/meals?exc=b&maxMinutes=20', 'popstate');
-		expect(filters.current).toEqual(parseSearchFilters(at('/?exc=b&maxMinutes=20').searchParams));
-		expect(filters.inputs.values).toEqual({ q: '', maxMinutes: '20' });
+		start('/meals?exc=b&q=Reis', 'popstate');
+		expect(filters.current).toEqual(parseSearchFilters(at('/?exc=b&q=Reis').searchParams));
+		expect(filters.inputs.values).toEqual({ q: 'Reis' });
 		vi.advanceTimersByTime(1000);
 		expect(goto).not.toHaveBeenCalled();
 	});
@@ -137,6 +137,6 @@ describe('urlFilters', () => {
 		filters.reset();
 		expect(lastUrl()).toBe('/meals');
 		expect(filters.current).toEqual(emptyFilters);
-		expect(filters.inputs.values).toEqual({ q: '', maxMinutes: '' });
+		expect(filters.inputs.values).toEqual({ q: '' });
 	});
 });

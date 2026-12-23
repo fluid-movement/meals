@@ -1,4 +1,4 @@
-// Shared links: the Android share target (/share) and the paste-URL button of the new-meal form.
+// Shared links: the Android share target (/share).
 
 const HTTP_URL = /https?:\/\/[^\s<>"'`]+/i;
 /** Punctuation that usually ends the sentence around a link rather than the link itself. */

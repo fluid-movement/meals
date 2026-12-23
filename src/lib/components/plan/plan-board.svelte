@@ -2,7 +2,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
-	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import RediscoverStrip from '#lib/components/rediscover-strip.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
@@ -154,7 +153,6 @@
 							value={r.id}
 							class="press flex min-h-12 w-full items-center gap-3 rounded-card-inner px-3 py-2 text-left text-base transition-colors hover:bg-muted"
 						>
-							<MealThumb image={r.meal.image} />
 							<span class="min-w-0 truncate">{r.meal.name}</span>
 						</button>
 					{/each}

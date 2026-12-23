@@ -2,54 +2,33 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
-	import { de, t } from '#lib/i18n/de.ts';
+	import { de } from '#lib/i18n/de.ts';
 
 	type Item = {
 		id: string;
 		name: string;
-		image: string | null;
 		effort: number | null;
-		prep_minutes: number | null;
-		cook_minutes: number | null;
 		book_title: string | null;
 		archived_at: Date | null;
 	};
 
 	let { meal, actions }: { meal: Item; actions?: Snippet } = $props();
-
-	const minutes = $derived((meal.prep_minutes ?? 0) + (meal.cook_minutes ?? 0));
 </script>
 
 <div
 	class="flex min-h-16 min-w-0 flex-1 items-center gap-1 card-surface p-2 transition-colors has-[>a:hover]:bg-muted sm:p-3"
 >
-	<!-- On phones the name gets the full width and the picture moves down to the meal facts. -->
 	<a
 		href={resolve('/meals/[id]', { id: meal.id })}
-		class="press grid min-h-11 min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] content-center items-center rounded-card-inner"
+		class="press flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-card-inner"
 	>
-		<span
-			class="col-span-2 min-w-0 font-display text-lg font-semibold wrap-anywhere sm:col-span-1 sm:col-start-2"
-		>
+		<span class="font-display text-lg font-semibold wrap-anywhere">
 			{meal.name}
 		</span>
-		<MealThumb
-			image={meal.image}
-			size="row"
-			class="col-start-1 row-start-2 mr-2 sm:row-span-2 sm:row-start-1 sm:mr-3"
-		/>
-		<span
-			class="col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-muted-foreground"
-		>
+		<span class="flex min-w-0 flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
 			{#if meal.effort}<EffortIndicator level={meal.effort} />{/if}
-			{#if minutes > 0}<span class="inline-flex items-center gap-1">
-					<icons.time aria-hidden="true" class="size-4 shrink-0" />{t('meals.minutes', {
-						n: minutes
-					})}
-				</span>{/if}
 			{#if meal.book_title}<span class="inline-flex min-w-0 items-center gap-1">
 					<icons.book aria-hidden="true" class="size-4 shrink-0" /><span class="truncate">
 						{meal.book_title}

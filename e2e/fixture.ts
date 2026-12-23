@@ -18,23 +18,21 @@ export type FixtureMeal = {
 	name: string;
 	tags: FixtureTag[];
 	effort?: 1 | 2 | 3;
-	prep_minutes?: number;
-	cook_minutes?: number;
 	liked?: boolean;
 };
 
 /** 12 meals: exactly two contain "Suppe", several have umlauts. */
 export const FIXTURE_MEALS: FixtureMeal[] = [
-	{ name: 'Linsensuppe', tags: ['Vegetarisch'], effort: 1, cook_minutes: 40 },
-	{ name: 'Tomatensuppe', tags: ['Vegetarisch', 'Schnell'], effort: 1, cook_minutes: 20 },
-	{ name: 'Käsespätzle', tags: ['Vegetarisch'], effort: 2, prep_minutes: 20, cook_minutes: 25 },
-	{ name: 'Spaghetti Bolognese', tags: ['Italienisch'], effort: 2, cook_minutes: 60 },
+	{ name: 'Linsensuppe', tags: ['Vegetarisch'], effort: 1 },
+	{ name: 'Tomatensuppe', tags: ['Vegetarisch', 'Schnell'], effort: 1 },
+	{ name: 'Käsespätzle', tags: ['Vegetarisch'], effort: 2 },
+	{ name: 'Spaghetti Bolognese', tags: ['Italienisch'], effort: 2 },
 	{ name: 'Pizza Margherita', tags: ['Italienisch', 'Vegetarisch'], effort: 3, liked: true },
 	{ name: 'Risotto mit Pilzen', tags: ['Italienisch', 'Vegetarisch'], effort: 2 },
-	{ name: 'Hähnchencurry', tags: ['Schnell'], effort: 2, cook_minutes: 30 },
-	{ name: 'Gemüsepfanne', tags: ['Vegetarisch', 'Schnell'], effort: 1, cook_minutes: 15 },
-	{ name: 'Ofenkartoffeln', tags: ['Vegetarisch'], effort: 1, cook_minutes: 45 },
-	{ name: 'Rindergulasch', tags: [], effort: 3, cook_minutes: 120 },
+	{ name: 'Hähnchencurry', tags: ['Schnell'], effort: 2 },
+	{ name: 'Gemüsepfanne', tags: ['Vegetarisch', 'Schnell'], effort: 1 },
+	{ name: 'Ofenkartoffeln', tags: ['Vegetarisch'], effort: 1 },
+	{ name: 'Rindergulasch', tags: [], effort: 3 },
 	{ name: 'Flammkuchen', tags: ['Schnell'], effort: 2 },
 	{ name: 'Pfannkuchen', tags: [], effort: 1, liked: true }
 ];

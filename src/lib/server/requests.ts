@@ -13,7 +13,7 @@ export type RequestView = {
 	requested_by_name: string | null;
 	/** Earliest planned date >= today for the meal, if any. */
 	planned_date: string | null;
-	meal: { id: string; name: string; image: string | null };
+	meal: { id: string; name: string };
 };
 
 export type RequestResult = 'created' | 'exists' | 'invalid_meal';
@@ -143,8 +143,7 @@ export async function listRequests(
 			requested_at: requestedMeal.requested_at,
 			requested_by_name: user.name,
 			meal_id: meal.id,
-			meal_name: meal.name,
-			meal_image: meal.image
+			meal_name: meal.name
 		})
 		.from(requestedMeal)
 		.innerJoin(meal, and(eq(meal.id, requestedMeal.meal_id), isNull(meal.archived_at)))
@@ -167,7 +166,7 @@ export async function listRequests(
 		requested_at: r.requested_at,
 		requested_by_name: r.requested_by_name,
 		planned_date: planned.get(r.meal_id) ?? null,
-		meal: { id: r.meal_id, name: r.meal_name, image: r.meal_image }
+		meal: { id: r.meal_id, name: r.meal_name }
 	}));
 }
 

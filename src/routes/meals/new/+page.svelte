@@ -74,7 +74,6 @@
 		<MealFields
 			{values}
 			errors={form?.errors}
-			pasteUrl
 			prefill
 			onsuggest={(tags: TagSuggestion[]) => (suggestions = tags)}
 		/>

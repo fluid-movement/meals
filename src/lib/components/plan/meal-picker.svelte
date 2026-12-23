@@ -5,7 +5,6 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { MEAL_LIMITS } from '#lib/meal-schema.ts';
@@ -98,7 +97,6 @@
 				<input type="hidden" name="slot" value={target.slot} />
 				{#each matches as meal (meal.id)}
 					<button type="submit" name="meal_id" value={meal.id} class={row}>
-						<MealThumb image={meal.image} />
 						<span class="min-w-0 truncate">{meal.name}</span>
 					</button>
 				{/each}

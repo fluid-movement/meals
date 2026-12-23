@@ -14,7 +14,6 @@
 	import { de, t } from '#lib/i18n/de.ts';
 	import { MEAL_LIMITS } from '#lib/meal-schema.ts';
 	import { cn } from '#lib/utils.js';
-	import { firstHttpUrl } from '#lib/share.ts';
 	import type { MealFormErrors, MealFormValues } from '#lib/server/meal-form.ts';
 	import type { TagSuggestion } from '#lib/server/metadata-tags.ts';
 
@@ -22,15 +21,12 @@
 		values,
 		errors = {},
 		detailsOpen = false,
-		pasteUrl = false,
 		prefill = false,
 		onsuggest
 	}: {
 		values: MealFormValues;
 		errors?: MealFormErrors;
 		detailsOpen?: boolean;
-		/** Shows a button that adds the first link from the clipboard (new-meal form). */
-		pasteUrl?: boolean;
 		/** Fetches page metadata for a pasted or entered link and fills empty fields (new-meal form). */
 		prefill?: boolean;
 		/** Receives the tag suggestions of a prefilled link; they are only offered, never applied. */
@@ -43,20 +39,9 @@
 	// svelte-ignore state_referenced_locally
 	let urls = $state(values.urls.length > 0 ? [...values.urls] : ['']);
 
-	// Fields a link prefill may fill: local state too, seeded from the values.
+	// A link prefill may fill the name: local state too, seeded from the values.
 	// svelte-ignore state_referenced_locally
 	let name = $state(values.name);
-	// svelte-ignore state_referenced_locally
-	let image = $state(values.image);
-	// Number inputs bind numbers; null is an empty field.
-	const toCount = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? null : Number(v));
-	// svelte-ignore state_referenced_locally
-	let counts = $state<Record<'prep_minutes' | 'cook_minutes' | 'servings', number | null>>({
-		prep_minutes: toCount(values.prep_minutes),
-		cook_minutes: toCount(values.cook_minutes),
-		servings: toCount(values.servings)
-	});
-
 	// svelte-ignore state_referenced_locally
 	let effort = $state(values.effort);
 
@@ -69,33 +54,8 @@
 			)
 	);
 
-	// Links from browsers without the Android share sheet: read the first URL from the clipboard.
-	async function pasteFromClipboard() {
-		let text: string;
-		try {
-			text = await navigator.clipboard.readText();
-		} catch {
-			toast.error(f.pasteUrlDenied);
-			return;
-		}
-		const url = firstHttpUrl(text);
-		if (!url) {
-			toast.info(f.pasteUrlEmpty);
-			return;
-		}
-		const empty = urls.findIndex((u) => u.trim() === '');
-		if (empty >= 0) urls[empty] = url;
-		else urls.push(url);
-		open = true;
-		void prefillFrom(url);
-	}
-
 	type Metadata = {
 		name?: string;
-		image?: string;
-		prepMinutes?: number;
-		cookMinutes?: number;
-		totalMinutes?: number;
 		suggestions: TagSuggestion[];
 	};
 
@@ -103,8 +63,8 @@
 	let prefilling = $state(false);
 
 	/**
-	 * Asks the server for the link's name, image and times and fills only fields that are still
-	 * empty. On any failure the link simply stays as it is and the meal can be saved anyway.
+	 * Asks the server for the link's name and tags and fills the name only if it is still empty.
+	 * On any failure the link simply stays as it is and the meal can be saved anyway.
 	 */
 	async function prefillFrom(raw: string) {
 		const url = raw.trim();
@@ -131,16 +91,6 @@
 
 	function apply(meta: Metadata) {
 		if (!name.trim() && meta.name) name = meta.name;
-		if (!image.trim() && meta.image) image = meta.image;
-		// Only a total time: it goes into the cook time, minus a known prep time.
-		const cook =
-			meta.cookMinutes ??
-			(meta.totalMinutes !== undefined
-				? meta.totalMinutes - (meta.prepMinutes ?? 0) || undefined
-				: undefined);
-		if (counts.prep_minutes == null && meta.prepMinutes) counts.prep_minutes = meta.prepMinutes;
-		if (counts.cook_minutes == null && cook && cook > 0) counts.cook_minutes = cook;
-		if (meta.image || meta.prepMinutes || cook) open = true;
 		onsuggest?.(meta.suggestions);
 	}
 
@@ -237,31 +187,11 @@
 	/>
 {/snippet}
 
-{#snippet imageControl(control: Control)}
-	<Input
-		{...control}
-		name="image"
-		type="url"
-		inputmode="url"
-		bind:value={image}
-		maxlength={MEAL_LIMITS.url}
-		placeholder={f.urlPlaceholder}
-		autocomplete="off"
-	/>
-{/snippet}
-
 {#snippet notesControl(control: Control)}
 	<NotesField {...control} labelledby="{control.id}-label" value={values.notes} />
 {/snippet}
 
 {@render field('meal-name', f.name, errors.name, nameControl, undefined, 'text-base')}
-
-{#if pasteUrl}
-	<Button type="button" variant="outline" class="self-start" onclick={pasteFromClipboard}>
-		<icons.paste data-icon="inline-start" aria-hidden="true" />
-		{f.pasteUrl}
-	</Button>
-{/if}
 
 <Collapsible.Root bind:open class="rounded-card border bg-card">
 	<Collapsible.Trigger
@@ -353,25 +283,6 @@
 			{@render fieldError(errors.effort, 'meal-effort-error')}
 		</fieldset>
 
-		<div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-			{#each [{ key: 'prep_minutes', label: f.prepMinutes }, { key: 'cook_minutes', label: f.cookMinutes }, { key: 'servings', label: f.servings }] as const as count (count.key)}
-				{#snippet countControl(control: Control)}
-					<Input
-						{...control}
-						name={count.key}
-						type="number"
-						inputmode="numeric"
-						min="0"
-						step="1"
-						bind:value={counts[count.key]}
-						enterkeyhint="done"
-					/>
-				{/snippet}
-				{@render field(`meal-${count.key}`, count.label, errors[count.key], countControl)}
-			{/each}
-		</div>
-
-		{@render field('meal-image', f.image, errors.image, imageControl, f.imageHint)}
 		{@render field('meal-notes', f.notes, errors.notes, notesControl)}
 	</Collapsible.Content>
 </Collapsible.Root>

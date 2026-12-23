@@ -168,7 +168,7 @@ test('a refused meal brings the first wrong field into focus and on the screen',
 	await page.getByRole('link', { name: de.nav.meals, exact: true }).click();
 	await page.getByRole('link', { name: de.meals.newShort }).click();
 	await page.getByRole('button', { name: de.meals.fields.moreDetails }).click();
-	await page.getByLabel(de.meals.fields.image).fill('kein-link');
+	await page.getByLabel(t('meals.fields.url', { n: 1 })).fill('kein-link');
 	await page.getByRole('button', { name: de.common.save, exact: true }).click();
 
 	const name = page.getByLabel(de.meals.fields.name, { exact: true });

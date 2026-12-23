@@ -62,13 +62,8 @@ export const meal = pgTable(
 		/** The editor's document, see `notes.ts`. */
 		notes: jsonb('notes').$type<JSONContent>(),
 		effort: smallint('effort'),
-		prep_minutes: integer('prep_minutes'),
-		cook_minutes: integer('cook_minutes'),
-		servings: integer('servings'),
 		book_title: text('book_title'),
 		book_page: text('book_page'),
-		/** External https URL only; v1 never downloads images. */
-		image: text('image'),
 		liked: boolean('liked').notNull().default(false),
 		external_id: text('external_id'),
 		archived_at: timestamptz('archived_at'),

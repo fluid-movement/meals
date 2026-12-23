@@ -7,7 +7,6 @@ import {
 	MAX_BODY_BYTES,
 	PinnedAgent,
 	checkUrl,
-	durationToMinutes,
 	fetchHtml,
 	fetchMetadata,
 	isAllowedAddress,
@@ -347,64 +346,30 @@ describe('PinnedAgent', () => {
 	});
 });
 
-describe('durationToMinutes', () => {
-	it.each([
-		['PT30M', 30],
-		['PT1H30M', 90],
-		['P0DT0H45M', 45],
-		['PT1.5H', 90],
-		['P1D', 1440],
-		['PT90S', 2],
-		['P0Y0M0DT0H30M0.000S', 30],
-		['P1W', 10080],
-		['P1Y1M', 525600 + 43200],
-		['P1DT', undefined],
-		['PT0M', undefined],
-		['30 Minuten', undefined],
-		['P', undefined],
-		[45, undefined]
-	])('%j -> %j', (input, expected) => {
-		expect(durationToMinutes(input)).toBe(expected);
-	});
-});
-
 describe('parseMetadata', () => {
 	it('reads a Recipe from a JSON-LD @graph and prefers it over OpenGraph', () => {
-		expect(parseMetadata(fixture('jsonld-graph.html'), 'https://blog.example/lasagne')).toEqual({
+		expect(parseMetadata(fixture('jsonld-graph.html'))).toEqual({
 			name: 'Omas Lasagne & Salat',
-			image: 'https://cdn.example.com/lasagne.jpg',
-			prepMinutes: 30,
-			cookMinutes: 60,
-			totalMinutes: 90,
 			tags: ['Italienisch', 'Hauptgericht', 'Auflauf', 'Pasta', 'Ofen', 'Familienessen']
 		});
 	});
 
-	it('reads a plain JSON-LD array, skipping broken blocks, and resolves relative https images', () => {
-		expect(parseMetadata(fixture('jsonld-plain.html'), 'https://rezepte.example/s/1')).toEqual({
+	it('reads a plain JSON-LD array, skipping broken blocks', () => {
+		expect(parseMetadata(fixture('jsonld-plain.html'))).toEqual({
 			name: 'Shakshuka',
-			image: 'https://rezepte.example/images/shakshuka.jpg',
-			totalMinutes: 45,
 			tags: ['Frühstück', 'vegetarisch', 'Eier']
 		});
 	});
 
-	it('drops a relative image on an http page', () => {
-		expect(parseMetadata(fixture('jsonld-plain.html'), 'http://rezepte.example/s/1').image).toBe(
-			undefined
-		);
-	});
-
 	it('falls back to OpenGraph', () => {
-		expect(parseMetadata(fixture('opengraph.html'), 'https://x.example/')).toEqual({
+		expect(parseMetadata(fixture('opengraph.html'))).toEqual({
 			name: 'Linsen-Dal mit Kokos & Spinat',
-			image: 'https://img.example.com/dal.jpg',
 			tags: []
 		});
 	});
 
-	it('falls back to <title> and drops non-https images', () => {
-		expect(parseMetadata(fixture('title-only.html'), 'https://x.example/')).toEqual({
+	it('falls back to <title>', () => {
+		expect(parseMetadata(fixture('title-only.html'))).toEqual({
 			name: 'Pfannkuchen wie früher',
 			tags: []
 		});
@@ -434,9 +399,8 @@ describe('parseMetadata (markup variants)', () => {
 		['a raw line break', page(recipe.replace('{', '{"description":"eins\nzwei",'))],
 		['a self-closing script before it', `<script src="a.js"/>${page(recipe)}`]
 	])('reads a Recipe with %s', (_, html) => {
-		expect(parseMetadata(html, 'https://x.example/')).toEqual({
+		expect(parseMetadata(html)).toEqual({
 			name: 'Suppe',
-			totalMinutes: 30,
 			tags: []
 		});
 	});
@@ -444,19 +408,17 @@ describe('parseMetadata (markup variants)', () => {
 	it('prefers the page recipe over one nested deeper in an earlier block', () => {
 		const teaser =
 			'{"@type":"ItemList","itemListElement":[{"item":{"@type":"Recipe","name":"X"}}]}';
-		expect(parseMetadata(page(teaser) + page(`[${recipe}]`), 'https://x.example/').name).toBe(
-			'Suppe'
-		);
+		expect(parseMetadata(page(teaser) + page(`[${recipe}]`)).name).toBe('Suppe');
 	});
 
 	it('reads a <meta> whose name is written with entities', () => {
 		const html = '<meta property="og&#58;title" content="Suppe"><title>Nur der Titel</title>';
-		expect(parseMetadata(html, 'https://x.example/').name).toBe('Suppe');
+		expect(parseMetadata(html).name).toBe('Suppe');
 	});
 
 	it('skips commented-out elements and reads ">" inside a quoted value', () => {
 		const html = `<!-- <title>alt</title> ${page(recipe)} --><meta content="Pasta > Pizza" name="og:title">`;
-		expect(parseMetadata(html, 'https://x.example/').name).toBe('Pasta > Pizza');
+		expect(parseMetadata(html).name).toBe('Pasta > Pizza');
 	});
 });
 
@@ -477,7 +439,7 @@ describe('parseMetadata (hostile pages)', () => {
 		['open scripts', fill('<script>')]
 	])('reads 400 KB of %s in under 500 ms', (_, hostile) => {
 		const start = performance.now();
-		const result = parseMetadata(`<title>Suppe</title>${hostile}`, 'https://x.example/');
+		const result = parseMetadata(`<title>Suppe</title>${hostile}`);
 		expect(performance.now() - start).toBeLessThan(500);
 		expect(result.name).toBe('Suppe');
 	});
@@ -515,7 +477,7 @@ describe('fetchMetadata', () => {
 		const result = await fetchMetadata('https://blog.example/lasagne', { lookup, fetch });
 		expect(result).toMatchObject({
 			ok: true,
-			metadata: { name: 'Omas Lasagne & Salat', image: 'https://cdn.example.com/lasagne.jpg' }
+			metadata: { name: 'Omas Lasagne & Salat' }
 		});
 	});
 

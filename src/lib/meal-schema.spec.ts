@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { isIsoDate } from './date';
-import { isHttpsUrl, MEAL_LIMITS, mealSchema } from './meal-schema';
+import { MEAL_LIMITS, mealSchema } from './meal-schema';
 import { parseSearchFilters } from './search-filters';
 
 const parse = (input: Record<string, unknown>) => mealSchema.safeParse(input);
@@ -18,9 +18,7 @@ describe('mealSchema', () => {
 			name: 'Pasta',
 			urls: ['', '  '],
 			book_title: '',
-			effort: '',
-			prep_minutes: '',
-			image: ''
+			effort: ''
 		});
 		expect(result.success).toBe(true);
 		expect(result.data).toEqual({ name: 'Pasta', urls: [] });
@@ -48,35 +46,10 @@ describe('mealSchema', () => {
 		expect(result.error?.issues[0].path[0]).toBe('urls');
 	});
 
-	it('accepts only https image URLs', () => {
-		expect(parse({ name: 'X', image: 'https://img.example/a.jpg' }).success).toBe(true);
-		expect(parse({ name: 'X', image: 'http://img.example/a.jpg' }).success).toBe(false);
-		expect(parse({ name: 'X', image: 'javascript:alert(1)' }).success).toBe(false);
-	});
-
-	it('coerces numbers and enforces effort 1-3 and non-negative integers', () => {
-		const ok = parse({
-			name: 'X',
-			effort: '2',
-			prep_minutes: '0',
-			cook_minutes: 15,
-			servings: '4'
-		});
-		expect(ok.data).toMatchObject({ effort: 2, prep_minutes: 0, cook_minutes: 15, servings: 4 });
+	it('coerces effort and enforces 1-3', () => {
+		expect(parse({ name: 'X', effort: '2' }).data?.effort).toBe(2);
 		expect(parse({ name: 'X', effort: '0' }).success).toBe(false);
 		expect(parse({ name: 'X', effort: '4' }).success).toBe(false);
-		expect(parse({ name: 'X', prep_minutes: '-1' }).success).toBe(false);
-		expect(parse({ name: 'X', servings: '1.5' }).success).toBe(false);
-		expect(parse({ name: 'X', cook_minutes: 'abc' }).success).toBe(false);
-	});
-});
-
-describe('isHttpsUrl', () => {
-	it('allows only https URLs as image sources', () => {
-		expect(isHttpsUrl('https://img.example/a.jpg')).toBe(true);
-		expect(isHttpsUrl('http://img.example/a.jpg')).toBe(false);
-		expect(isHttpsUrl('data:image/png;base64,AAAA')).toBe(false);
-		expect(isHttpsUrl(null)).toBe(false);
 	});
 });
 
@@ -94,20 +67,16 @@ describe('mealSchema limits', () => {
 		['book_title', 'a'.repeat(L.bookTitle), 'a'.repeat(L.bookTitle + 1)],
 		['book_page', 'a'.repeat(L.bookPage), 'a'.repeat(L.bookPage + 1)],
 		['urls', [url(L.url)], [url(L.url + 1)]],
-		['urls', Array(L.urls).fill(url(20)), Array(L.urls + 1).fill(url(20))],
-		['image', url(L.url), url(L.url + 1)],
-		['prep_minutes', String(L.minutes), String(L.minutes + 1)],
-		['cook_minutes', L.minutes, 99_999_999_999],
-		['servings', L.servings, L.servings + 1]
+		['urls', Array(L.urls).fill(url(20)), Array(L.urls + 1).fill(url(20))]
 	])('%s: accepts the limit and rejects more', (field, ok, tooMuch) => {
 		expect(errorsOf({ [field]: ok })).toEqual({});
 		expect(errorsOf({ [field]: tooMuch })[field]?.[0]).toMatch(/höchstens|Höchstens/);
 	});
 
-	it.each(['name', 'book_title', 'book_page', 'urls', 'image'])(
+	it.each(['name', 'book_title', 'book_page', 'urls'])(
 		'%s: rejects NUL with a German message',
 		(field) => {
-			const value = field === 'urls' || field === 'image' ? 'https://a.de/\0' : 'a\0b';
+			const value = field === 'urls' ? 'https://a.de/\0' : 'a\0b';
 			expect(errorsOf({ [field]: value })[field]?.[0]).toContain('ungültiges Zeichen');
 		}
 	);

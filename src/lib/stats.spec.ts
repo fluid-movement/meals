@@ -110,7 +110,6 @@ describe('forgottenFavourites and libraryCounts', () => {
 		name: id,
 		liked: true,
 		archived: false,
-		image: null,
 		...over
 	});
 	const meals = [

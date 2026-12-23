@@ -133,7 +133,7 @@ test('a new build keeps what was typed or cleared, and does not wait for an unto
 		await expect(field(page)).toHaveValue(text);
 	}
 
-	for (const address of ['/meals?q=%20lin', '/meals?q=lin%20', '/meals?maxMinutes=030']) {
+	for (const address of ['/meals?q=%20lin', '/meals?q=lin%20', '/meals?effort=02']) {
 		await open(address);
 		await page.evaluate(() => {
 			Object.assign(window, { sameDocument: true });

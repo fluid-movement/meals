@@ -20,7 +20,6 @@
 	import { de, t } from '#lib/i18n/de.ts';
 	import { relativeLabel } from '#lib/date.ts';
 	import { formatDateWithWeekday } from '#lib/i18n/format.ts';
-	import { isHttpsUrl } from '#lib/meal-schema.ts';
 	import { submitForm } from '#lib/submit-form.ts';
 	import type { PageProps } from './$types';
 
@@ -80,52 +79,11 @@
 		<RequestButton mealId={meal.id} withNote />
 	{/if}
 
-	{#if isHttpsUrl(meal.image)}
-		<img
-			src={meal.image}
-			alt={meal.name}
-			referrerpolicy="no-referrer"
-			class="aspect-video w-full rounded-3xl object-cover"
-		/>
-	{/if}
-
-	{#if effort || meal.prep_minutes !== null || meal.cook_minutes !== null || meal.servings !== null}
-		<ul class="flex flex-wrap gap-2">
-			{#if effort}
-				<li>
-					<Badge variant="accent" size="lg">
-						<EffortIndicator level={effort} decorative />
-						{de.meals.effort[effort]}
-					</Badge>
-				</li>
-			{/if}
-			{#if meal.prep_minutes !== null}
-				<li>
-					<Badge variant="secondary" size="lg" class="font-normal">
-						<icons.time aria-hidden="true" />
-						{t('meals.detail.prep', { n: meal.prep_minutes })}
-					</Badge>
-				</li>
-			{/if}
-			{#if meal.cook_minutes !== null}
-				<li>
-					<Badge variant="secondary" size="lg" class="font-normal">
-						<icons.cook aria-hidden="true" />
-						{t('meals.detail.cook', { n: meal.cook_minutes })}
-					</Badge>
-				</li>
-			{/if}
-			{#if meal.servings !== null}
-				<li>
-					<Badge variant="secondary" size="lg" class="font-normal">
-						<icons.servings aria-hidden="true" />
-						{meal.servings === 1
-							? de.meals.detail.servingsOne
-							: t('meals.detail.servings', { n: meal.servings })}
-					</Badge>
-				</li>
-			{/if}
-		</ul>
+	{#if effort}
+		<Badge variant="accent" size="lg">
+			<EffortIndicator level={effort} decorative />
+			{de.meals.effort[effort]}
+		</Badge>
 	{/if}
 
 	{#if meal.urls.length > 0 || meal.book_title || meal.book_page}

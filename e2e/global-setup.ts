@@ -63,9 +63,7 @@ export default async function globalSetup() {
 		for (const m of FIXTURE_MEALS) {
 			const input = mealSchema.parse({
 				name: m.name,
-				effort: m.effort,
-				prep_minutes: m.prep_minutes,
-				cook_minutes: m.cook_minutes
+				effort: m.effort
 			});
 			const id = await createMeal(db, householdId, input);
 			await setMealTags(

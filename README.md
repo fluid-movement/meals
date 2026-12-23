@@ -7,11 +7,10 @@ installed on phones, and works on desktop too.
 
 ## Features
 
-- **Meals:** library with notes (a recipe with headings, lists, bold, italic and links), effort,
-  times, servings, cookbook reference and an image URL; tags
-  grouped into categories; archive instead of delete. A recipe URL can prefill the form from the
-  page's metadata.
-- **Search:** on the meals page: text, include/exclude tags, max total time, effort and liked only.
+- **Meals:** library with notes (a recipe with headings, lists, bold, italic and links), effort
+  and cookbook reference; tags grouped into categories; archive instead of delete. A recipe URL can
+  prefill the name and suggest tags from the page's metadata.
+- **Search:** on the meals page: text, include/exclude tags, effort and liked only.
 - **Tags:** rename, merge and delete; the old name of a renamed or merged tag is kept as an alias.
   Look-alikes are offered for merging.
 - **Planner:** days with fixed slots (breakfast, lunch, dinner, snack); plan, move and copy items.
@@ -34,7 +33,7 @@ installed on phones, and works on desktop too.
 - **Household-scoped data.** Every data table carries `household_id` and every query of the app
   filters by it.
 - **No sign-up.** Users and the household are managed only through the CLI.
-- **Images are external https URLs only.** The app never downloads or stores images.
+- **No meal pictures.** The app neither stores nor shows any.
 - **PostgreSQL everywhere.** Local development, tests and production all use Postgres (compose
   locally, a Coolify database resource in production); the app container is stateless. Migrations
   run at startup under an advisory lock, so concurrent starts are safe.

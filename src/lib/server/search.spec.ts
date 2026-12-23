@@ -86,15 +86,6 @@ describe('listMeals', () => {
 		expect(await search(home, { exc: [fish] })).toEqual(['Curry']);
 	});
 
-	it('filters by total time, excluding meals without times only when set', async () => {
-		await addMeal(home, { name: 'Schnell', prep_minutes: 5, cook_minutes: 10 });
-		await addMeal(home, { name: 'Nur Kochzeit', cook_minutes: 20 });
-		await addMeal(home, { name: 'Lang', prep_minutes: 30, cook_minutes: 60 });
-		await addMeal(home, { name: 'Ohne Zeit' });
-		expect(await search(home, { maxMinutes: 20 })).toEqual(['Nur Kochzeit', 'Schnell']);
-		expect(await search(home, {})).toHaveLength(4);
-	});
-
 	it('filters by effort (up to) and liked', async () => {
 		const easy = await addMeal(home, { name: 'Easy', effort: 1 });
 		await addMeal(home, { name: 'Projekt', effort: 3 });
@@ -210,8 +201,7 @@ describe('listMeals', () => {
 			name: `Gericht ${i} ${i % 7 === 0 ? 'Käse' : 'Gemüse'}`,
 			name_normalized: `gericht ${i} ${i % 7 === 0 ? 'kaese' : 'gemuese'}`,
 			notes: i % 5 === 0 ? notesFromMarkdown('Mit Soße') : null,
-			prep_minutes: i % 40,
-			cook_minutes: i % 50
+			effort: (i % 3) + 1
 		}));
 		await t.db.transaction(async (tx) => {
 			await tx.insert(meal).values(rows);
@@ -227,7 +217,7 @@ describe('listMeals', () => {
 		// Postgres plans from table statistics; Postgres refreshes them on its own in production, but a
 		// bulk load into a fresh test table has none yet, so the planner would guess blindly.
 		await t.db.execute(sql`analyze meal, meal_tag`);
-		const filters = { ...emptyFilters, q: 'käse', inc: [tags[0]], exc: [tags[1]], maxMinutes: 60 };
+		const filters = { ...emptyFilters, q: 'käse', inc: [tags[0]], exc: [tags[1]], effort: 2 };
 		const start = performance.now();
 		const found = await listMeals(t.db, home, filters);
 		const elapsed = performance.now() - start;
@@ -239,13 +229,12 @@ describe('listMeals', () => {
 describe('parseSearchFilters', () => {
 	it('reads the URL and lets include win over exclude', () => {
 		const params = new URLSearchParams(
-			'q= Pasta &inc=a&inc=b&exc=b&exc=c&maxMinutes=30&effort=2&liked=1&archived=1'
+			'q= Pasta &inc=a&inc=b&exc=b&exc=c&effort=2&liked=1&archived=1'
 		);
 		expect(parseSearchFilters(params)).toEqual({
 			q: 'Pasta',
 			inc: ['a', 'b'],
 			exc: ['c'],
-			maxMinutes: 30,
 			effort: 2,
 			liked: true,
 			archived: true
@@ -253,8 +242,7 @@ describe('parseSearchFilters', () => {
 	});
 
 	it('drops invalid numbers', () => {
-		const parsed = parseSearchFilters(new URLSearchParams('maxMinutes=-5&effort=9'));
-		expect(parsed.maxMinutes).toBeNull();
+		const parsed = parseSearchFilters(new URLSearchParams('effort=9'));
 		expect(parsed.effort).toBeNull();
 	});
 });

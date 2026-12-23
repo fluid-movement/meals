@@ -108,7 +108,6 @@
 				categories={data.categories}
 				labels={de.search}
 				groupHeadings
-				enterkeyhint="done"
 			/>
 		</Collapsible.Content>
 	</Collapsible.Root>

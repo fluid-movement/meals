@@ -18,10 +18,7 @@ const SIMILAR_MIN_LENGTH = 4;
 const listColumns = {
 	id: meal.id,
 	name: meal.name,
-	image: meal.image,
 	effort: meal.effort,
-	prep_minutes: meal.prep_minutes,
-	cook_minutes: meal.cook_minutes,
 	book_title: meal.book_title,
 	archived_at: meal.archived_at,
 	liked: meal.liked
@@ -73,12 +70,6 @@ export async function listMeals(
 	];
 	for (const id of inc) conditions.push(hasTag(householdId, id));
 	for (const id of exc) conditions.push(sql`not ${hasTag(householdId, id)}`);
-	if (filters.maxMinutes) {
-		// Meals without any time are excluded only here, because we can't tell how long they take.
-		conditions.push(
-			sql`(${meal.prep_minutes} is not null or ${meal.cook_minutes} is not null) and coalesce(${meal.prep_minutes}, 0) + coalesce(${meal.cook_minutes}, 0) <= ${filters.maxMinutes}`
-		);
-	}
 	if (filters.effort) conditions.push(sql`${meal.effort} <= ${filters.effort}`);
 	if (filters.liked) conditions.push(eq(meal.liked, true));
 	const where = and(...conditions);

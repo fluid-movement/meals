@@ -9,9 +9,6 @@
 			"book_page": "42",
 			"notes": "Mit extra Käse",
 			"effort": 3,
-			"prep_minutes": 30,
-			"cook_minutes": 60,
-			"servings": 4,
 			"tags": ["Nudeln", { "name": "Italienisch", "category": "Küche" }],
 			"external_id": "agent-1"
 		},

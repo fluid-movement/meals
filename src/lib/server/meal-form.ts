@@ -17,10 +17,6 @@ export type MealFormValues = {
 	/** The document as JSON, or ''. */
 	notes: string;
 	effort: string;
-	prep_minutes: string;
-	cook_minutes: string;
-	servings: string;
-	image: string;
 };
 
 export type MealFormErrors = Partial<Record<keyof MealFormValues | 'tags', string>>;
@@ -33,11 +29,7 @@ export function readMealForm(form: FormData): MealFormValues {
 		book_title: text('book_title'),
 		book_page: text('book_page'),
 		notes: text('notes'),
-		effort: text('effort'),
-		prep_minutes: text('prep_minutes'),
-		cook_minutes: text('cook_minutes'),
-		servings: text('servings'),
-		image: text('image')
+		effort: text('effort')
 	};
 }
 
@@ -70,10 +62,6 @@ export function mealToFormValues(meal: {
 	book_page: string | null;
 	notes: JSONContent | null;
 	effort: number | null;
-	prep_minutes: number | null;
-	cook_minutes: number | null;
-	servings: number | null;
-	image: string | null;
 }): MealFormValues {
 	const str = (v: string | number | null) => (v === null ? '' : String(v));
 	return {
@@ -82,11 +70,7 @@ export function mealToFormValues(meal: {
 		book_title: str(meal.book_title),
 		book_page: str(meal.book_page),
 		notes: meal.notes ? JSON.stringify(meal.notes) : '',
-		effort: str(meal.effort),
-		prep_minutes: str(meal.prep_minutes),
-		cook_minutes: str(meal.cook_minutes),
-		servings: str(meal.servings),
-		image: str(meal.image)
+		effort: str(meal.effort)
 	};
 }
 
@@ -97,11 +81,7 @@ export function emptyMealForm(prefill: { name?: string | null; url?: string | nu
 		book_title: null,
 		book_page: null,
 		notes: null,
-		effort: null,
-		prep_minutes: null,
-		cook_minutes: null,
-		servings: null,
-		image: null
+		effort: null
 	});
 }
 

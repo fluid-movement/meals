@@ -13,10 +13,7 @@ import {
 	type SearchFilters
 } from './search-filters.ts';
 
-const inputValues = (filters: SearchFilters) => ({
-	q: filters.q,
-	maxMinutes: filters.maxMinutes ? String(filters.maxMinutes) : ''
-});
+const inputValues = (filters: SearchFilters) => ({ q: filters.q });
 
 /**
  * Call during component init. `loaded` returns the filters of the loaded data; `onchange` runs
@@ -40,13 +37,7 @@ export function urlFilters(
 	/** Applies an edit of the latest requested filters, together with text typed so far. */
 	function change(edit: (filters: SearchFilters) => SearchFilters) {
 		inputs.cancel();
-		// Number inputs bind numbers (null when empty).
-		const minutes = Number(inputs.values.maxMinutes);
-		const next = edit({
-			...current,
-			q: inputs.values.q,
-			maxMinutes: Number.isInteger(minutes) && minutes > 0 ? minutes : null
-		});
+		const next = edit({ ...current, q: inputs.values.q });
 		const params = serializeSearchFilters(next);
 		requested = parseSearchFilters(params);
 		onchange?.();
@@ -70,14 +61,9 @@ export function urlFilters(
 		if (!requested) return;
 		requested = null;
 		if (inputs.waiting()) return;
-		// Values the server did not take (e.g. 0 minutes) disappear; a trailing space may stay.
+		// Text the server did not take as typed is replaced; a trailing space may stay.
 		const server = inputValues(loaded());
-		if (
-			String(inputs.values.q).trim() !== server.q ||
-			String(inputs.values.maxMinutes ?? '') !== server.maxMinutes
-		) {
-			inputs.set(server);
-		}
+		if (inputs.values.q.trim() !== server.q) inputs.set(server);
 	}
 
 	// `navigating` and not `beforeNavigate`, which SvelteKit skips while a navigation is running.

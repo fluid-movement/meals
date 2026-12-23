@@ -1,9 +1,9 @@
 # Deploying meal-inspo on Coolify
 
 The app is one stateless container built from the `Dockerfile`, plus a PostgreSQL database that
-Coolify runs as its own database resource. All state lives in that database; meal images are
-external URLs only, so the database is the only thing to back up (see [Backups](#backups)). The
-JSON full export in the app stays available as a human-readable second copy.
+Coolify runs as its own database resource. All state lives in that database, so it is the only thing
+to back up (see [Backups](#backups)). The JSON full export in the app stays available as a
+human-readable second copy.
 
 Steps marked **(manual)** need access to Coolify or the server and are done by you; nothing in this
 repository changes them.
@@ -66,13 +66,9 @@ Application:
 
 ## Migrations
 
-During a rolling update the old and the new container run side by side on the migrated schema, and a
-rollback starts the old release on it. Therefore **every migration works with the previous release
-still running**:
-
-- A column or table that the previous release reads or writes is removed one release after its last
-  use: first deploy the code that no longer uses it, then the migration that drops it.
-- An index may go at once.
+The app is in development and its data is ephemeral, so a migration may drop or rebuild anything. The
+old container of a rolling update, or an old release after a rollback, may then fail on the new
+schema.
 
 **The start stops with "Skipped migration: ..."** when a migration in the image is older than the
 newest applied one and was never applied itself (typically from a parallel branch). Drizzle would

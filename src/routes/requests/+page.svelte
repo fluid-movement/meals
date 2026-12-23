@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
-	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -53,28 +52,25 @@
 	<ul class="flex flex-col gap-3">
 		{#each data.requests as r (r.id)}
 			<li class="flex flex-col gap-3 card-surface">
-				<div class="flex items-center gap-3">
-					<MealThumb image={r.meal.image} size="md" />
-					<div class="flex min-w-0 flex-col">
-						<a
-							href={resolve('/meals/[id]', { id: r.meal.id })}
-							class="flex min-h-11 min-w-0 items-center font-display text-lg font-semibold hover:underline"
-						>
-							<span class="min-w-0">{r.meal.name}</span>
-						</a>
-						<span class="text-sm text-muted-foreground">
-							{r.requested_by_name
-								? t('requests.by', { name: r.requested_by_name })
-								: de.requests.byUnknown}
-							· {formatTimestamp(r.requested_at, data.appTimeZone)}
-						</span>
-						{#if r.planned_date}
-							<Badge variant="accent" size="lg" class="mt-1 py-0.5 font-normal">
-								<icons.scheduled aria-hidden="true" />
-								{t('requests.plannedOn', { day: formatDayShort(r.planned_date) })}
-							</Badge>
-						{/if}
-					</div>
+				<div class="flex min-w-0 flex-col">
+					<a
+						href={resolve('/meals/[id]', { id: r.meal.id })}
+						class="flex min-h-11 min-w-0 items-center font-display text-lg font-semibold hover:underline"
+					>
+						<span class="min-w-0">{r.meal.name}</span>
+					</a>
+					<span class="text-sm text-muted-foreground">
+						{r.requested_by_name
+							? t('requests.by', { name: r.requested_by_name })
+							: de.requests.byUnknown}
+						· {formatTimestamp(r.requested_at, data.appTimeZone)}
+					</span>
+					{#if r.planned_date}
+						<Badge variant="accent" size="lg" class="mt-1 py-0.5 font-normal">
+							<icons.scheduled aria-hidden="true" />
+							{t('requests.plannedOn', { day: formatDayShort(r.planned_date) })}
+						</Badge>
+					{/if}
 				</div>
 				{#if r.note}
 					<p class="rounded-card-inner bg-muted px-3 py-2">{r.note}</p>

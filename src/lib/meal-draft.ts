@@ -17,11 +17,7 @@ export function keepMealDraft(address: string, form: FormData): void {
 			book_title: text('book_title'),
 			book_page: text('book_page'),
 			notes: text('notes'),
-			effort: text('effort'),
-			prep_minutes: text('prep_minutes'),
-			cook_minutes: text('cook_minutes'),
-			servings: text('servings'),
-			image: text('image')
+			effort: text('effort')
 		},
 		picked: form.getAll('tag').map((tag) => JSON.parse(tag as string) as PickedTag)
 	};

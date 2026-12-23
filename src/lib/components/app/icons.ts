@@ -19,10 +19,7 @@ import ChefHatIcon from '@lucide/svelte/icons/chef-hat';
 import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
-import ClipboardPasteIcon from '@lucide/svelte/icons/clipboard-paste';
-import ClockIcon from '@lucide/svelte/icons/clock';
 import CookieIcon from '@lucide/svelte/icons/cookie';
-import CookingPotIcon from '@lucide/svelte/icons/cooking-pot';
 import CopyIcon from '@lucide/svelte/icons/copy';
 import CroissantIcon from '@lucide/svelte/icons/croissant';
 import DatabaseBackupIcon from '@lucide/svelte/icons/database-backup';
@@ -67,7 +64,6 @@ import TrashIcon from '@lucide/svelte/icons/trash';
 import TriangleIcon from '@lucide/svelte/icons/triangle-exclamation-point';
 import TrophyIcon from '@lucide/svelte/icons/trophy';
 import UploadIcon from '@lucide/svelte/icons/upload';
-import UsersIcon from '@lucide/svelte/icons/users';
 import UtensilsCrossedIcon from '@lucide/svelte/icons/utensils-crossed';
 import XIcon from '@lucide/svelte/icons/x';
 import type { PlanSlot } from '#lib/plan-view.ts';
@@ -103,10 +99,7 @@ export const icons = {
 	suggestion: SparklesIcon,
 	// Meal facts
 	effort: FlameIcon,
-	time: ClockIcon,
-	cook: CookingPotIcon,
 	cookPerson: ChefHatIcon,
-	servings: UsersIcon,
 	book: BookOpenIcon,
 	link: LinkIcon,
 	note: StickyNoteIcon,
@@ -144,7 +137,6 @@ export const icons = {
 	swap: ArrowUpDownIcon,
 	archive: ArchiveIcon,
 	restore: ArchiveRestoreIcon,
-	paste: ClipboardPasteIcon,
 	exclude: BanIcon,
 	confirm: CheckIcon,
 	preview: EyeIcon,

@@ -9,8 +9,8 @@ export type PlanItem = {
 	note: string | null;
 	cook_user_id: string | null;
 	cook_name: string | null;
-	meal: { id: string; name: string; image: string | null; archived_at: Date | null };
+	meal: { id: string; name: string; archived_at: Date | null };
 };
 
 export type PlanCook = { id: string; name: string };
-export type PlanMeal = { id: string; name: string; image: string | null };
+export type PlanMeal = { id: string; name: string };

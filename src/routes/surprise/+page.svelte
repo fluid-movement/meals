@@ -4,7 +4,6 @@
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import FilterPanel from '#lib/components/app/filter-panel.svelte';
-	import MealThumb from '#lib/components/app/meal-thumb.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { urlFilters } from '#lib/url-filters.svelte.ts';
@@ -78,7 +77,6 @@
 				{de.suggest.pick}
 			</Button>
 		{:else}
-			<MealThumb image={picked.image} size="lg" />
 			<h2 class="font-display text-2xl font-semibold" aria-live="polite">
 				{picked.name}
 			</h2>
@@ -102,7 +100,6 @@
 			categories={data.categories}
 			{active}
 			labels={de.suggest}
-			enterkeyhint="search"
 		/>
 	</div>
 {/if}

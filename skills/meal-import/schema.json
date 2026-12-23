@@ -103,25 +103,6 @@
 								"minimum": 1,
 								"maximum": 3
 							},
-							"prep_minutes": {
-								"type": "integer",
-								"minimum": 0,
-								"maximum": 2147483647
-							},
-							"cook_minutes": {
-								"type": "integer",
-								"minimum": 0,
-								"maximum": 2147483647
-							},
-							"servings": {
-								"type": "integer",
-								"minimum": 0,
-								"maximum": 2147483647
-							},
-							"image": {
-								"type": "string",
-								"format": "uri"
-							},
 							"notes": {
 								"type": "object",
 								"properties": {
@@ -278,25 +259,6 @@
 								"type": "integer",
 								"minimum": 1,
 								"maximum": 3
-							},
-							"prep_minutes": {
-								"type": "integer",
-								"minimum": 0,
-								"maximum": 10000
-							},
-							"cook_minutes": {
-								"type": "integer",
-								"minimum": 0,
-								"maximum": 10000
-							},
-							"servings": {
-								"type": "integer",
-								"minimum": 0,
-								"maximum": 1000
-							},
-							"image": {
-								"type": "string",
-								"format": "uri"
 							},
 							"notes": {
 								"description": "Plain text or markdown.",

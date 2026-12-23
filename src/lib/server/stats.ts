@@ -51,8 +51,7 @@ export async function loadStats(db: ReadDb, householdId: string, today: string):
 				id: meal.id,
 				name: meal.name,
 				liked: meal.liked,
-				archived_at: meal.archived_at,
-				image: meal.image
+				archived_at: meal.archived_at
 			})
 			.from(meal)
 			.where(eq(meal.household_id, householdId))
@@ -61,8 +60,7 @@ export async function loadStats(db: ReadDb, householdId: string, today: string):
 		id: m.id,
 		name: m.name,
 		liked: m.liked,
-		archived: m.archived_at !== null,
-		image: m.image
+		archived: m.archived_at !== null
 	}));
 
 	const mealTags = await db
