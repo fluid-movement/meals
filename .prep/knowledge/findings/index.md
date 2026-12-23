@@ -221,3 +221,6 @@
 * [`pnpm db:generate` asks a question when a column is added and another dropped](/findings/01MAHDV11P4B7VX8GJVDGPR2S8.md) - drizzle-kit asks whether `book_id` is a renamed `book_title` and needs a terminal for the answer.
 * [Hosts with umlauts are stored in their ASCII form](/findings/01MAHEVPP4Q0AC5QPF72HYZ02K.md) - `new URL()` turns "jürgen.de" into "xn--jrgen-kva.de" before `normalizeUrl` sees it, so that is what Quellen shows.
 * [The running dev server needs a restart](/findings/01MAHEVPPBM862HRPTY79NMNS8.md) - Migrations run only when the server starts.
+* [Older decisions about the picker are now partly out of date](/findings/01MAHG8TS1ENFGDD4ED01HTW46.md) - "Typed tags are added in the form's `formdata` event" still holds, but `addNew()` is now `addTyped()` and there is no "Hinzufügen" button.
+* [Changing a tag's category moves its row to another list](/findings/01MAHG8TSDXBJMENSHM6YQ1YJS.md) - From the code, not tried in a browser: the row is rebuilt under the other heading, so the focus returned to its rename button is probably lost.
+* [An attachment written as `{@attach fn(item)}` runs again with every new item object](/findings/01MAHHBH9JDVJP1JJBF0ACMQB6.md) - `untrack` inside it does not prevent that: the expression `fn(item)` is re-evaluated when a refresh delivers a new object, and the element stays the same.

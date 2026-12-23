@@ -1,0 +1,1 @@
+- [x] The app runs in production, and every child issue is done or dropped

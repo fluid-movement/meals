@@ -1,2 +1,2 @@
-- [ ] The user has said whether the second save works after signing in through the link in the installed app
-- [ ] The answer is recorded as a decision on the issue "Close the login question"
+- [x] The user has said whether the second save works after signing in through the link in the installed app
+- [x] The answer is recorded as a decision on the issue "Close the login question"

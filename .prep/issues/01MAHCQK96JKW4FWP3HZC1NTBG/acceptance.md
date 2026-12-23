@@ -1,0 +1,7 @@
+- [x] Test: a tap on an existing tag selects and deselects it; text that matches a name or an alias, whatever its case or umlauts, selects that tag by Enter and on submit instead of creating one
+- [x] Test: a new tag joins the cloud in its category, selected, and is posted; tapped off it stays visible and is not posted, so saving stores no tag
+- [x] Test: a suggestion that was accepted and tapped off shows once; a selected tag that the partner deleted meanwhile stays visible and saving works
+- [x] Test: listTags counts active and archived meals within one household, and a tag's link on the tags page opens the library with that tag, with only archived meals the archive
+- [x] Checker at 375px and desktop, both themes, production build: choose three existing tags and create one with a category, save, and see all four on editing; from the tags page to the filtered library, the tag is visible there and can be removed; no overflow, tap targets at least 44px on touch
+- [x] Checker with 80 tags in 6 categories at 375px: all tags are reachable by scrolling, typing finds one without the field moving, and the save button is reachable
+- [x] A refused save and the draft across the login keep selected tags, new ones included; pnpm check, lint, test:unit --run and test:e2e pass
