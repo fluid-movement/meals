@@ -279,7 +279,6 @@ describe('picker', () => {
 		await addMeal(other, 'Pasta fremd');
 		await archiveMeal(t.db, home, archived, new Date('2026-12-01T00:00:00Z'));
 		expect((await listPickerMeals(t.db, home)).map((m) => m.name)).toEqual(['Pasta']);
-		expect((await listPickerMeals(t.db, home, 'past')).map((m) => m.name)).toEqual(['Pasta']);
 	});
 
 	it('keeps rendering items whose meal was archived later, but does not plan archived meals', async () => {

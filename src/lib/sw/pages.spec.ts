@@ -11,7 +11,7 @@ it.each([
 	['/meals/abc123', true, true],
 	['/requests', true, true],
 	['/plan/2026-12-21', false, true],
-	['/search', false, true],
+	['/search', false, false],
 	['/tags', false, true],
 	['/stats', false, true],
 	['/meals/new', false, false],

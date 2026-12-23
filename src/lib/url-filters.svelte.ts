@@ -1,4 +1,4 @@
-// Filter controls of /search and /surprise. The URL is the source of truth, but its data arrives
+// Filter controls of /meals and /surprise. The URL is the source of truth, but its data arrives
 // only with the server's reply. Until then the controls show the requested filters, and every
 // change builds on those, so quick taps add up instead of dropping each other.
 import { untrack } from 'svelte';
@@ -23,7 +23,7 @@ const inputValues = (filters: SearchFilters) => ({
  * whenever the user changes a filter here (not when the URL changes from elsewhere).
  */
 export function urlFilters(
-	path: '/search' | '/surprise',
+	path: '/meals' | '/surprise',
 	loaded: () => SearchFilters,
 	{ onchange }: { onchange?: () => void } = {}
 ) {

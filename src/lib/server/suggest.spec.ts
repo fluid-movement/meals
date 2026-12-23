@@ -128,6 +128,10 @@ describe('loadSuggestions', () => {
 			expect(names(all.scored)).toEqual([...rows.map((r) => r.name), 'Zwiebelkuchen']);
 			const easy = await loadSuggestions(t.db, home, TODAY, { ...emptyFilters, effort: 1 });
 			expect(ids(easy.scored)).toContain(last);
+			const old = await add(home, 'Altes', { effort: 1 });
+			await archiveMeal(t.db, home, old, new Date('2026-12-01'));
+			const asArchive = { ...emptyFilters, effort: 1, archived: true };
+			expect(await loadSuggestions(t.db, home, TODAY, asArchive)).toEqual(easy);
 			expect(names(easy.scored)).toEqual([
 				...rows.filter((r) => r.effort === 1).map((r) => r.name),
 				'Zwiebelkuchen'

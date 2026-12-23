@@ -1,6 +1,6 @@
 <!--
-	The filters of /search and /surprise: tags, minutes, effort, only hearts and reset. Renders
-	into the page's flex column. The text field of /search is not part of it.
+	The filters of /meals and /surprise: tags, minutes, effort, only hearts, only the archive and
+	reset. Renders into the page's flex column. The text field of /meals is not part of it.
 -->
 <script lang="ts">
 	import { chip } from '#lib/components/app/chip.ts';
@@ -20,7 +20,7 @@
 		filters,
 		tags,
 		categories,
-		active,
+		active = false,
 		labels,
 		groupHeadings = false,
 		enterkeyhint
@@ -28,9 +28,9 @@
 		filters: ReturnType<typeof urlFilters>;
 		tags: { id: string; name: string; category_id: string | null }[];
 		categories: { id: string; name: string }[];
-		/** Whether "reset" is offered. */
-		active: boolean;
-		/** The page's wording; the hints are left out where a page has none. */
+		/** Whether "reset" is offered here. */
+		active?: boolean;
+		/** The page's wording; the hints and the archive are left out where a page has none. */
 		labels: {
 			tags: string;
 			tagsHint?: string;
@@ -38,6 +38,7 @@
 			maxMinutesHint?: string;
 			effort: string;
 			liked: string;
+			archived?: string;
 			reset: string;
 		};
 		/** Shows the category names above the tags. */
@@ -92,6 +93,7 @@
 	</label>
 	<Input
 		id="filter-minutes"
+		name="maxMinutes"
 		type="number"
 		{enterkeyhint}
 		inputmode="numeric"
@@ -142,6 +144,16 @@
 		<icons.like aria-hidden="true" class="size-4 shrink-0" />
 		{labels.liked}
 	</Toggle>
+	{#if labels.archived}
+		<Toggle
+			pressed={filters.current.archived}
+			onPressedChange={(archived: boolean) => filters.change((f) => ({ ...f, archived }))}
+			class={chip}
+		>
+			<icons.archive aria-hidden="true" class="size-4 shrink-0" />
+			{labels.archived}
+		</Toggle>
+	{/if}
 	{#if active}
 		<Button type="button" variant="ghost" onclick={filters.reset}>
 			{labels.reset}

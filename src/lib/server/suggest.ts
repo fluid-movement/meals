@@ -1,6 +1,6 @@
 // Suggestion loader: open requests first (oldest first), then "not had in a while" meals scored
 // from the plan history. Archived meals and meals planned from today through today+7 are
-// excluded everywhere. Filters reuse the search filter builder.
+// excluded everywhere. The filters are those of the library, without its archive.
 import { and, eq, gte, lte } from 'drizzle-orm';
 import { addDays } from '#lib/date.ts';
 import { emptyFilters, type SearchFilters } from '#lib/search-filters.ts';
@@ -9,7 +9,7 @@ import type { ReadDb } from './db/write';
 import { plannedItem } from './db/schema';
 import { lastEaten } from './history';
 import { listRequests } from './requests';
-import { searchMeals } from './search';
+import { listMeals } from './search';
 
 /** Meals planned within this many days after today are not suggested again. */
 export const PLANNED_AHEAD_DAYS = 7;
@@ -26,8 +26,8 @@ export async function loadSuggestions(
 	today: string,
 	filters: SearchFilters = emptyFilters
 ): Promise<Suggestions> {
-	// Every match, not the search page's first 200: the whole library takes part.
-	const candidates = await searchMeals(db, householdId, filters, null);
+	// Every match, not only the first 200: the whole library takes part.
+	const candidates = await listMeals(db, householdId, { ...filters, archived: false }, null);
 	const byId = new Map(candidates.map((m) => [m.id, m]));
 
 	const planned = new Set(

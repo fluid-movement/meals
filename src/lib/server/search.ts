@@ -1,18 +1,34 @@
-// Meal search: text, tag include/exclude, max total time, effort and liked. Every query is scoped
-// to the household and never returns archived meals.
-import { and, asc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+// The one query builder for lists of meals: the library, its archive, the planner's picker and the
+// suggestions. Every query is scoped to the household.
+import { and, asc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { normalizeName } from '#lib/normalize.ts';
-import type { SearchFilters } from '#lib/search-filters.ts';
+import { emptyFilters, isFiltered, type SearchFilters } from '#lib/search-filters.ts';
 import type { ReadDb } from './db/write';
 import { meal, tag } from './db/schema';
-import { mealListColumns, type MealListItem } from './meals';
-import { contains, fuzzyName, substringFirst } from './name-match';
+import type { Meal } from './meals';
 
-/** Cap of the search page, which has no pagination. */
+/** Cap of a search in the library, which has no pagination. */
 export const SEARCH_LIMIT = 200;
+/** Minimum word_similarity(query, name_normalized) for a similar name (one typo in a long word). */
+const SIMILAR_THRESHOLD = 0.3;
+/** A shorter text only matches as a substring: 2 or 3 letters are too few to be similar. */
+const SIMILAR_MIN_LENGTH = 4;
 
-/** Tag ids that belong to the household; others (stale or foreign) are ignored. */
-export async function ownTagIds(db: ReadDb, householdId: string, ids: string[]): Promise<string[]> {
+const listColumns = {
+	id: meal.id,
+	name: meal.name,
+	image: meal.image,
+	effort: meal.effort,
+	prep_minutes: meal.prep_minutes,
+	cook_minutes: meal.cook_minutes,
+	book_title: meal.book_title,
+	archived_at: meal.archived_at,
+	liked: meal.liked
+};
+export type MealListItem = Pick<Meal, keyof typeof listColumns>;
+
+/** Tag ids that belong to the household. */
+async function ownTagIds(db: ReadDb, householdId: string, ids: string[]): Promise<string[]> {
 	if (ids.length === 0) return [];
 	const rows = await db
 		.select({ id: tag.id })
@@ -21,38 +37,38 @@ export async function ownTagIds(db: ReadDb, householdId: string, ids: string[]):
 	return rows.map((row) => row.id);
 }
 
+/** The filters without foreign or stale tag ids, so no chip shows a filter that does nothing. */
+export async function ownFilters(
+	db: ReadDb,
+	householdId: string,
+	filters: SearchFilters
+): Promise<SearchFilters> {
+	return {
+		...filters,
+		inc: await ownTagIds(db, householdId, filters.inc),
+		exc: await ownTagIds(db, householdId, filters.exc)
+	};
+}
+
 const hasTag = (householdId: string, tagId: string) =>
 	sql`exists (select 1 from meal_tag mt where mt.meal_id = ${meal.id} and mt.tag_id = ${tagId} and mt.household_id = ${householdId})`;
 
 /**
- * Text search matches the name (folded substring, or fuzzy via pg_trgm) and the notes; substring
- * hits come before fuzzy-only hits, each ordered by folded name. `limit` null returns every match.
+ * Meals by folded name: the active ones, or with `archived` only the archived ones. A text matches
+ * the name or the notes, both folded; meals that only have a similar name come last. A search is
+ * capped, a list without text and filters is not; `limit` null returns every match.
  */
-export async function searchMeals(
+export async function listMeals(
 	db: ReadDb,
 	householdId: string,
-	filters: SearchFilters,
-	limit: number | null = SEARCH_LIMIT
+	filters: SearchFilters = emptyFilters,
+	limit: number | null = isFiltered(filters) ? SEARCH_LIMIT : null
 ): Promise<MealListItem[]> {
-	const inc = await ownTagIds(db, householdId, filters.inc);
-	const exc = await ownTagIds(db, householdId, filters.exc);
-
-	const conditions: (SQL | undefined)[] = [
+	const { inc, exc } = await ownFilters(db, householdId, filters);
+	const conditions: SQL[] = [
 		eq(meal.household_id, householdId),
-		isNull(meal.archived_at)
+		filters.archived ? isNotNull(meal.archived_at) : isNull(meal.archived_at)
 	];
-
-	const q = filters.q.trim();
-	let substring: SQL | undefined;
-	if (q) {
-		const folded = normalizeName(q);
-		substring = or(
-			contains(meal.name, q, 'ilike'),
-			contains(meal.name_normalized, folded, 'like'),
-			contains(meal.notes, q, 'ilike')
-		)!;
-		conditions.push(or(substring, fuzzyName(folded)));
-	}
 	for (const id of inc) conditions.push(hasTag(householdId, id));
 	for (const id of exc) conditions.push(sql`not ${hasTag(householdId, id)}`);
 	if (filters.maxMinutes) {
@@ -63,16 +79,41 @@ export async function searchMeals(
 	}
 	if (filters.effort) conditions.push(sql`${meal.effort} <= ${filters.effort}`);
 	if (filters.liked) conditions.push(eq(meal.liked, true));
+	const where = and(...conditions);
+	const order = [asc(meal.name_normalized), asc(meal.id)];
 
-	const matches = db
-		.select(mealListColumns)
+	const text = normalizeName(filters.q);
+	if (!text) {
+		const matches = db
+			.select(listColumns)
+			.from(meal)
+			.where(where)
+			.orderBy(...order)
+			.$dynamic();
+		return limit === null ? matches : matches.limit(limit);
+	}
+
+	// Notes are folded here and not in SQL, which does not know the folding rule.
+	const named = sql<boolean>`strpos(${meal.name_normalized}, ${text}) > 0`;
+	const similar =
+		text.length < SIMILAR_MIN_LENGTH
+			? sql<boolean>`false`
+			: sql<boolean>`word_similarity(${text}, ${meal.name_normalized}) >= ${SIMILAR_THRESHOLD}`;
+	const rows = await db
+		.select({
+			item: listColumns,
+			named,
+			similar,
+			notes: sql<string | null>`case when ${named} then null else ${meal.notes} end`
+		})
 		.from(meal)
-		.where(and(...conditions))
-		.orderBy(
-			...(substring ? [substringFirst(substring)] : []),
-			asc(meal.name_normalized),
-			asc(meal.id)
-		)
-		.$dynamic();
-	return limit === null ? matches : matches.limit(limit);
+		.where(where)
+		.orderBy(...order);
+	const exact: MealListItem[] = [];
+	const alike: MealListItem[] = [];
+	for (const { item, named, similar, notes } of rows) {
+		if (named || (notes && normalizeName(notes).includes(text))) exact.push(item);
+		else if (similar) alike.push(item);
+	}
+	return [...exact, ...alike].slice(0, limit ?? undefined);
 }

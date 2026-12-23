@@ -89,7 +89,7 @@ over 3 s. A banner then says so, until the next good answer.
 - **Refresh:** after a change, on focus, on reconnect, when a saved page opens, and when an undo toast
   ends. It asks for the page's data and applies exactly that answer, only if it is good data of the
   page's own build. Otherwise the page stays as it is and shows the banner; there is no retry timer.
-  Besides the pages above, `/plan/[date]`, `/search`, `/tags` and `/stats` refresh on focus. Pages
+  Besides the pages above, `/plan/[date]`, `/tags` and `/stats` refresh on focus. Pages
   with forms, `/login` and `/surprise` never do.
 - **An ended session** leaves the page and everything typed in place; a message offers the login in a
   new tab.

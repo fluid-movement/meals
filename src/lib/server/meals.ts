@@ -1,45 +1,19 @@
 // Meal data access. Every function takes (db, householdId, ...): householdId always comes from
 // locals, and every query and write is scoped to it.
-import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { MEAL_FIELDS, type MealInput } from '#lib/meal-schema.ts';
 import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
 import type { Db } from './db/index';
 import { meal, mealUrl, requestedMeal } from './db/schema';
 import { householdWrite, type ReadDb } from './db/write';
-import { contains, fuzzyName, substringFirst } from './name-match';
 
 export type Meal = typeof meal.$inferSelect;
 export type MealUrl = Pick<typeof mealUrl.$inferSelect, 'id' | 'url' | 'sort_order'>;
 export type MealWithUrls = Meal & { urls: MealUrl[] };
-export type MealListItem = Pick<
-	Meal,
-	| 'id'
-	| 'name'
-	| 'image'
-	| 'effort'
-	| 'prep_minutes'
-	| 'cook_minutes'
-	| 'book_title'
-	| 'archived_at'
-	| 'liked'
->;
 /** What only a backup or an import sets, besides the fields of the form. */
 export type StoredMealState = Partial<
 	Pick<Meal, 'external_id' | 'liked' | 'archived_at' | 'created_at'>
 >;
-
-/** The columns of a meal list row (meal list, search). */
-export const mealListColumns = {
-	id: meal.id,
-	name: meal.name,
-	image: meal.image,
-	effort: meal.effort,
-	prep_minutes: meal.prep_minutes,
-	cook_minutes: meal.cook_minutes,
-	book_title: meal.book_title,
-	archived_at: meal.archived_at,
-	liked: meal.liked
-};
 
 type MealFieldColumns = Pick<Meal, (typeof MEAL_FIELDS)[number]>;
 
@@ -184,37 +158,6 @@ export async function getMeal(
 		.where(and(eq(mealUrl.meal_id, id), eq(mealUrl.household_id, householdId)))
 		.orderBy(asc(mealUrl.sort_order), asc(mealUrl.id));
 	return { ...row, urls };
-}
-
-export type ListMealsOptions = {
-	/** true: only archived meals (the "Archiv" view); default: only active meals. */
-	archived?: boolean;
-	/** Name filter, matched against the folded name (substring, then fuzzy). */
-	query?: string;
-};
-
-export function listMeals(
-	db: ReadDb,
-	householdId: string,
-	{ archived = false, query }: ListMealsOptions = {}
-): Promise<MealListItem[]> {
-	const needle = query ? normalizeName(query) : '';
-	const substring = needle ? contains(meal.name_normalized, needle, 'like') : undefined;
-	return db
-		.select(mealListColumns)
-		.from(meal)
-		.where(
-			and(
-				eq(meal.household_id, householdId),
-				archived ? isNotNull(meal.archived_at) : isNull(meal.archived_at),
-				substring ? or(substring, fuzzyName(needle)) : undefined
-			)
-		)
-		.orderBy(
-			...(substring ? [substringFirst(substring)] : []),
-			asc(meal.name_normalized),
-			asc(meal.id)
-		);
 }
 
 /** Of several meals that could be meant: active before archived, then the oldest. */

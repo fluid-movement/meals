@@ -100,13 +100,23 @@ async function apply(answer: Response) {
 
 const isFocusLost = () => !document.activeElement || document.activeElement === document.body;
 
-/** Something is typed: an open dialog, or a filled field with the focus or in a form that saves. */
+/** Text of a live search that is not in the address yet. */
+const isUnsent = (field: HTMLInputElement | HTMLTextAreaElement) =>
+	!!field.closest('form[role=search]') &&
+	field.value.trim() !== (new URLSearchParams(location.search).get(field.name) ?? '');
+
+/**
+ * Something is typed: an open dialog, or a filled field that has the focus, is in a form that saves
+ * or is still unsent.
+ */
 const hasInput = () =>
 	!!document.querySelector('[data-state=open]:is([role=dialog], [role=alertdialog])') ||
 	[...document.querySelectorAll<HTMLInputElement>('input:not([type=hidden]), textarea')].some(
 		(field) =>
 			field.value &&
-			(field === document.activeElement || field.closest('form[method=post i]')) &&
+			(field === document.activeElement ||
+				field.closest('form[method=post i]') ||
+				isUnsent(field)) &&
 			// Sheets stay in the page while they animate out.
 			!field.closest('[data-state=closed]')
 	);

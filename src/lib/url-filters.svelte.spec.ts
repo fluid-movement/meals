@@ -17,7 +17,7 @@ const router = $state<{ navigating: Navigating }>({ navigating: { to: null, type
 
 vi.mock('$app/navigation', () => ({ goto }));
 vi.mock('$app/state', () => ({
-	page: { url: new URL('http://localhost/search') },
+	page: { url: new URL('http://localhost/meals') },
 	navigating: {
 		get to() {
 			return router.navigating.to;
@@ -59,7 +59,7 @@ beforeEach(() => {
 	loaded = emptyFilters;
 	router.navigating = { to: null, type: null };
 	destroy = $effect.root(() => {
-		filters = urlFilters('/search', () => loaded);
+		filters = urlFilters('/meals', () => loaded);
 	});
 	flushSync();
 });
@@ -74,7 +74,7 @@ describe('urlFilters', () => {
 		expect(filters.current.inc).toEqual(['a']);
 		tapTag('b', 'include');
 		filters.change((f) => ({ ...f, effort: 2 }));
-		expect(lastUrl()).toBe('/search?inc=a&inc=b&effort=2');
+		expect(lastUrl()).toBe('/meals?inc=a&inc=b&effort=2');
 		expect(filters.current).toEqual({ ...emptyFilters, inc: ['a', 'b'], effort: 2 });
 	});
 
@@ -94,10 +94,10 @@ describe('urlFilters', () => {
 	it('applies waiting text together with a tap, and text typed after it', () => {
 		type('Suppe');
 		tapTag('a', 'include');
-		expect(lastUrl()).toBe('/search?q=Suppe&inc=a');
+		expect(lastUrl()).toBe('/meals?q=Suppe&inc=a');
 		type('Suppen ');
 		vi.advanceTimersByTime(300);
-		expect(lastUrl()).toBe('/search?q=Suppen&inc=a');
+		expect(lastUrl()).toBe('/meals?q=Suppen&inc=a');
 	});
 
 	it('does not touch text that is still being typed when a reply arrives', () => {
@@ -108,14 +108,14 @@ describe('urlFilters', () => {
 		finish({ ...emptyFilters, q: 'Sup' });
 		expect(filters.inputs.values.q).toBe('Suppe');
 		vi.advanceTimersByTime(300);
-		expect(lastUrl()).toBe('/search?q=Suppe');
+		expect(lastUrl()).toBe('/meals?q=Suppe');
 	});
 
 	it('follows a navigation started elsewhere and drops pending taps and typed text', () => {
 		tapTag('a', 'include');
 		type('Suppe');
 		goto.mockClear();
-		start('/search?exc=b&maxMinutes=20', 'popstate');
+		start('/meals?exc=b&maxMinutes=20', 'popstate');
 		expect(filters.current).toEqual(parseSearchFilters(at('/?exc=b&maxMinutes=20').searchParams));
 		expect(filters.inputs.values).toEqual({ q: '', maxMinutes: '20' });
 		vi.advanceTimersByTime(1000);
@@ -135,7 +135,7 @@ describe('urlFilters', () => {
 		tapTag('a', 'include');
 		type('Suppe');
 		filters.reset();
-		expect(lastUrl()).toBe('/search');
+		expect(lastUrl()).toBe('/meals');
 		expect(filters.current).toEqual(emptyFilters);
 		expect(filters.inputs.values).toEqual({ q: '', maxMinutes: '' });
 	});

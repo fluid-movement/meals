@@ -4,7 +4,6 @@ import { icons } from './icons.ts';
 export const mainNav = [
 	{ href: '/plan', label: de.nav.plan, icon: icons.plan },
 	{ href: '/meals', label: de.nav.meals, icon: icons.meal },
-	{ href: '/search', label: de.nav.search, icon: icons.search },
 	{ href: '/requests', label: de.nav.wishes, icon: icons.wish }
 ] as const;
 

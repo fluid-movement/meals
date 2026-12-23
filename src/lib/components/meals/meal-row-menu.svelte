@@ -1,4 +1,4 @@
-<!-- Overflow menu of a meal row: request the meal and, where offered, plan it. -->
+<!-- Overflow menu of a meal row: request, plan or archive the meal. -->
 <script lang="ts">
 	import { icons } from '#lib/components/app/icons.ts';
 	import RequestButton from '#lib/components/meals/request-button.svelte';
@@ -9,23 +9,25 @@
 	let {
 		mealId,
 		name,
-		requestAction = '?/request',
-		onassign
+		requestAction,
+		onassign,
+		onarchive
 	}: {
 		mealId: string;
 		name: string;
-		requestAction?: string;
-		onassign?: () => void;
+		requestAction: string;
+		onassign: () => void;
+		onarchive: () => void;
 	} = $props();
 
 	let request: { submit: () => void } | undefined = $state();
 	let trigger: HTMLElement | null = $state(null);
 
 	// The chosen menu item disappears with the menu: hand the focus to the trigger first, so
-	// closing the opened sheet brings it back there.
-	function assign() {
+	// closing the opened sheet or dialog brings it back there.
+	function open(what: () => void) {
 		trigger?.focus();
-		onassign?.();
+		what();
 	}
 </script>
 
@@ -49,12 +51,14 @@
 			<icons.wish aria-hidden="true" />
 			{de.requests.request}
 		</DropdownMenu.Item>
-		{#if onassign}
-			<DropdownMenu.Item class="min-h-11 text-base" onSelect={assign}>
-				<icons.schedule aria-hidden="true" />
-				{de.search.assign}
-			</DropdownMenu.Item>
-		{/if}
+		<DropdownMenu.Item class="min-h-11 text-base" onSelect={() => open(onassign)}>
+			<icons.schedule aria-hidden="true" />
+			{de.search.assign}
+		</DropdownMenu.Item>
+		<DropdownMenu.Item class="min-h-11 text-base" onSelect={() => open(onarchive)}>
+			<icons.archive aria-hidden="true" />
+			{de.meals.archive}
+		</DropdownMenu.Item>
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
 

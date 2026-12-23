@@ -3,8 +3,9 @@ import { eq, sql } from 'drizzle-orm';
 import { mealSchema } from '#lib/meal-schema.ts';
 import { emptyFilters, parseSearchFilters, type SearchFilters } from '#lib/search-filters.ts';
 import { household, meal, mealTag, tag } from './db/schema';
-import { archiveMeal, createMeal, listMeals } from './meals';
-import { SEARCH_LIMIT, searchMeals } from './search';
+import { archiveMeal, createMeal } from './meals';
+import { listPickerMeals } from './plan';
+import { listMeals, SEARCH_LIMIT } from './search';
 import { useTestDb } from './test/db';
 
 const t = useTestDb();
@@ -37,14 +38,14 @@ async function addMeal(
 }
 
 const search = async (householdId: string, filters: Partial<SearchFilters>) =>
-	(await searchMeals(t.db, householdId, { ...emptyFilters, ...filters })).map((m) => m.name);
+	(await listMeals(t.db, householdId, { ...emptyFilters, ...filters })).map((m) => m.name);
 
 beforeEach(async () => {
 	home = await addHousehold('home');
 	other = await addHousehold('other');
 });
 
-describe('searchMeals', () => {
+describe('listMeals', () => {
 	it('matches name, notes and umlaut-less input', async () => {
 		await addMeal(home, { name: 'Käsespätzle' });
 		await addMeal(home, { name: 'Suppe', notes: 'mit Zitronengras' });
@@ -53,6 +54,18 @@ describe('searchMeals', () => {
 		expect(await search(home, { q: 'Käse' })).toEqual(['Käsespätzle']);
 		expect(await search(home, { q: 'zitronen' })).toEqual(['Suppe']);
 		expect(await search(home, { q: '%' })).toEqual([]);
+		expect(await search(home, { q: '_' })).toEqual([]);
+	});
+
+	it('folds the notes like the names', async () => {
+		await addMeal(home, { name: 'Reste', notes: 'Dazu Spätzle vom Vortag' });
+		await addMeal(home, { name: 'Pizza', notes: 'Knusprig' });
+		await addMeal(other, { name: 'Fremd', notes: 'Spätzle' });
+		for (const q of ['Spaetzle', 'spätzle', 'SPÄTZLE  vom']) {
+			expect(await search(home, { q })).toEqual(['Reste']);
+		}
+		await addMeal(home, { name: 'Beilage', notes: 'Spatzle ohne Punkte' });
+		expect(await search(home, { q: 'spatzle' })).toEqual(['Beilage']);
 	});
 
 	it('combines include and exclude tags', async () => {
@@ -86,12 +99,20 @@ describe('searchMeals', () => {
 		expect(await search(home, { effort: 3, liked: true })).toEqual(['Easy']);
 	});
 
-	it('never returns archived meals', async () => {
-		const id = await addMeal(home, { name: 'Alt' });
-		await addMeal(home, { name: 'Neu' });
-		await archiveMeal(t.db, home, id, new Date('2026-12-01'));
+	it('returns active or archived meals, never both', async () => {
+		const soup = await addTag(home, 'Suppe');
+		const old = await addMeal(home, { name: 'Alt', notes: 'Omas Brühe', effort: 1 }, [soup]);
+		const older = await addMeal(home, { name: 'Uralt' });
+		await addMeal(home, { name: 'Neu', notes: 'Brühe', effort: 1 }, [soup]);
+		await addMeal(other, { name: 'Fremd' });
+		for (const id of [old, older]) await archiveMeal(t.db, home, id, new Date('2026-12-01'));
 		expect(await search(home, {})).toEqual(['Neu']);
-		expect(await search(home, { q: 'alt' })).toEqual([]);
+		expect(await search(home, { q: 'bruehe' })).toEqual(['Neu']);
+		expect(await search(home, { archived: true })).toEqual(['Alt', 'Uralt']);
+		expect(await search(home, { archived: true, q: 'bruehe', effort: 2, inc: [soup] })).toEqual([
+			'Alt'
+		]);
+		expect(await search(other, { archived: true })).toEqual([]);
 	});
 
 	it('is scoped to the household and ignores foreign tag ids', async () => {
@@ -123,8 +144,11 @@ describe('searchMeals', () => {
 		await addMeal(home, { name: 'Linsensupe' });
 		// 'Linsensupe' sorts before 'Rote Linsensuppe' but is only a fuzzy hit for the query.
 		expect(await search(home, { q: 'Linsensuppe' })).toEqual(['Rote Linsensuppe', 'Linsensupe']);
-		expect((await listMeals(t.db, home, { query: 'Linsensuppe' })).map((m) => m.name)).toEqual([
+		// A hit in the notes is as exact as one in the name.
+		await addMeal(home, { name: 'Zum Aufwärmen', notes: 'Reste der Linsensuppe' });
+		expect(await search(home, { q: 'Linsensuppe' })).toEqual([
 			'Rote Linsensuppe',
+			'Zum Aufwärmen',
 			'Linsensupe'
 		]);
 	});
@@ -143,20 +167,31 @@ describe('searchMeals', () => {
 		await addMeal(other, { name: 'Linsensuppe' });
 		expect(await search(home, { q: 'Linsensupe' })).toEqual([]);
 		expect(await search(other, { q: 'Linsensupe' })).toEqual(['Linsensuppe']);
-		expect(await listMeals(t.db, home, { query: 'Linsensupe' })).toEqual([]);
 	});
 
-	it('returns at most 200 meals unless the caller lifts the limit', async () => {
-		await t.db.insert(meal).values(
-			Array.from({ length: 205 }, (_, i) => ({
+	it('caps a search at 200 meals, but no list without text and filters', async () => {
+		const many = (kind: string, archived_at: Date | null) =>
+			Array.from({ length: 250 }, (_, i) => ({
 				household_id: home,
-				name: `Gericht ${i}`,
-				name_normalized: `gericht ${i}`
-			}))
-		);
+				name: `${kind} ${i}`,
+				name_normalized: `${kind.toLowerCase()} ${i}`,
+				notes: 'Süß',
+				effort: 1,
+				archived_at
+			}));
+		await t.db
+			.insert(meal)
+			.values([...many('Aktiv', null), ...many('Archiviert', new Date('2026-12-01'))]);
 		expect(SEARCH_LIMIT).toBe(200);
-		expect(await searchMeals(t.db, home, emptyFilters)).toHaveLength(200);
-		expect(await searchMeals(t.db, home, emptyFilters, null)).toHaveLength(205);
+		expect(await search(home, {})).toHaveLength(250);
+		expect(await search(home, { archived: true })).toHaveLength(250);
+		expect(await listPickerMeals(t.db, home)).toHaveLength(250);
+		for (const archived of [false, true]) {
+			for (const filter of [{ q: 'a' }, { q: 'suess' }, { effort: 1 }]) {
+				expect(await search(home, { ...filter, archived })).toHaveLength(200);
+			}
+		}
+		expect(await listMeals(t.db, home, { ...emptyFilters, q: 'suess' }, null)).toHaveLength(250);
 	});
 
 	it('answers a combined query on 2000 meals within 100 ms', async () => {
@@ -188,7 +223,7 @@ describe('searchMeals', () => {
 		await t.db.execute(sql`analyze meal, meal_tag`);
 		const filters = { ...emptyFilters, q: 'käse', inc: [tags[0]], exc: [tags[1]], maxMinutes: 60 };
 		const start = performance.now();
-		const found = await searchMeals(t.db, home, filters);
+		const found = await listMeals(t.db, home, filters);
 		const elapsed = performance.now() - start;
 		expect(found.length).toBeGreaterThan(0);
 		expect(elapsed).toBeLessThan(100);
@@ -198,7 +233,7 @@ describe('searchMeals', () => {
 describe('parseSearchFilters', () => {
 	it('reads the URL and lets include win over exclude', () => {
 		const params = new URLSearchParams(
-			'q= Pasta &inc=a&inc=b&exc=b&exc=c&maxMinutes=30&effort=2&liked=1'
+			'q= Pasta &inc=a&inc=b&exc=b&exc=c&maxMinutes=30&effort=2&liked=1&archived=1'
 		);
 		expect(parseSearchFilters(params)).toEqual({
 			q: 'Pasta',
@@ -206,7 +241,8 @@ describe('parseSearchFilters', () => {
 			exc: ['c'],
 			maxMinutes: 30,
 			effort: 2,
-			liked: true
+			liked: true,
+			archived: true
 		});
 	});
 

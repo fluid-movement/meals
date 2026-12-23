@@ -20,6 +20,14 @@ describe('normalizeName', () => {
 		// a decomposed umlaut (a + combining diaeresis) folds like the composed one
 		expect(normalizeName('Ka\u0308se')).toBe('kaese');
 	});
+
+	it('folds long runs of combining marks quickly', () => {
+		const hostile = `Spa\u0308tzle ${'\u0301\u0323'.repeat(50_000)}`;
+		const start = performance.now();
+		expect(normalizeName(hostile)).toBe('spaetzle ');
+		// Seconds without the joiner, a few milliseconds with it.
+		expect(performance.now() - start).toBeLessThan(500);
+	});
 });
 
 describe('normalizeUrl', () => {

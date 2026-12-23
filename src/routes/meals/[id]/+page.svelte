@@ -1,12 +1,18 @@
+<script module lang="ts">
+	/** The library's address the user came from, with its filters. */
+	let cameFrom = $state('/meals');
+</script>
+
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import ArchiveDialog from '#lib/components/meals/archive-dialog.svelte';
 	import RequestButton from '#lib/components/meals/request-button.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
-	import * as Dialog from '#lib/components/ui/dialog/index.js';
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import SlotIcon from '#lib/components/plan/slot-icon.svelte';
@@ -26,6 +32,11 @@
 
 	let archiveOpen = $state(false);
 
+	afterNavigate(({ from }) => {
+		if (from?.route.id === '/meals') cameFrom = `/meals${from.url.search}`;
+		else if (from?.route.id !== '/meals/[id]/edit') cameFrom = '/meals';
+	});
+
 	/** Host name for the link label, so long recipe URLs stay readable on a phone. */
 	function linkLabel(url: string): string {
 		try {
@@ -40,7 +51,7 @@
 	<title>{meal.name} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={meal.name} backHref={resolve('/meals')}>
+<PageHeader title={meal.name} backHref={cameFrom}>
 	{#snippet actions()}
 		<LikeButton mealId={meal.id} name={meal.name} liked={meal.liked} />
 	{/snippet}
@@ -216,38 +227,11 @@
 			{de.common.edit}
 		</Button>
 		{#if !meal.archived_at}
-			<Dialog.Root bind:open={archiveOpen}>
-				<Dialog.Trigger>
-					{#snippet child({ props })}
-						<Button {...props} variant="outline">
-							<icons.archive data-icon="inline-start" aria-hidden="true" />
-							{de.meals.archive}
-						</Button>
-					{/snippet}
-				</Dialog.Trigger>
-				<Dialog.Content>
-					<Dialog.Header>
-						<Dialog.Title class="text-xl">{de.meals.archiveConfirmTitle}</Dialog.Title>
-						<Dialog.Description>{de.meals.archiveConfirmText}</Dialog.Description>
-					</Dialog.Header>
-					<form
-						method="POST"
-						action="?/archive"
-						class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
-						{@attach submitForm({
-							success: de.meals.archived,
-							onsuccess: () => (archiveOpen = false)
-						})}
-					>
-						<Button type="button" variant="ghost" onclick={() => (archiveOpen = false)}>
-							{de.common.cancel}
-						</Button>
-						<Button type="submit" variant="destructive">
-							{de.meals.archive}
-						</Button>
-					</form>
-				</Dialog.Content>
-			</Dialog.Root>
+			<Button variant="outline" aria-haspopup="dialog" onclick={() => (archiveOpen = true)}>
+				<icons.archive data-icon="inline-start" aria-hidden="true" />
+				{de.meals.archive}
+			</Button>
+			<ArchiveDialog bind:open={archiveOpen} mealId={meal.id} name={meal.name} action="?/archive" />
 		{/if}
 	</div>
 </div>

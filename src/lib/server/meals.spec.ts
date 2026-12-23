@@ -1,19 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
+import { emptyFilters } from '#lib/search-filters.ts';
 import { mealSchema, type MealInput } from '#lib/meal-schema.ts';
 import { household, mealUrl, requestedMeal } from './db/schema';
-import {
-	archiveMeal,
-	createMeal,
-	findSameName,
-	getMeal,
-	listMeals,
-	restoreMeal,
-	updateMeal
-} from './meals';
+import { archiveMeal, createMeal, findSameName, getMeal, restoreMeal, updateMeal } from './meals';
+import { listMeals } from './search';
 import { useTestDb } from './test/db';
 
 const t = useTestDb();
+const archive = { ...emptyFilters, archived: true };
 let home: string;
 let other: string;
 
@@ -114,7 +109,7 @@ describe('archiveMeal / restoreMeal', () => {
 		expect(await archiveMeal(t.db, home, id, NOW)).toBe(true);
 
 		expect((await listMeals(t.db, home)).map((m) => m.id)).toEqual([keep]);
-		expect((await listMeals(t.db, home, { archived: true })).map((m) => m.id)).toEqual([id]);
+		expect((await listMeals(t.db, home, archive)).map((m) => m.id)).toEqual([id]);
 		const archived = (await getMeal(t.db, home, id))!;
 		expect(archived.archived_at).toEqual(NOW);
 		expect(archived.urls).toHaveLength(1);
@@ -124,7 +119,7 @@ describe('archiveMeal / restoreMeal', () => {
 		expect(await restoreMeal(t.db, home, id)).toBe(true);
 		expect((await getMeal(t.db, home, id))!.archived_at).toBeNull();
 		expect((await listMeals(t.db, home)).map((m) => m.id)).toEqual([keep, id]);
-		expect(await listMeals(t.db, home, { archived: true })).toEqual([]);
+		expect(await listMeals(t.db, home, archive)).toEqual([]);
 	});
 
 	it('rolls back the archive when deleting the requests fails', async () => {
@@ -150,35 +145,6 @@ describe('archiveMeal / restoreMeal', () => {
 	});
 });
 
-describe('listMeals', () => {
-	it('filters by normalized name and sorts by name', async () => {
-		await createMeal(t.db, home, input({ name: 'Käsespätzle' }));
-		await createMeal(t.db, home, input({ name: 'Apfelstrudel' }));
-		await createMeal(t.db, home, input({ name: 'Kasseler' }));
-		expect((await listMeals(t.db, home)).map((m) => m.name)).toEqual([
-			'Apfelstrudel',
-			'Käsespätzle',
-			'Kasseler'
-		]);
-		expect((await listMeals(t.db, home, { query: '  SPÄTZ ' })).map((m) => m.name)).toEqual([
-			'Käsespätzle'
-		]);
-		expect((await listMeals(t.db, home, { query: 'ka' })).map((m) => m.name)).toEqual([
-			'Käsespätzle',
-			'Kasseler'
-		]);
-	});
-
-	it('treats LIKE wildcards in the filter literally', async () => {
-		await createMeal(t.db, home, input({ name: 'Pasta' }));
-		await createMeal(t.db, home, input({ name: '100% Roggenbrot' }));
-		expect((await listMeals(t.db, home, { query: '%' })).map((m) => m.name)).toEqual([
-			'100% Roggenbrot'
-		]);
-		expect(await listMeals(t.db, home, { query: '_' })).toEqual([]);
-	});
-});
-
 describe('findSameName', () => {
 	it('finds meals with the same folded name, active before archived', async () => {
 		const archived = await createMeal(t.db, home, input({ name: 'Kaese   Spaetzle' }));
@@ -201,7 +167,7 @@ describe('household scoping', () => {
 
 		expect(await getMeal(t.db, home, foreign)).toBeUndefined();
 		expect(await listMeals(t.db, home)).toEqual([]);
-		expect(await listMeals(t.db, home, { archived: true })).toEqual([]);
+		expect(await listMeals(t.db, home, archive)).toEqual([]);
 		expect(await findSameName(t.db, home, ['Pasta'])).toEqual([]);
 
 		expect(await updateMeal(t.db, home, foreign, input({ name: 'Hacked', urls: [] }))).toBe(false);

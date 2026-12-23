@@ -10,7 +10,8 @@ import { SLOTS } from '#lib/plan-view.ts';
 import type { Db } from './db/index';
 import { meal, plannedItem, user, type Slot } from './db/schema';
 import { householdWrite, type ReadDb } from './db/write';
-import { createMeal, listMeals } from './meals';
+import { createMeal } from './meals';
+import { listMeals } from './search';
 
 export type PlanTarget = { date: string; slot: Slot };
 
@@ -119,13 +120,9 @@ export function listCooks(db: ReadDb, householdId: string): Promise<Cook[]> {
 		.orderBy(asc(user.name), asc(user.id));
 }
 
-/** Non-archived meals offered by the slot picker, optionally filtered by name. */
-export async function listPickerMeals(
-	db: ReadDb,
-	householdId: string,
-	query?: string
-): Promise<PickerMeal[]> {
-	const meals = await listMeals(db, householdId, { query });
+/** All non-archived meals, for the slot picker, which searches in them itself. */
+export async function listPickerMeals(db: ReadDb, householdId: string): Promise<PickerMeal[]> {
+	const meals = await listMeals(db, householdId);
 	return meals.map(({ id, name, image }) => ({ id, name, image }));
 }
 

@@ -11,6 +11,6 @@ export const opensOffline = ({ pathname, search }: { pathname: string; search: s
 
 /** Pages reloaded on focus: never one with a form, and not the random /surprise. */
 export const refreshesOnFocus = ({ pathname }: { pathname: string }) =>
-	opensOffline({ pathname, search: '' }) || /^\/(search|tags|stats|plan\/[^/]+)$/.test(pathname);
+	opensOffline({ pathname, search: '' }) || /^\/(tags|stats|plan\/[^/]+)$/.test(pathname);
 
 export const filesOf = (build: string) => `static-${build}`;

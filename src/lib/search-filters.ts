@@ -1,4 +1,4 @@
-// Search filters as they live in the URL (?q=&inc=&exc=&maxMinutes=&effort=&liked=1). Shared by the
+// Search filters as they live in the URL (?q=&inc=&exc=&maxMinutes=&effort=&liked=1&archived=1). Shared by the
 // server load and the client so a search can be bookmarked. Values are only syntax-checked here;
 // the server drops tag ids that do not belong to the household.
 
@@ -13,6 +13,8 @@ export type SearchFilters = {
 	/** Max effort (1 to 3). */
 	effort: number | null;
 	liked: boolean;
+	/** Only archived meals instead of the active ones. */
+	archived: boolean;
 };
 
 export const emptyFilters: SearchFilters = {
@@ -21,9 +23,11 @@ export const emptyFilters: SearchFilters = {
 	exc: [],
 	maxMinutes: null,
 	effort: null,
-	liked: false
+	liked: false,
+	archived: false
 };
 
+/** Whether a text or a filter narrows the list. The archive does not: it is a whole list. */
 export const isFiltered = (f: SearchFilters) =>
 	!!f.q.trim() ||
 	f.inc.length > 0 ||
@@ -31,6 +35,12 @@ export const isFiltered = (f: SearchFilters) =>
 	f.maxMinutes !== null ||
 	f.effort !== null ||
 	f.liked;
+
+/** How many filters are set, the archive included. The text does not count: its field shows it. */
+export const filterCount = (f: SearchFilters) =>
+	f.inc.length +
+	f.exc.length +
+	[f.maxMinutes !== null, f.effort !== null, f.liked, f.archived].filter(Boolean).length;
 
 /** Postgres rejects NUL characters, so a crafted URL must not get one into a query. */
 export const withoutNul = (value: string) => value.replaceAll('\0', '');
@@ -52,7 +62,8 @@ export function parseSearchFilters(params: URLSearchParams): SearchFilters {
 		exc: unique(params.getAll('exc')).filter((id) => !inc.includes(id)),
 		maxMinutes: positiveInt(params.get('maxMinutes'), 100_000),
 		effort: positiveInt(params.get('effort'), 3),
-		liked: params.get('liked') === '1'
+		liked: params.get('liked') === '1',
+		archived: params.get('archived') === '1'
 	};
 }
 
@@ -64,6 +75,7 @@ export function serializeSearchFilters(filters: SearchFilters): URLSearchParams 
 	if (filters.maxMinutes) params.set('maxMinutes', String(filters.maxMinutes));
 	if (filters.effort) params.set('effort', String(filters.effort));
 	if (filters.liked) params.set('liked', '1');
+	if (filters.archived) params.set('archived', '1');
 	return params;
 }
 

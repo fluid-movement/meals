@@ -1,30 +1,57 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import PageHeader from '#lib/components/app/page-header.svelte';
+	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
+	import FilterPanel from '#lib/components/app/filter-panel.svelte';
+	import PageHeader from '#lib/components/app/page-header.svelte';
+	import ArchiveDialog from '#lib/components/meals/archive-dialog.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
-	import MealRowMenu from '#lib/components/meals/meal-row-menu.svelte';
 	import MealListItem from '#lib/components/meals/meal-list-item.svelte';
+	import MealRowMenu from '#lib/components/meals/meal-row-menu.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { icons } from '#lib/components/app/icons.ts';
+	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { de, t } from '#lib/i18n/de.ts';
+	import { filterCount, isFiltered } from '#lib/search-filters.ts';
 	import { submitForm } from '#lib/submit-form.ts';
+	import { urlFilters } from '#lib/url-filters.svelte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const today = clientToday(() => data.today);
+
+	// The controls show the requested filters at once; the list and its texts come from `data`.
+	const filters = urlFilters('/meals', () => data.filters);
+	const { inputs } = filters;
+	const count = $derived(filterCount(filters.current));
+
+	const archived = $derived(data.filters.archived);
+	const filtered = $derived(isFiltered(data.filters));
+
+	// Form actions keep the current filters in the URL while posting.
+	const actionUrl = (name: string) => `${page.url.search ? `${page.url.search}&` : '?'}/${name}`;
+
+	let assignOpen = $state(false);
+	let archiveOpen = $state(false);
+	// A copy, not a lookup: a refresh that drops the meal from the list must not close the sheet.
+	let chosen = $state.raw<{ id: string; name: string } | null>(null);
 </script>
 
 <svelte:head>
-	<title>{data.archived ? de.meals.archiveTitle : de.meals.title} · {de.app.name}</title>
+	<title>{archived ? de.meals.archiveTitle : de.meals.title} · {de.app.name}</title>
 </svelte:head>
 
 <PageHeader
-	title={data.archived ? de.meals.archiveTitle : de.meals.title}
-	subtitle={data.archived ? de.meals.archiveSubtitle : de.meals.subtitle}
+	title={archived ? de.meals.archiveTitle : de.meals.title}
+	subtitle={archived ? de.meals.archiveSubtitle : de.meals.subtitle}
 >
 	{#snippet actions()}
-		{#if !data.archived}
+		{#if !archived}
 			<Button href={resolve('/meals/new')}>
 				<icons.add data-icon="inline-start" aria-hidden="true" />
 				{de.meals.newShort}
@@ -33,31 +60,70 @@
 	{/snippet}
 </PageHeader>
 
-<form method="GET" role="search" class="mb-4 flex gap-2">
-	{#if data.archived}<input type="hidden" name="archived" value="1" />{/if}
-	<label for="meal-filter" class="sr-only">{de.meals.filterLabel}</label>
+<form
+	role="search"
+	class="mb-4 flex flex-col gap-3"
+	onsubmit={(e) => {
+		e.preventDefault();
+		inputs.flush();
+	}}
+>
+	<label for="search-q" class="sr-only">{de.search.label}</label>
 	<Input
-		id="meal-filter"
+		id="search-q"
 		name="q"
 		type="search"
-		value={data.query}
-		placeholder={data.meals.length > 0 || data.query ? de.meals.filterPlaceholder : ''}
+		bind:value={inputs.values.q}
+		oninput={inputs.typed}
+		onkeydown={inputs.onenter}
+		enterkeyhint="search"
+		placeholder={de.search.placeholder}
 		autocomplete="off"
-		class="min-w-0 flex-1"
+		class="min-w-0"
 	/>
-	<Button type="submit" variant="secondary" class="shrink-0">
-		{de.meals.filterSubmit}
-	</Button>
+
+	<Collapsible.Root>
+		<div class="flex items-center gap-2">
+			<Collapsible.Trigger
+				class="group flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-card border bg-card px-4 text-left font-medium outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+			>
+				<icons.filter aria-hidden="true" class="size-5 shrink-0" />
+				{de.search.filters}
+				{#if count > 0}<Badge>{t('search.activeFilters', { n: count })}</Badge>{/if}
+				<icons.expand
+					aria-hidden="true"
+					class="ml-auto size-5 shrink-0 transition-transform group-data-[state=open]:rotate-180"
+				/>
+			</Collapsible.Trigger>
+			{#if count > 0 || isFiltered(filters.current)}
+				<Button type="button" variant="ghost" class="shrink-0" onclick={filters.reset}>
+					{de.search.reset}
+				</Button>
+			{/if}
+		</div>
+		<Collapsible.Content class="flex flex-col gap-5 pt-4 pb-2">
+			<FilterPanel
+				{filters}
+				tags={data.tags}
+				categories={data.categories}
+				labels={de.search}
+				groupHeadings
+				enterkeyhint="done"
+			/>
+		</Collapsible.Content>
+	</Collapsible.Root>
 </form>
 
+<p class="mb-3 text-sm text-muted-foreground" aria-live="polite">
+	{data.meals.length === 1
+		? de.search.resultCountOne
+		: t('search.resultCount', { n: data.meals.length })}
+</p>
+
 {#if data.meals.length === 0}
-	{#if data.query}
-		<EmptyState
-			icon={icons.search}
-			title={de.meals.emptyFilterTitle}
-			text={t('meals.emptyFilterText', { query: data.query })}
-		/>
-	{:else if data.archived}
+	{#if filtered}
+		<EmptyState icon={icons.search} title={de.search.emptyTitle} text={de.search.emptyText} />
+	{:else if archived}
 		<EmptyState
 			icon={icons.archive}
 			title={de.meals.emptyArchiveTitle}
@@ -81,12 +147,12 @@
 							name={meal.name}
 							liked={meal.liked}
 							class="size-11"
-							action={`?${data.archived ? 'archived=1&' : ''}/toggleLike`}
+							action={actionUrl('toggleLike')}
 						/>
-						{#if data.archived}
+						{#if meal.archived_at}
 							<form
 								method="POST"
-								action="?archived=1&/restore"
+								action={actionUrl('restore')}
 								class="flex"
 								{@attach submitForm({ success: de.meals.restored })}
 							>
@@ -97,26 +163,46 @@
 								</Button>
 							</form>
 						{:else}
-							<MealRowMenu mealId={meal.id} name={meal.name} />
+							<MealRowMenu
+								mealId={meal.id}
+								name={meal.name}
+								requestAction={actionUrl('request')}
+								onassign={() => {
+									chosen = meal;
+									assignOpen = true;
+								}}
+								onarchive={() => {
+									chosen = meal;
+									archiveOpen = true;
+								}}
+							/>
 						{/if}
 					{/snippet}
 				</MealListItem>
 			</li>
 		{/each}
 	</ul>
+	{#if filtered && data.meals.length >= data.limit}
+		<p class="mt-4 text-sm text-muted-foreground">{t('search.limited', { n: data.limit })}</p>
+	{/if}
 {/if}
 
-<div class="mt-8 flex justify-center">
-	<Button
-		href={data.archived ? resolve('/meals') : `${resolve('/meals')}?archived=1`}
-		variant="ghost"
-		class="text-muted-foreground"
-	>
-		{#if data.archived}
-			{de.meals.showActive}
-		{:else}
-			<icons.archive data-icon="inline-start" aria-hidden="true" />
-			{de.meals.showArchive}
-		{/if}
-	</Button>
-</div>
+{#if chosen}
+	<AssignSheet
+		bind:open={assignOpen}
+		title={de.search.assignTitle}
+		description={chosen.name}
+		submitLabel={de.search.assign}
+		action={actionUrl('plan')}
+		fields={{ meal_id: chosen.id }}
+		today={today.current}
+		cooks={data.cooks}
+		success={de.search.assigned}
+	/>
+	<ArchiveDialog
+		bind:open={archiveOpen}
+		mealId={chosen.id}
+		name={chosen.name}
+		action={actionUrl('archive')}
+	/>
+{/if}

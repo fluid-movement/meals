@@ -51,6 +51,7 @@ import SearchIcon from '@lucide/svelte/icons/search';
 import SearchXIcon from '@lucide/svelte/icons/search-x';
 import ServerCrashIcon from '@lucide/svelte/icons/server-crash';
 import ShuffleIcon from '@lucide/svelte/icons/shuffle';
+import SlidersIcon from '@lucide/svelte/icons/sliders-horizontal';
 import SoupIcon from '@lucide/svelte/icons/soup';
 import SparklesIcon from '@lucide/svelte/icons/sparkles';
 import StickyNoteIcon from '@lucide/svelte/icons/sticky-note';
@@ -72,6 +73,7 @@ export const icons = {
 	plan: CalendarDaysIcon,
 	meal: UtensilsCrossedIcon,
 	search: SearchIcon,
+	filter: SlidersIcon,
 	wish: HandHeartIcon,
 	like: HeartIcon,
 	more: EllipsisIcon,

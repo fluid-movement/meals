@@ -8,9 +8,13 @@ const GERMAN_FOLDING: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', �
  * ä->ae, ö->oe, ü->ue, ß->ss, then strip any remaining diacritics ("Crème Brûlée" ->
  * "creme brulee"). Stored `*_normalized` columns and every search query go through this, so
  * "Spätzle" and "Spaetzle" are the same word (Postgres `unaccent` is not used: it maps ä->a).
+ *
+ * Sorting a long run of combining marks takes `normalize` quadratic time, so a joiner breaks it up
+ * every 30 marks, as in Unicode's stream-safe format (UAX #15). It is stripped with the marks.
  */
 export function normalizeName(value: string): string {
 	return value
+		.replace(/\p{M}{30}/gu, '$&\u034f')
 		.normalize('NFC')
 		.toLowerCase()
 		.trim()
