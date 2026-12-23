@@ -171,6 +171,32 @@ it('pastes markdown as formatting, into the text at the cursor', async () => {
 		]);
 });
 
+it('keeps headings out of lists, by paste and by button', async () => {
+	await openForm('- Mehl');
+	await editorOpen();
+	await field.click();
+	await userEvent.keyboard('{End}');
+	paste({ 'text/html': '<p>, Salz</p><h2>Teig</h2>' });
+	await expect.poll(saved).toEqual(['- Mehl, Salz\n\n## Teig']);
+	form.remove();
+
+	await openForm('- Mehl\n\n  Teig');
+	await editorOpen();
+	getSelection()?.selectAllChildren(field.element().querySelector('p:last-child')!);
+	await tool('heading').click();
+	await expect.poll(saved).toEqual(['- Mehl\n\n## Teig']);
+});
+
+it('makes only the line with the cursor a heading, without line breaks in it', async () => {
+	await openForm('Zutaten\n200 g Mehl\n2 Eier');
+	await editorOpen();
+	getSelection()?.collapse(field.element().querySelector('p')!.firstChild, 3);
+	await tool('heading').click();
+	await expect.poll(saved).toEqual(['## Zutaten\n\n200 g Mehl\n2 Eier']);
+	await userEvent.keyboard('{End}{Shift>}{Enter}{/Shift}für 2');
+	await expect.poll(saved).toEqual(['## Zutaten\n\nfür 2\n\n200 g Mehl\n2 Eier']);
+});
+
 it('pastes a table as typed, and the formatted version where there is one', async () => {
 	await openForm('');
 	await editorOpen();

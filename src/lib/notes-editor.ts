@@ -4,6 +4,7 @@ import {
 	getSchema,
 	type AnyExtension,
 	type Editor,
+	type CommandProps,
 	type JSONContent,
 	type MarkdownParseHelpers,
 	type MarkdownRendererHelpers,
@@ -11,7 +12,8 @@ import {
 	type RenderContext
 } from '@tiptap/core';
 import { MarkdownManager } from '@tiptap/markdown';
-import { Slice } from '@tiptap/pm/model';
+import { Slice, type Node } from '@tiptap/pm/model';
+import { Plugin, type Transaction } from '@tiptap/pm/state';
 import { StarterKit } from '@tiptap/starter-kit';
 import type { Token } from 'marked';
 import { childrenOf, encodeAddress, isHttpUrl, markdownOptions, parseNotes } from './notes.ts';
@@ -33,6 +35,30 @@ const asPlainLines = (text: string) =>
 		)
 		.join('\n');
 
+/** Where the line breaks between two positions are. */
+function breaksIn(doc: Node, from: number, to: number): number[] {
+	const breaks: number[] = [];
+	doc.nodesBetween(from, to, (node, pos) => {
+		if (node.type.name === 'hardBreak') breaks.push(pos);
+	});
+	return breaks;
+}
+
+/** Turns line breaks into the ends of blocks; the cursor stays in its line. */
+function splitAt(tr: Transaction, breaks: number[], after?: Parameters<Transaction['split']>[2]) {
+	for (const pos of breaks.reverse()) tr.split(pos + 1, 1, after).delete(pos, pos + 1);
+}
+
+/** Makes the selected lines blocks of their own. */
+function splitLines({ tr }: CommandProps) {
+	const { from, to, $from, $to } = tr.selection;
+	const breaks = breaksIn(tr.doc, $from.start(), $to.end());
+	const first = Math.max(0, breaks.filter((pos) => pos < from).length - 1);
+	const last = breaks.filter((pos) => pos < to).length;
+	splitAt(tr, breaks.slice(first, last + 1));
+	return true;
+}
+
 /** Where the markdown of Tiptap's own extensions does not come back as it was typed. */
 const overrides: Record<string, object> = {
 	paragraph: {
@@ -45,8 +71,33 @@ const overrides: Record<string, object> = {
 	// Overlapping marks would be written as HTML.
 	bold: { markdownOptions: {} },
 	italic: { markdownOptions: {} },
-	// Tiptap does not indent the further lines of an item, and marked then reads some as headings.
+	heading: {
+		addCommands: () => ({
+			toggleHeading:
+				(attributes: { level: number }) =>
+				({ chain }: CommandProps) =>
+					chain().command(splitLines).toggleNode('heading', 'paragraph', attributes).run()
+		}),
+		// Markdown has no line breaks in headings, wherever they come from: what follows is text.
+		addProseMirrorPlugins: () => [
+			new Plugin({
+				appendTransaction: (_, __, { doc, tr, schema }) => {
+					const breaks: number[] = [];
+					doc.descendants((node, pos) => {
+						if (node.type.name === 'heading') {
+							breaks.push(...breaksIn(doc, pos, pos + node.nodeSize));
+						}
+					});
+					splitAt(tr, breaks, [{ type: schema.nodes.paragraph }]);
+					return tr.docChanged ? tr : null;
+				}
+			})
+		]
+	},
 	listItem: {
+		// No headings, as in `parseNotes`: the button lifts the line out of the list.
+		content: 'paragraph (paragraph | list)*',
+		// Tiptap does not indent the further lines of an item, and marked then reads some as headings.
 		renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers, context: RenderContext) => {
 			const { start = 1 } = (context.meta?.parentAttrs ?? {}) as { start?: number };
 			const marker = context.parentType === 'orderedList' ? `${start + context.index}. ` : '- ';

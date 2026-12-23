@@ -212,3 +212,4 @@
 * [Line breaks at the start of a paragraph are dropped](/findings/01MAH8WXB7HVCN9PPTBWF810GZ.md) - Shift+Enter before any text in a paragraph is not stored.
 * [Tables inside a web page are pasted without the page's formatting](/findings/01MAH8WXBDJRA567MEXFNAH1PD.md) - If the copied HTML holds a table or a `pre` block, the whole paste uses the plain text version, so headings and bold copied along with it are lost.
 * [Extreme texts take about a second when the form opens](/findings/01MAH8WXBKFKJWYMS4M96VXMM2.md) - At nearly 20,000 characters, one row of spaces took 0.9 s and one unbroken `a.a.a.…@` 1.1 s in Node, because the text is read several times.
+* [Small display differences left as they are](/findings/01MAH9T8ZNDNCJP9P9D5R3BPMD.md) - A short random try of edits, stopped with the scope cut, showed these.
