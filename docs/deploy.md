@@ -52,9 +52,9 @@ Application:
       an old and a new container starting side by side apply them exactly once. A container whose
       `DATABASE_URL` is wrong or unreachable exits at startup with a clear message, so Coolify keeps
       the old one running.
-- [ ] **The proxy compresses pages.** After every refresh the app asks for the open page once more to
-      keep its offline copy current (about 45 KB compressed for 300 meals, several times that
-      without). Check with
+- [ ] **The proxy compresses pages.** After every tap or refresh of a page that opens offline, the app
+      asks for it once more to keep its offline copy current (about 45 KB compressed for 300 meals,
+      several times that without). Check with
       `curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' https://<domain>/login | grep -i content-encoding`;
       if nothing is printed, turn on gzip for the application in Coolify.
 - [ ] **`BODY_SIZE_LIMIT`:** `6M` is set in the image (it must stay above the 5 MB import limit). Do
@@ -82,7 +82,9 @@ then `pnpm db:generate`) and deploy again. Extra applied migrations, as after a 
 
 ## Backups
 
-The app has no backup code; Coolify's scheduled database backups (above) cover everything.
+The app schedules no backups; Coolify's database backups (above) cover everything. The app's full
+export ("Komplettes Backup") is a manual second copy: it restores only into a household without meals
+and leaves out who cooks and who wished.
 
 To restore: in the database resource, _Backups_ → pick a backup → _Restore_ (or import a dump via
 _Import Backup_). Restart the app afterwards; if the backup is older than the current code, the app

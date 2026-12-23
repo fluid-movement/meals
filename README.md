@@ -11,15 +11,16 @@ installed on phones, and works on desktop too.
   grouped into categories; archive instead of delete. A recipe URL can prefill the form from the
   page's metadata.
 - **Search:** on the meals page: text, include/exclude tags, max total time, effort and liked only.
-- **Tags:** rename, merge and delete; a merged tag's name is kept as an alias. Look-alikes are offered
-  for merging.
+- **Tags:** rename, merge and delete; the old name of a renamed or merged tag is kept as an alias.
+  Look-alikes are offered for merging.
 - **Planner:** days with fixed slots (breakfast, lunch, dinner, snack); plan, move and copy items.
 - **Requests ("Wünsche"):** a queue of meals one of you would like to eat soon.
 - **History and likes:** what you ate is derived from the plan; meals can be hearted.
-- **Suggestions / "Überrasch uns":** open requests first, then meals not eaten in a while.
+- **Suggestions / "Überrasch uns":** draws from meals not eaten in a while; open requests only when
+  there is no such meal. The planner's meal picker lists requests first.
 - **Dashboard stats:** most eaten, variety, tag breakdown, forgotten favourites.
-- **Import / export:** full JSON export, JSON import with a dry run and dedupe
-  (schema in `static/meal-inspo.schema.json`).
+- **Import / export:** JSON export of the meals or a full backup, JSON import with a dry run and
+  dedupe (schema in `static/meal-inspo.schema.json`); a backup restores into a household without meals.
 - **PWA:** installable, visited plan, meal and request pages open read-only offline, and the
   Android share target turns a shared link into a prefilled new meal.
 
@@ -28,18 +29,19 @@ installed on phones, and works on desktop too.
 - **No voting in v1.** Two people decide together; requests and hearts are enough.
 - **History is derived from the plan.** A planned item dated today or earlier counts as eaten;
   nothing is stored separately, so deleting a planned item corrects the history.
-- **Household-scoped data.** Every data table carries `household_id` and every query filters by it.
+- **Household-scoped data.** Every data table carries `household_id` and every query of the app
+  filters by it.
 - **No sign-up.** Users and the household are managed only through the CLI.
 - **Images are external https URLs only.** The app never downloads or stores images.
 - **PostgreSQL everywhere.** Local development, tests and production all use Postgres (compose
   locally, a Coolify database resource in production); the app container is stateless. Migrations
   run at startup under an advisory lock, so concurrent starts are safe.
 - **German search folding in app code.** `normalizeName` folds ä->ae, ö->oe, ü->ue, ß->ss and strips
-  other diacritics; stored `*_normalized` columns and every query use it. Name search matches
-  substrings first, then typos via `pg_trgm` (`word_similarity >= 0.3`). Name-sorted lists order by
-  the folded name, then id.
-- **Backups happen at the infrastructure level** (Coolify scheduled database backups to S3), not
-  in the app.
+  other diacritics; the stored name columns (`*_normalized`) and every name lookup use it. Search
+  matches substrings of names and notes first, then names with typos (from 4 letters, `pg_trgm`
+  `word_similarity >= 0.3`). Name-sorted lists order by the folded name, then id.
+- **Scheduled backups are the infrastructure's job** (Coolify database backups to S3); the app only
+  has the manual full export and its restore.
 
 ## Stack
 
@@ -85,16 +87,18 @@ over 3 s. A banner then says so, until the next good answer.
 - **Which pages open offline:** `/plan`, `/meals` without a filter, `/meals/[id]` and `/requests`, once
   opened in any way; the 50 opened last are kept. A filtered `/meals` falls back to the saved
   `/meals`. Every other page gets the German offline page. A tap while offline is a full page load.
-- **How a page is saved:** as a whole, in the cache `data-pages`. After its data has arrived (a tap, a
-  change, a refresh) the app asks for the page once more, and the worker saves the answer, so the copy
-  shows what the app showed last. Data requests are never cached.
+- **How a page is saved:** as a whole, in the cache `data-pages`. After the data of such a page has
+  arrived (a tap, a change, a refresh) the app asks for the page once more, and the worker saves the
+  answer, so the copy shows what the app showed last. Data requests are never cached.
 - **Refresh:** after a change, on focus, on reconnect, when a saved page opens, and when an undo toast
   ends. It asks for the page's data and applies exactly that answer, only if it is good data of the
-  page's own build. Otherwise the page stays as it is and shows the banner; there is no retry timer.
-  Besides the pages above, `/plan/[date]`, `/tags` and `/stats` refresh on focus. Pages
-  with forms, `/login` and `/surprise` never do.
-- **An ended session** leaves the page and everything typed in place; a message offers the login in a
-  new tab.
+  page's own build. Otherwise the page stays as it is and shows the banner (ended session and new
+  build: below); there is no retry timer. On focus only the pages above (`/meals` with any filter),
+  `/plan/[date]`, `/tags` and `/stats` refresh; the meal forms, `/surprise`, `/settings/data` and
+  `/login` do not.
+- **An ended session**, found by a save or a refresh, leaves the page and everything typed in place;
+  a message offers the login in a new tab. The two meal forms instead go to the login on saving and
+  bring the input back afterwards.
 - **A new build:** the page loads in full by itself, but not while something is typed, a save is
   running or an undo is on offer; the banner shows meanwhile. A tap loads in full at once, except in a
   live search with typed text.
@@ -102,14 +106,14 @@ over 3 s. A banner then says so, until the next good answer.
   `src/app.html`), so saved pages survive a deploy. "Older" compares build versions, so keep
   SvelteKit's default version, a timestamp.
 - **Saved pages are deleted** when the login page has answered, and after a logout. Nothing else
-  deletes them: until the login page was opened, an expired session leaves them readable on the
+  deletes them all: until the login page was opened, an expired session leaves them readable on the
   device.
 
 A page that always fails with 500 (a bug, not an outage) keeps showing its old copy with the banner.
 The server log has the error.
 
 A stale worker from an old build or an earlier dev session can still answer requests: a hard
-reload does not bypass it. Check DevTools > Application > Service Workers, click Unregister, then
+reload does not remove it. Check DevTools > Application > Service Workers, click Unregister, then
 clear Cache Storage (Application > Cache Storage, or "Clear site data") and reload.
 
 ## Managing users
@@ -140,12 +144,12 @@ the Postgres server in `TEST_DATABASE_URL` (default: the compose database). The 
 dropping test databases stays fast; production uses Coolify's normal settings.
 
 - **Vitest `server` project:** logic and data modules against real Postgres, never mocked. A global
-  setup migrates one template database per run; each spec file calls `useTestDb()`
-  (`src/lib/server/test/db.ts`), which clones it (`CREATE DATABASE ... TEMPLATE`), empties the tables
-  before each test and drops the clone afterwards. Without Postgres the project fails fast with
-  "Run `pnpm db:up`".
-- **Vitest `client` project:** only components with real interaction logic (`*.svelte.spec.ts`);
-  needs no database (`pnpm test:unit --run --project client`).
+  setup migrates one template database per run; a spec file that needs a database calls `useTestDb()`
+  (`src/lib/server/test/db.ts`), which clones it (`CREATE DATABASE ... TEMPLATE`) and empties the
+  tables before each test. The clones are dropped at the end of the run. Without Postgres the project
+  fails fast with "Run `pnpm db:up`".
+- **Vitest `client` project:** components with real interaction logic and browser-only modules
+  (`*.svelte.spec.ts`); needs no database (`pnpm test:unit --run --project client`).
 - **Playwright e2e:** a handful of flows. The global setup recreates its own database
   (`mi_e2e_<hash of the checkout path>`), migrates it and seeds the shared fixture in
   `e2e/fixture.ts` (login user, 12 meals, tags, a request, a planned item); specs reference the
@@ -177,7 +181,7 @@ docker compose exec app cli user create anna --name Anna   # http://localhost:33
 src/routes/            pages: plan, meals (with search), requests, surprise, stats, tags, settings/data
 src/lib/server/        data modules (household-scoped queries), auth, DB (Postgres) and migrations
 src/lib/components/    UI, shadcn-svelte components in ui/
-src/lib/i18n/de.ts     all German UI strings
+src/lib/i18n/de.ts     German UI strings (src/error.html and the manifest have their own)
 src/service-worker/    offline copies of visited pages (app side in src/lib/sw)
 src/cli/               user-management CLI
 drizzle/               SQL migrations
