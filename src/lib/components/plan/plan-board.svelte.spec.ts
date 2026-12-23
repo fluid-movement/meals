@@ -3,8 +3,9 @@
 import { toast } from 'svelte-sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { de, t } from '#lib/i18n/de.ts';
+import { MEAL_LIMITS } from '#lib/meal-schema.ts';
 import { pending } from '#lib/test/forms-stub.ts';
 import PlanBoard from './plan-board.svelte';
 import type { PlanItem } from './types.ts';
@@ -68,6 +69,27 @@ describe('plan board item sheet', () => {
 		await note.fill('mit Reis');
 		await view.rerender({ items: [{ ...item, note: 'vom anderen Handy' }] });
 		await expect.element(note).toHaveValue('mit Reis');
+	});
+
+	// The browser would refuse it with a text of its own; the server's German sentence is wanted.
+	it('sends an edited note that is stored over the limit', async () => {
+		await render(PlanBoard, {
+			...props,
+			items: [{ ...item, note: 'x'.repeat(MEAL_LIMITS.notes + 2) }]
+		});
+		// No pointer: a note this long pushes what is to be clicked out of the window.
+		const press = async (locator: ReturnType<typeof page.getByRole>) => {
+			await expect.element(locator).toBeInTheDocument();
+			(locator.element() as HTMLElement).click();
+		};
+		await press(page.getByRole('button', { name: t('plan.openItem', { name: item.meal.name }) }));
+		const note = sheet().getByRole('textbox', { name: de.plan.item.note });
+		await expect.element(note).toBeInTheDocument();
+		(note.element() as HTMLTextAreaElement).focus();
+		// A key press: the browser only measures a value that the user has edited.
+		await userEvent.keyboard('{Backspace}');
+		await press(sheet().getByRole('button', { name: de.plan.item.save }));
+		expect(pending).toHaveLength(1);
 	});
 
 	it.each([

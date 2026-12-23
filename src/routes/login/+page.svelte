@@ -32,6 +32,7 @@
 		<Card.Content>
 			<form
 				method="POST"
+				novalidate
 				class="flex flex-col gap-4"
 				{@attach fromAction(enhance, () => () => {
 					submitting = true;

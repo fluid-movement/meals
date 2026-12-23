@@ -99,6 +99,7 @@
 	<form
 		method="POST"
 		action="{actionPrefix}/update"
+		novalidate
 		class="flex flex-col gap-4"
 		{@attach submitForm({ success: de.plan.toast.saved, onsuccess: onclose })}
 	>
