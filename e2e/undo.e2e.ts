@@ -70,6 +70,10 @@ test('an undo is still on offer when a new build is found', async ({ page }) => 
 	const restored = page.waitForResponse((r) => r.request().method() === 'POST');
 	await page.getByRole('button', { name: de.common.undo }).click();
 	expect((await restored).ok()).toBe(true);
-	await page.reload();
-	await expect(item).toHaveCount(1);
+	// The app reloads this page itself after an undo (loadAnew), so a reload here would race it; check the saved state in a second page.
+	const second = await page.context().newPage();
+	await second.goto(`/plan/${plannedDate}`);
+	await expect(
+		second.getByRole('button', { name: t('plan.openItem', { name: FIXTURE_PLANNED_MEAL }) })
+	).toHaveCount(1);
 });
