@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { getDb } from '#lib/server/app.ts';
+import { formText } from '#lib/server/form.ts';
 import { householdIdOf } from '#lib/server/household.ts';
 import { listMeals, restoreMeal } from '#lib/server/meals.ts';
 import { toggleLikeAction } from '#lib/server/like-action.ts';
@@ -19,8 +20,8 @@ export const actions: Actions = {
 	toggleLike: toggleLikeAction,
 	request: requestAction,
 	restore: async ({ locals, request }) => {
-		const id = (await request.formData()).get('id');
-		if (typeof id !== 'string' || !(await restoreMeal(getDb(), householdIdOf(locals), id))) {
+		const id = formText(await request.formData(), 'id');
+		if (!(await restoreMeal(getDb(), householdIdOf(locals), id))) {
 			return fail(404, { error: de.meals.notFound });
 		}
 		return { restored: id };

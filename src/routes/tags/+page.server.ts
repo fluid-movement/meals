@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { categoryIdOf } from '#lib/category-choice.ts';
 import { getDb } from '#lib/server/app.ts';
+import { formText } from '#lib/server/form.ts';
 import { householdIdOf } from '#lib/server/household.ts';
 import {
 	createCategory,
@@ -16,6 +17,7 @@ import {
 	type UpdateResult
 } from '#lib/server/tags.ts';
 import { de } from '#lib/i18n/de.ts';
+import { tagNameError } from '#lib/meal-schema.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const e = de.tags.errors;
@@ -34,14 +36,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 async function read(request: Request) {
 	const form = await request.formData();
-	const text = (name: string) => {
-		const value = form.get(name);
-		return typeof value === 'string' ? value : '';
-	};
-	return { text };
+	return { text: (name: string) => formText(form, name) };
 }
 
 const notFound = () => fail(404, { error: e.notFound });
+const badName = (message: string) => fail(400, { errors: { name: message } });
 
 /** For the two forms with a name field: a refused name is shown there. */
 function respond(result: UpdateResult) {
@@ -54,9 +53,12 @@ function respond(result: UpdateResult) {
 export const actions: Actions = {
 	renameTag: async ({ locals, request }) => {
 		const { text } = await read(request);
+		const name = text('name');
+		const tooLong = tagNameError(name);
+		if (tooLong) return badName(tooLong);
 		return respond(
 			await updateTag(getDb(), householdIdOf(locals), text('id'), {
-				name: text('name'),
+				name,
 				category_id: categoryIdOf(text('category_id'))
 			})
 		);
@@ -75,14 +77,18 @@ export const actions: Actions = {
 	},
 	createCategory: async ({ locals, request }) => {
 		const { text } = await read(request);
-		if (!(await createCategory(getDb(), householdIdOf(locals), text('name')))) {
-			return fail(400, { errors: { name: e.blank } });
-		}
+		const name = text('name');
+		const tooLong = tagNameError(name);
+		if (tooLong) return badName(tooLong);
+		if (!(await createCategory(getDb(), householdIdOf(locals), name))) return badName(e.blank);
 		return { ok: true };
 	},
 	renameCategory: async ({ locals, request }) => {
 		const { text } = await read(request);
-		return respond(await renameCategory(getDb(), householdIdOf(locals), text('id'), text('name')));
+		const name = text('name');
+		const tooLong = tagNameError(name);
+		if (tooLong) return badName(tooLong);
+		return respond(await renameCategory(getDb(), householdIdOf(locals), text('id'), name));
 	},
 	deleteCategory: async ({ locals, request }) => {
 		const { text } = await read(request);

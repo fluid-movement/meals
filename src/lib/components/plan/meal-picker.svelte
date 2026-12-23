@@ -7,7 +7,7 @@
 	import type { Snippet } from 'svelte';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
-	import { isHttpsUrl } from '#lib/meal-schema.ts';
+	import { isHttpsUrl, MEAL_LIMITS } from '#lib/meal-schema.ts';
 	import { normalizeName } from '#lib/normalize.ts';
 	import type { PlanSlot } from '#lib/plan-view.ts';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -50,6 +50,7 @@
 		id="plan-picker-search"
 		type="search"
 		bind:value={query}
+		maxlength={MEAL_LIMITS.name}
 		placeholder={de.plan.picker.searchPlaceholder}
 		autocomplete="off"
 	/>

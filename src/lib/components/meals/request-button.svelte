@@ -3,6 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
+	import { WISH_NOTE_MAX } from '#lib/meal-schema.ts';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { submitForm } from '#lib/submit-form.ts';
 	import { cn } from '#lib/utils.js';
@@ -47,7 +48,7 @@
 			id="request-note-{mealId}"
 			name="note"
 			bind:value={note}
-			maxlength={500}
+			maxlength={WISH_NOTE_MAX}
 			autocomplete="off"
 			placeholder={de.requests.notePlaceholder}
 			class="min-w-0 flex-1"

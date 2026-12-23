@@ -37,7 +37,7 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const values = readMealForm(form);
 		const picked = readPickedTags(form);
-		const result = validateMealForm(values);
+		const result = validateMealForm(values, picked);
 		if (!result.ok) return fail(400, { values, picked, errors: result.errors });
 		const db = getDb();
 		const householdId = householdIdOf(locals);

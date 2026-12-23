@@ -34,6 +34,7 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 
 - Every form uses `submitForm` (`src/lib/submit-form.ts`): it confirms first, then refreshes. The heart calls `settle` itself. Never call SvelteKit's `update()`; only the login page and the two meal forms keep their own handler.
 - Actions answer an expected failure with `fail` and either `error` (one sentence, becomes a toast) or `errors` (by field name, only for wrong input in a named field), never with `error()`.
+- Read form fields with `formText` / `formTexts` (`src/lib/server/form.ts`). Limits for typed text live in `src/lib/meal-schema.ts` and are checked in the action, not in data functions; undo accepts what was stored.
 - Never disable a button only because a save is running: it would lose the focus, and `aria-busy` already drops a second submit.
 
 ## Testing

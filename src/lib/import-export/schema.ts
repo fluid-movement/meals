@@ -10,7 +10,7 @@
 import { z } from 'zod';
 import { isIsoDate } from '#lib/date.ts';
 import { t } from '#lib/i18n/de.ts';
-import { hasNoNul, mealSchema } from '#lib/meal-schema.ts';
+import { hasNoNul, mealSchema, TAG_NAME_MAX } from '#lib/meal-schema.ts';
 import { SLOTS } from '#lib/plan-view.ts';
 
 export const FORMAT = 'meal-inspo';
@@ -25,7 +25,6 @@ export const MAX_TAGS = 2000;
 export const MAX_CATEGORIES = 500;
 export const MAX_ALIASES_PER_TAG = 100;
 export const MAX_REQUESTS = 2000;
-export const MAX_TAG_NAME = 100;
 
 /** A string Postgres can store. */
 const storable = z.string().refine(hasNoNul);
@@ -35,7 +34,7 @@ const tagName = z
 	.string()
 	.trim()
 	.min(1)
-	.max(MAX_TAG_NAME, t('data.errors.nameTooLong', { max: MAX_TAG_NAME }))
+	.max(TAG_NAME_MAX, t('data.errors.nameTooLong', { max: TAG_NAME_MAX }))
 	.refine(hasNoNul);
 const localId = z.string().min(1);
 /** UTC timestamps as written by Date.toISOString(); offsets are accepted too. */

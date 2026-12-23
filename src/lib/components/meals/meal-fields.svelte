@@ -12,6 +12,7 @@
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
+	import { MEAL_LIMITS } from '#lib/meal-schema.ts';
 	import { cn } from '#lib/utils.js';
 	import { firstHttpUrl } from '#lib/share.ts';
 	import type { MealFormErrors, MealFormValues } from '#lib/server/meal-form.ts';
@@ -62,7 +63,7 @@
 	// svelte-ignore state_referenced_locally
 	let open = $state(
 		detailsOpen ||
-			Object.keys(errors).some((key) => key !== 'name') ||
+			Object.keys(errors).some((key) => key !== 'name' && key !== 'tags') ||
 			Object.entries(values).some(([key, value]) =>
 				key === 'name' ? false : Array.isArray(value) ? value.some(Boolean) : value !== ''
 			)
@@ -176,6 +177,7 @@
 		name="name"
 		required
 		bind:value={name}
+		maxlength={MEAL_LIMITS.name}
 		placeholder={f.namePlaceholder}
 		autocomplete="off"
 		aria-invalid={errors.name ? true : undefined}
@@ -215,6 +217,7 @@
 						type="url"
 						inputmode="url"
 						bind:value={urls[i]}
+						maxlength={MEAL_LIMITS.url}
 						onchange={() => prefillFrom(urls[i])}
 						onpaste={() => setTimeout(() => void prefillFrom(urls[i]))}
 						placeholder={f.urlPlaceholder}
@@ -254,6 +257,7 @@
 					id="meal-book-title"
 					name="book_title"
 					value={values.book_title}
+					maxlength={MEAL_LIMITS.bookTitle}
 					placeholder={f.bookTitlePlaceholder}
 					aria-invalid={errors.book_title ? true : undefined}
 					aria-describedby={errors.book_title ? 'meal-book-title-error' : undefined}
@@ -266,6 +270,7 @@
 					id="meal-book-page"
 					name="book_page"
 					value={values.book_page}
+					maxlength={MEAL_LIMITS.bookPage}
 					inputmode="numeric"
 					aria-invalid={errors.book_page ? true : undefined}
 					aria-describedby={errors.book_page ? 'meal-book-page-error' : undefined}
@@ -331,6 +336,7 @@
 				type="url"
 				inputmode="url"
 				bind:value={image}
+				maxlength={MEAL_LIMITS.url}
 				placeholder={f.urlPlaceholder}
 				autocomplete="off"
 				aria-invalid={errors.image ? true : undefined}
@@ -346,6 +352,7 @@
 				id="meal-notes"
 				name="notes"
 				value={values.notes}
+				maxlength={MEAL_LIMITS.notes}
 				placeholder={f.notesPlaceholder}
 				rows={4}
 				class="text-base"

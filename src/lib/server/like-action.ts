@@ -1,6 +1,7 @@
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { de } from '#lib/i18n/de.ts';
 import { getDb } from './app';
+import { formText } from './form';
 import { householdIdOf } from './household';
 import { setLiked } from './meals';
 
@@ -14,9 +15,9 @@ export async function toggleLikeAction({
 	request
 }: Pick<RequestEvent, 'locals' | 'request'>) {
 	const form = await request.formData();
-	const id = form.get('id');
-	const desired = form.get('liked');
-	if (typeof id !== 'string' || (desired !== '1' && desired !== '0')) {
+	const id = formText(form, 'id');
+	const desired = formText(form, 'liked');
+	if (desired !== '1' && desired !== '0') {
 		return fail(400, { error: de.meals.notFound });
 	}
 	const liked = await setLiked(getDb(), householdIdOf(locals), id, desired === '1');

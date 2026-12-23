@@ -1,6 +1,8 @@
 // Reads the meal form (new and edit pages) and validates it with the shared meal schema.
 import { z } from 'zod';
-import { mealSchema, type MealInput } from '#lib/meal-schema.ts';
+import { mealSchema, tagNameError, type MealInput } from '#lib/meal-schema.ts';
+import { withoutNul } from '#lib/search-filters.ts';
+import { formText, formTexts } from './form';
 
 /** Raw form values, echoed back to the form when validation fails. */
 export type MealFormValues = {
@@ -16,16 +18,13 @@ export type MealFormValues = {
 	image: string;
 };
 
-export type MealFormErrors = Partial<Record<keyof MealFormValues, string>>;
+export type MealFormErrors = Partial<Record<keyof MealFormValues | 'tags', string>>;
 
 export function readMealForm(form: FormData): MealFormValues {
-	const text = (name: string) => {
-		const value = form.get(name);
-		return typeof value === 'string' ? value : '';
-	};
+	const text = (name: string) => formText(form, name);
 	return {
 		name: text('name'),
-		urls: form.getAll('url').filter((v): v is string => typeof v === 'string'),
+		urls: formTexts(form, 'url'),
 		book_title: text('book_title'),
 		book_page: text('book_page'),
 		notes: text('notes'),
@@ -38,14 +37,22 @@ export function readMealForm(form: FormData): MealFormValues {
 }
 
 export function validateMealForm(
-	values: MealFormValues
+	values: MealFormValues,
+	picked: PickedTag[]
 ): { ok: true; data: MealInput } | { ok: false; errors: MealFormErrors } {
 	const parsed = mealSchema.safeParse(values);
-	if (parsed.success) return { ok: true, data: parsed.data };
-	const fieldErrors = z.flattenError(parsed.error).fieldErrors as Record<string, string[]>;
-	const errors: MealFormErrors = {};
-	for (const [key, messages] of Object.entries(fieldErrors)) {
-		if (messages?.[0]) errors[key as keyof MealFormValues] = messages[0];
+	// Only a tag without an id is typed text that may be created.
+	const tags = picked
+		.filter((p) => !p.id)
+		.map((p) => tagNameError(p.name))
+		.find((message) => message !== undefined);
+	if (parsed.success && !tags) return { ok: true, data: parsed.data };
+	const errors: MealFormErrors = tags ? { tags } : {};
+	if (!parsed.success) {
+		const fieldErrors = z.flattenError(parsed.error).fieldErrors as Record<string, string[]>;
+		for (const [key, messages] of Object.entries(fieldErrors)) {
+			if (messages?.[0]) errors[key as keyof MealFormValues] = messages[0];
+		}
 	}
 	return { ok: false, errors };
 }
@@ -99,13 +106,11 @@ export type PickedTag = { id: string | null; name: string; category_id: string |
 /** Reads the `tag` fields (JSON, one per chosen tag); malformed entries are dropped. */
 export function readPickedTags(form: FormData): PickedTag[] {
 	const out: PickedTag[] = [];
-	for (const raw of form.getAll('tag')) {
-		if (typeof raw !== 'string') continue;
+	for (const raw of formTexts(form, 'tag')) {
 		try {
 			const v = JSON.parse(raw) as Partial<PickedTag>;
-			// Postgres rejects NUL characters.
-			const clean = (value: unknown) =>
-				typeof value === 'string' ? value.replaceAll('\0', '') : '';
+			// JSON escapes can still carry a NUL.
+			const clean = (value: unknown) => (typeof value === 'string' ? withoutNul(value) : '');
 			const id = clean(v.id) || null;
 			const name = clean(v.name);
 			const category_id = clean(v.category_id) || null;

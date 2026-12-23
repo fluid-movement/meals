@@ -288,8 +288,7 @@ export const de = {
 			not_found: 'Diesen Eintrag gibt es nicht (mehr).',
 			invalid_target: 'Bitte wähl einen gültigen Tag und eine Mahlzeit.',
 			invalid_meal: 'Dieses Gericht kann nicht eingeplant werden.',
-			invalid_cook: 'Diese Person gehört nicht zu deinem Haushalt.',
-			nameRequired: 'Gib dem Gericht einen Namen.'
+			invalid_cook: 'Diese Person gehört nicht zu deinem Haushalt.'
 		}
 	},
 	requests: {
@@ -510,6 +509,7 @@ export const de = {
 	},
 	errors: {
 		generic: 'Huch, da ist etwas schiefgelaufen.',
+		noteTooLong: 'Die Notiz darf höchstens {max} Zeichen haben.',
 		notFound: 'Diese Seite ist wohl schon aufgegessen.',
 		network: 'Keine Verbindung. Probier es gleich nochmal.',
 		lost: 'Keine Antwort vom Server. Vielleicht ist es trotzdem gespeichert: Schau kurz nach, bevor du es nochmal versuchst.',

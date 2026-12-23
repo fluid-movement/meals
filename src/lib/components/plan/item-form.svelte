@@ -10,6 +10,7 @@
 	import SlotIcon from './slot-icon.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { formatLongDate } from '#lib/i18n/format.ts';
+	import { MEAL_LIMITS } from '#lib/meal-schema.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
@@ -109,6 +110,7 @@
 			<Textarea
 				id="plan-item-note"
 				name="note"
+				maxlength={MEAL_LIMITS.notes}
 				bind:value={note}
 				rows={2}
 				placeholder={de.plan.item.notePlaceholder}

@@ -27,6 +27,26 @@ export const MEAL_LIMITS = {
 	servings: 1000
 } as const;
 
+/** Longest name of a tag or category. */
+export const TAG_NAME_MAX = 100;
+/** Longest note of a wish. Notes of planned items are limited like meal notes. */
+export const WISH_NOTE_MAX = 500;
+
+/**
+ * For typed text outside the meal form: gives the sentence that refuses the value, or undefined
+ * when it fits. Surrounding space does not count, as it is not stored.
+ */
+const atMost = (max: number, message: string) => (value: string) =>
+	value.trim().length > max ? message : undefined;
+const noteAtMost = (max: number) => atMost(max, t('errors.noteTooLong', { max }));
+
+export const tagNameError = atMost(
+	TAG_NAME_MAX,
+	t('data.errors.nameTooLong', { max: TAG_NAME_MAX })
+);
+export const wishNoteError = noteAtMost(WISH_NOTE_MAX);
+export const plannedNoteError = noteAtMost(MEAL_LIMITS.notes);
+
 const f = de.meals.fields;
 const tooLong = (field: string, max: number) => t('meals.errors.tooLong', { field, max });
 

@@ -64,7 +64,12 @@
 	{#key data.id}
 		{#key form ?? draft}
 			<MealFields {values} errors={form?.errors} detailsOpen />
-			<TagPicker selected={picked} tags={data.tags} categories={data.categories} />
+			<TagPicker
+				selected={picked}
+				tags={data.tags}
+				categories={data.categories}
+				error={form?.errors?.tags}
+			/>
 		{/key}
 	{/key}
 

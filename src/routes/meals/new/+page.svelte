@@ -79,6 +79,7 @@
 			tags={data.tags}
 			categories={data.categories}
 			suggested={suggestions}
+			error={form?.errors?.tags}
 		/>
 	{/key}
 

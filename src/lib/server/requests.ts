@@ -20,10 +20,8 @@ export type RequestResult = 'created' | 'exists' | 'invalid_meal';
 export type AssignResult =
 	{ ok: true; id: string } | { ok: false; reason: PlanFailure | 'request_not_found' };
 
-const NOTE_MAX = 500;
-
 function cleanNote(note: string | null | undefined): string | null {
-	const trimmed = note?.trim().slice(0, NOTE_MAX);
+	const trimmed = note?.trim();
 	return trimmed ? trimmed : null;
 }
 

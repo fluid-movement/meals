@@ -12,6 +12,7 @@
 	import { NO_CATEGORY } from '#lib/category-choice.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
+	import { TAG_NAME_MAX } from '#lib/meal-schema.ts';
 	import { submitForm, toastGone } from '#lib/submit-form.ts';
 	import type { PageProps } from './$types';
 
@@ -280,6 +281,7 @@
 				id="category-name"
 				name="name"
 				bind:value={newCategory}
+				maxlength={TAG_NAME_MAX}
 				required
 				autocomplete="off"
 				placeholder={s.newCategoryPlaceholder}
@@ -328,6 +330,7 @@
 					name="name"
 					required
 					bind:value={renameName}
+					maxlength={TAG_NAME_MAX}
 					autocomplete="off"
 					{...invalid(dialog)}
 				/>
@@ -444,6 +447,7 @@
 					name="name"
 					required
 					bind:value={renameName}
+					maxlength={TAG_NAME_MAX}
 					autocomplete="off"
 					{...invalid(dialog)}
 				/>

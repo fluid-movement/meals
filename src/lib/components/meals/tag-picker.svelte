@@ -9,6 +9,7 @@
 	import { chip as choiceChip } from '#lib/components/app/chip.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
+	import { TAG_NAME_MAX } from '#lib/meal-schema.ts';
 	import { normalizeName } from '#lib/normalize.ts';
 	import { categoryIdOf, NO_CATEGORY } from '#lib/category-choice.ts';
 
@@ -20,13 +21,16 @@
 		selected,
 		tags,
 		categories,
-		suggested = []
+		suggested = [],
+		error
 	}: {
 		selected: Picked[];
 		tags: Tag[];
 		categories: Category[];
 		/** Tags read from a recipe link: offered as chips, added only when tapped. */
 		suggested?: Picked[];
+		/** Why the server refused a new tag. */
+		error?: string;
 	} = $props();
 
 	const p = de.tags.picker;
@@ -230,6 +234,9 @@
 			<Input
 				id="new-tag-name"
 				bind:value={newName}
+				maxlength={TAG_NAME_MAX}
+				aria-invalid={error ? true : undefined}
+				aria-describedby={error ? 'new-tag-error' : undefined}
 				placeholder={p.newPlaceholder}
 				autocomplete="off"
 				onkeydown={(e: KeyboardEvent) => {
@@ -260,4 +267,5 @@
 			{p.add}
 		</Button>
 	</div>
+	{#if error}<p id="new-tag-error" class="text-sm text-destructive">{error}</p>{/if}
 </fieldset>
