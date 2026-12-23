@@ -1,7 +1,7 @@
 // Meal data access. Every function takes (db, householdId, ...): householdId always comes from
 // locals, and every query and write is scoped to it.
-import { and, asc, eq, isNotNull, isNull, or } from 'drizzle-orm';
-import type { MealInput } from '#lib/meal-schema.ts';
+import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { MEAL_FIELDS, type MealInput } from '#lib/meal-schema.ts';
 import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
 import type { Db } from './db/index';
 import { meal, mealUrl, requestedMeal } from './db/schema';
@@ -23,7 +23,10 @@ export type MealListItem = Pick<
 	| 'archived_at'
 	| 'liked'
 >;
-export type DuplicateMeal = Pick<Meal, 'id' | 'name' | 'archived_at'>;
+/** What only a backup or an import sets, besides the fields of the form. */
+export type StoredMealState = Partial<
+	Pick<Meal, 'external_id' | 'liked' | 'archived_at' | 'created_at'>
+>;
 
 /** The columns of a meal list row (meal list, search). */
 export const mealListColumns = {
@@ -38,18 +41,15 @@ export const mealListColumns = {
 	liked: meal.liked
 };
 
+type MealFieldColumns = Pick<Meal, (typeof MEAL_FIELDS)[number]>;
+
+/** The columns of a meal's own fields; a field that is not given becomes NULL. */
 function mealColumns(input: MealInput) {
+	const fields = Object.fromEntries(MEAL_FIELDS.map((field) => [field, input[field] ?? null]));
 	return {
 		name: input.name,
 		name_normalized: normalizeName(input.name),
-		notes: input.notes ?? null,
-		effort: input.effort ?? null,
-		prep_minutes: input.prep_minutes ?? null,
-		cook_minutes: input.cook_minutes ?? null,
-		servings: input.servings ?? null,
-		book_title: input.book_title ?? null,
-		book_page: input.book_page ?? null,
-		image: input.image ?? null
+		...(fields as MealFieldColumns)
 	};
 }
 
@@ -70,28 +70,37 @@ const scoped = (householdId: string, id: string) =>
 	and(eq(meal.id, id), eq(meal.household_id, householdId));
 
 /** Creates a meal with its URLs and returns the new id. Duplicates are allowed. */
-export function createMeal(db: ReadDb, householdId: string, input: MealInput): Promise<string> {
+export function createMeal(
+	db: ReadDb,
+	householdId: string,
+	input: MealInput,
+	state: StoredMealState = {}
+): Promise<string> {
 	return householdWrite(db, householdId, async (tx) => {
 		const [row] = await tx
 			.insert(meal)
-			.values({ household_id: householdId, ...mealColumns(input) })
+			.values({ household_id: householdId, ...mealColumns(input), ...state })
 			.returning({ id: meal.id });
 		await insertUrls(tx, householdId, row.id, input.urls);
 		return row.id;
 	});
 }
 
-/** Replaces all fields and URLs. Returns false if the meal is not in the household. */
+/**
+ * Replaces all fields and URLs, and the import ID if one is given. Returns false if the meal is not
+ * in the household.
+ */
 export function updateMeal(
 	db: ReadDb,
 	householdId: string,
 	id: string,
-	input: MealInput
+	input: MealInput,
+	externalId?: string
 ): Promise<boolean> {
 	return householdWrite(db, householdId, async (tx) => {
 		const updated = await tx
 			.update(meal)
-			.set(mealColumns(input))
+			.set({ ...mealColumns(input), external_id: externalId })
 			.where(scoped(householdId, id))
 			.returning({ id: meal.id });
 		if (updated.length === 0) return false;
@@ -208,15 +217,26 @@ export function listMeals(
 		);
 }
 
-/** Meals of the household (archived or not) whose normalized name equals the given name's. */
-export function findByNormalizedName(
-	db: ReadDb,
-	householdId: string,
-	name: string
-): Promise<DuplicateMeal[]> {
+/** Of several meals that could be meant: active before archived, then the oldest. */
+export const bestMatchFirst = [
+	sql`${meal.archived_at} is not null`,
+	asc(meal.created_at),
+	asc(meal.id)
+];
+
+/**
+ * The household's meals with one of the names (folded), archived ones too. The first one with a
+ * name is "the same meal" for the import; the new-meal form warns about all of them.
+ */
+export function findSameName(db: ReadDb, householdId: string, names: string[]): Promise<Meal[]> {
 	return db
-		.select({ id: meal.id, name: meal.name, archived_at: meal.archived_at })
+		.select()
 		.from(meal)
-		.where(and(eq(meal.household_id, householdId), eq(meal.name_normalized, normalizeName(name))))
-		.orderBy(asc(meal.created_at), asc(meal.id));
+		.where(
+			and(
+				eq(meal.household_id, householdId),
+				inArray(meal.name_normalized, names.map(normalizeName))
+			)
+		)
+		.orderBy(...bestMatchFirst);
 }

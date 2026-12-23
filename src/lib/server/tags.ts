@@ -55,6 +55,23 @@ export async function resolveTag(
 	return alias ? getTag(db, householdId, alias.tag_id) : undefined;
 }
 
+/** Every name and alias of the household's tags (folded) with the tag it stands for. */
+export async function loadTagMap(
+	db: ReadDb,
+	householdId: string
+): Promise<Map<string, Pick<Tag, 'id' | 'name'>>> {
+	const tags = await db.select().from(tag).where(eq(tag.household_id, householdId));
+	const aliases = await db
+		.select({ normalized: tagAlias.normalized, id: tag.id, name: tag.name })
+		.from(tagAlias)
+		.innerJoin(tag, eq(tag.id, tagAlias.tag_id))
+		.where(eq(tagAlias.household_id, householdId));
+	// A name wins over an alias, as in resolveTag.
+	return new Map(
+		[...aliases, ...tags].map(({ normalized, id, name }) => [normalized, { id, name }])
+	);
+}
+
 /**
  * Creates a tag, or returns the existing tag when the name equals a tag or alias. Returns
  * undefined for a blank name or a category outside the household.
@@ -138,6 +155,26 @@ export async function updateTag(
 			})
 			.onConflictDoNothing();
 		return { ok: true };
+	});
+}
+
+/** Gives a tag another name. False if a tag or alias has it, or the tag is not in the household. */
+export async function addTagAlias(
+	db: ReadDb,
+	householdId: string,
+	tagId: string,
+	name: string
+): Promise<boolean> {
+	const trimmed = name.trim().replace(/\s+/g, ' ');
+	const normalized = normalizeName(trimmed);
+	if (!normalized) return false;
+	return householdWrite(db, householdId, async (tx) => {
+		if (!(await getTag(tx, householdId, tagId))) return false;
+		if (await resolveTag(tx, householdId, trimmed)) return false;
+		await tx
+			.insert(tagAlias)
+			.values({ household_id: householdId, tag_id: tagId, name: trimmed, normalized });
+		return true;
 	});
 }
 

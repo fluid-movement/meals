@@ -9,8 +9,8 @@
 //   on restore every id is replaced by a new one.
 import { z } from 'zod';
 import { isIsoDate } from '#lib/date.ts';
-import { t } from '#lib/i18n/de.ts';
-import { hasNoNul, mealSchema, TAG_NAME_MAX } from '#lib/meal-schema.ts';
+import { de, t } from '#lib/i18n/de.ts';
+import { hasNoNul, mealSchema, storedMealSchema, TAG_NAME_MAX } from '#lib/meal-schema.ts';
 import { SLOTS } from '#lib/plan-view.ts';
 
 export const FORMAT = 'meal-inspo';
@@ -18,24 +18,29 @@ export const VERSION = 1;
 /** Request body cap for an import, in bytes. */
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 export const MAX_MEALS = 2000;
-export const MAX_PLANNED_ITEMS = 20000;
 export const MAX_TAGS_PER_MEAL = 100;
-/** Distinct tag names in a file; also the number of tags of a backup. */
-export const MAX_TAGS = 2000;
-export const MAX_CATEGORIES = 500;
-export const MAX_ALIASES_PER_TAG = 100;
-export const MAX_REQUESTS = 2000;
+
+const e = de.data.errors;
+
+/** The envelope, with the messages for a file that is something else. */
+const envelope = {
+	format: z.literal(FORMAT, e.wrongFormat),
+	version: z.literal(VERSION, e.version)
+};
+/** A section of the file: a list. */
+const section = <T extends z.ZodType>(field: string, row: T) =>
+	z.array(row, t('data.errors.structure', { field }));
 
 /** A string Postgres can store. */
 const storable = z.string().refine(hasNoNul);
 const name = z.string().trim().min(1).refine(hasNoNul);
-/** Tag and category names. */
-const tagName = z
-	.string()
-	.trim()
-	.min(1)
-	.max(TAG_NAME_MAX, t('data.errors.nameTooLong', { max: TAG_NAME_MAX }))
-	.refine(hasNoNul);
+/** Tag and category names of a backup. One of only combining marks would fold to nothing. */
+const storedTagName = name.refine((value) => /[^\p{M}\s]/u.test(value));
+/** Tag and category names of a meals file. */
+const tagName = storedTagName.max(
+	TAG_NAME_MAX,
+	t('data.errors.nameTooLong', { max: TAG_NAME_MAX })
+);
 const localId = z.string().min(1);
 /** UTC timestamps as written by Date.toISOString(); offsets are accepted too. */
 const timestamp = z.iso.datetime({ offset: true });
@@ -47,38 +52,46 @@ export const tagRefSchema = z.union([
 	})
 ]);
 
-/** Fields every meal row has, in both kinds. */
-const mealFields = mealSchema.extend({
-	// Same URL rules; the default only makes the field optional in the published JSON Schema.
-	urls: mealSchema.shape.urls.default([]),
-	external_id: name
-		.optional()
-		.meta({ description: 'Stable id from the source; the first dedupe key on import.' })
+const externalId = name.optional().meta({
+	description:
+		'Stable id from the source. A meal is the same as a stored one if this id or else the name matches.'
 });
 
-export const agentMealSchema = mealFields.extend({
-	tags: z.array(tagRefSchema).max(MAX_TAGS_PER_MEAL).default([])
+export const agentMealSchema = mealSchema.extend({
+	// Same URL rules; the default only makes the field optional in the published JSON Schema.
+	urls: mealSchema.shape.urls.default([]),
+	external_id: externalId,
+	tags: z
+		.array(tagRefSchema)
+		.max(MAX_TAGS_PER_MEAL, t('data.errors.tooManyTags', { max: MAX_TAGS_PER_MEAL }))
+		.default([])
 });
 
 export const agentFileSchema = z.object({
-	format: z.literal(FORMAT),
-	version: z.literal(VERSION),
+	...envelope,
 	kind: z.literal('meals').optional(),
-	meals: z.array(agentMealSchema).max(MAX_MEALS)
+	meals: section('meals', agentMealSchema).max(
+		MAX_MEALS,
+		t('data.errors.tooManyMeals', { max: MAX_MEALS })
+	)
 });
 
-export const backupCategorySchema = z.object({ id: localId, name: tagName });
+// A backup has no limit for lengths and counts: whatever the app exports can be restored.
+
+export const backupCategorySchema = z.object({ id: localId, name: storedTagName });
 
 export const backupTagSchema = z.object({
 	id: localId,
-	name: tagName,
+	name: storedTagName,
 	category_id: localId.nullish(),
-	aliases: z.array(tagName).max(MAX_ALIASES_PER_TAG).default([])
+	aliases: z.array(storedTagName).default([])
 });
 
-export const backupMealSchema = mealFields.extend({
+export const backupMealSchema = storedMealSchema.extend({
+	urls: storedMealSchema.shape.urls.default([]),
+	external_id: externalId,
 	id: localId,
-	tag_ids: z.array(localId).max(MAX_TAGS_PER_MEAL).default([]),
+	tag_ids: z.array(localId).default([]),
 	liked: z.boolean().default(false),
 	archived_at: timestamp.nullish(),
 	created_at: timestamp.optional()
@@ -98,21 +111,77 @@ export const backupPlannedItemSchema = z.object({
 	note: storable.nullish()
 });
 
-export const backupFileSchema = z.object({
-	format: z.literal(FORMAT),
-	version: z.literal(VERSION),
+const backupFields = z.object({
+	...envelope,
 	kind: z.literal('backup'),
 	exported_at: timestamp.optional(),
-	categories: z.array(backupCategorySchema).max(MAX_CATEGORIES).default([]),
-	tags: z.array(backupTagSchema).max(MAX_TAGS).default([]),
-	meals: z.array(backupMealSchema).max(MAX_MEALS),
-	requests: z.array(backupRequestSchema).max(MAX_REQUESTS).default([]),
-	planned_items: z.array(backupPlannedItemSchema).max(MAX_PLANNED_ITEMS).default([])
+	categories: section('categories', backupCategorySchema).default([]),
+	tags: section('tags', backupTagSchema).default([]),
+	meals: section('meals', backupMealSchema),
+	requests: section('requests', backupRequestSchema).default([]),
+	planned_items: section('planned_items', backupPlannedItemSchema).default([])
 });
+
+/** Unique ids per section, unique external ids, one wish per meal; every reference has its row. */
+function checkReferences(file: z.output<typeof backupFields>, ctx: z.RefinementCtx) {
+	type Section = 'categories' | 'tags' | 'meals' | 'requests' | 'planned_items';
+	const add = (section: Section, index: number, field: string, message: string) =>
+		ctx.addIssue({ code: 'custom', path: [section, index, field], message });
+	const unique = (
+		section: Section,
+		field: string,
+		values: (string | undefined)[],
+		message: (id: string) => string
+	) => {
+		const seen = new Set<string>();
+		values.forEach((value, index) => {
+			if (value === undefined) return;
+			if (seen.has(value)) add(section, index, field, message(value));
+			seen.add(value);
+		});
+		return seen;
+	};
+	const ids = (section: 'categories' | 'tags' | 'meals') =>
+		unique(
+			section,
+			'id',
+			file[section].map((row) => row.id),
+			(id) => t('data.errors.duplicateId', { id })
+		);
+	const [categories, tags, meals] = [ids('categories'), ids('tags'), ids('meals')];
+	const known = (in_: Set<string>, section: Section, index: number, field: string, id: string) => {
+		if (!in_.has(id)) add(section, index, field, t('data.errors.unknownRef', { path: field, id }));
+	};
+
+	file.tags.forEach((row, i) => {
+		if (row.category_id) known(categories, 'tags', i, 'category_id', row.category_id);
+	});
+	file.meals.forEach((row, i) => {
+		for (const id of row.tag_ids) known(tags, 'meals', i, 'tag_ids', id);
+	});
+	unique(
+		'meals',
+		'external_id',
+		file.meals.map((row) => row.external_id),
+		(id) => t('data.errors.duplicateExternalId', { id })
+	);
+	file.requests.forEach((row, i) => known(meals, 'requests', i, 'meal_id', row.meal_id));
+	unique(
+		'requests',
+		'meal_id',
+		file.requests.map((row) => row.meal_id),
+		() => e.duplicateRequest
+	);
+	file.planned_items.forEach((row, i) => known(meals, 'planned_items', i, 'meal_id', row.meal_id));
+}
+
+export const backupFileSchema = backupFields.superRefine(checkReferences);
 
 /** Either kind, told apart by `kind` ("meals" or missing vs "backup"). */
 export const importFileSchema = z
-	.discriminatedUnion('kind', [backupFileSchema, agentFileSchema])
+	.discriminatedUnion('kind', [backupFileSchema, agentFileSchema], {
+		error: (issue) => (issue.code === 'invalid_union' ? e.kind : e.wrongFormat)
+	})
 	.meta({
 		title: 'meal-inspo import/export file',
 		description:

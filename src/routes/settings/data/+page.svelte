@@ -15,7 +15,13 @@
 	import { de, t } from '#lib/i18n/de.ts';
 	import { isGatewayStatus } from '#lib/action-errors.ts';
 	import { sessionExpired, sessionProven } from '#lib/sw/client.svelte.ts';
-	import type { ImportMode, ImportReport, RowError } from '#lib/server/import.ts';
+	import type {
+		ImportMode,
+		ImportReport,
+		MealRowReport,
+		RowError,
+		RowStatus
+	} from '#lib/server/import.ts';
 
 	const s = de.data;
 	const modes: ImportMode[] = ['skip', 'merge', 'overwrite'];
@@ -65,8 +71,12 @@
 			// Without the app's own answer nobody knows whether the import was stored.
 			if (isGatewayStatus(response.status)) throw new Error(response.statusText);
 			const body = (await response.json().catch(() => null)) as ImportReport | null;
-			if (body) sessionProven();
-			else toast.error(s.errors.generic);
+			// A server error is JSON too, but no report.
+			if (!body || !('counts' in body)) {
+				toast.error(s.errors.generic);
+				return null;
+			}
+			sessionProven();
 			return body;
 		} catch {
 			toast.error(dryRun ? de.errors.network : de.errors.lost);
@@ -124,18 +134,21 @@
 	}
 
 	const errorLine = (err: RowError) => {
-		const where =
-			err.index === null
-				? s.sections[err.section]
-				: `${s.sections[err.section]} ${err.index + 1}${err.label ? ` („${err.label}“)` : ''}`;
-		return `${where}: ${err.messages.join(' ')}`;
+		const label = err.label ? ` („${err.label}“)` : '';
+		return `${s.sections[err.section]} ${err.index + 1}${label}: ${err.messages.join(' ')}`;
 	};
 
-	const statusVariant: Record<string, BadgeVariant> = {
+	function matchLine(match: NonNullable<MealRowReport['match']>): string {
+		if (match.kind === 'file') return t('data.matchFile', { n: match.index + 1 });
+		const path = match.kind === 'link' ? 'data.matchLink' : 'data.matchExisting';
+		const line = t(path, { name: match.name });
+		return match.archived ? `${line} (${s.archived})` : line;
+	}
+
+	const statusVariant: Record<RowStatus, BadgeVariant> = {
 		new: 'primary-soft',
 		duplicate: 'muted',
-		conflict: 'accent',
-		error: 'destructive'
+		conflict: 'accent'
 	};
 </script>
 
@@ -284,10 +297,8 @@
 							<span class="min-w-0 flex-1 truncate font-medium">{row.name}</span>
 							<span class="w-full text-sm text-muted-foreground">
 								{s.action[row.action]}
-								{#if row.match?.kind === 'existing'}
-									· {t('data.matchExisting', { name: row.match.name })}
-								{:else if row.match?.kind === 'file'}
-									· {t('data.matchFile', { n: row.match.index + 1 })}
+								{#if row.match}
+									· {matchLine(row.match)}
 								{/if}
 								{#if row.conflicts.length > 0}
 									· {row.conflicts.join(', ')}

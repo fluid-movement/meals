@@ -10,6 +10,7 @@ import {
 	type BackupFile,
 	type TagRef
 } from '#lib/import-export/schema.ts';
+import { MEAL_FIELDS } from '#lib/meal-schema.ts';
 import type { Db } from './db/index';
 import {
 	meal,
@@ -25,17 +26,7 @@ import type { ReadDb } from './db/write';
 
 type MealRow = typeof meal.$inferSelect;
 
-const FIELDS = [
-	'book_title',
-	'book_page',
-	'notes',
-	'effort',
-	'prep_minutes',
-	'cook_minutes',
-	'servings',
-	'image',
-	'external_id'
-] as const;
+const FIELDS = [...MEAL_FIELDS, 'external_id'] as const;
 
 type MealFields = Pick<AgentMeal, 'name' | (typeof FIELDS)[number]>;
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { asc, eq } from 'drizzle-orm';
-import { de } from '#lib/i18n/de.ts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { asc, eq, sql } from 'drizzle-orm';
+import { de, t as text } from '#lib/i18n/de.ts';
 import { MAX_IMPORT_BYTES, MAX_MEALS, type BackupFile } from '#lib/import-export/schema.ts';
 import { mealSchema } from '#lib/meal-schema.ts';
 import {
@@ -15,13 +15,22 @@ import {
 	tagCategory,
 	user
 } from './db/schema';
+import { createDb } from './db/index';
 import { exportBackup, exportMeals } from './export';
-import { runImport } from './import';
+import { importModes, runImport, type ImportMode } from './import';
 import { archiveMeal, createMeal, getMeal, setLiked } from './meals';
 import { saveMeal } from './meal-save';
 import { createPlannedItem } from './plan';
 import { requestMeal } from './requests';
-import { applyPickedTags, createCategory, getMealTags, updateTag } from './tags';
+import {
+	addTagAlias,
+	applyPickedTags,
+	createCategory,
+	createTag,
+	getMealTags,
+	mergeTags,
+	updateTag
+} from './tags';
 import { useTestDb } from './test/db';
 import { placeholderAddress } from './username';
 
@@ -212,19 +221,32 @@ describe('full backup round trip', () => {
 describe('agent import', () => {
 	it('dry run lists new, duplicate and conflict rows without writing', async () => {
 		const lasagne = await addMeal(home, { name: 'omas lasagne', notes: 'Andere Notiz' });
-		await addMeal(home, { name: 'Gulasch', urls: ['https://www.example.com/linsen/'] });
+		const goulash = await addMeal(home, {
+			name: 'Gulasch',
+			urls: ['https://www.example.com/linsen/']
+		});
 		const report = await runImport(t.db, home, fixture('meals.json'));
 		expect(report).toMatchObject({ ok: true, kind: 'meals', dryRun: true, applied: false });
 		expect(report.rows.map((r) => [r.name, r.status, r.action])).toEqual([
 			['Omas Lasagne', 'conflict', 'skip'],
 			['Linsensuppe', 'conflict', 'skip']
 		]);
-		expect(report.rows[0].match).toEqual({ kind: 'existing', id: lasagne, name: 'omas lasagne' });
+		expect(report.rows[0].match).toEqual({
+			kind: 'existing',
+			id: lasagne,
+			name: 'omas lasagne',
+			archived: false
+		});
 		expect(report.rows[0].conflicts).toEqual(['notes']);
-		expect(report.rows[1].conflicts).toEqual(['name']); // matched by URL, named differently
+		expect(report.rows[1].match).toEqual({
+			kind: 'link',
+			id: goulash,
+			name: 'Gulasch',
+			archived: false
+		});
 
 		const fresh = await runImport(t.db, other, fixture('meals.json'));
-		expect(fresh.counts).toEqual({ new: 2, duplicate: 0, conflict: 0, error: 0 });
+		expect(fresh.counts).toEqual({ new: 2, duplicate: 0, conflict: 0 });
 		expect(fresh.newTags).toEqual(['Nudeln', 'Italienisch', 'Suppe']);
 		expect(await mealsOf(home)).toHaveLength(2);
 		expect(await mealsOf(other)).toEqual([]);
@@ -251,48 +273,6 @@ describe('agent import', () => {
 			.from(tagCategory)
 			.where(eq(tagCategory.id, schnell.category_id!));
 		expect(category).toMatchObject({ name: 'Aufwand', household_id: home });
-	});
-
-	it('dedupes by external id first, then normalized name, then normalized URL', async () => {
-		const byExternal = await addMeal(home, { name: 'Irgendwas' });
-		await t.db.update(meal).set({ external_id: 'x-1' }).where(eq(meal.id, byExternal));
-		const byName = await addMeal(home, { name: 'Crème Brûlée' });
-		const byUrl = await addMeal(home, {
-			name: 'Ohne Namen',
-			urls: ['https://example.com/a?utm_source=x']
-		});
-		const report = await runImport(
-			t.db,
-			home,
-			agentFile([
-				{ name: 'Ganz neu', external_id: 'x-1' },
-				{ name: 'creme brulee ' },
-				{ name: 'Anders', urls: ['https://WWW.example.com/a/'] },
-				{ name: 'Wirklich neu', urls: ['https://example.com/b'] }
-			])
-		);
-		expect(report.rows.map((r) => (r.match?.kind === 'existing' ? r.match.id : null))).toEqual([
-			byExternal,
-			byName,
-			byUrl,
-			null
-		]);
-	});
-
-	it('skips rows that repeat an earlier row of the same file', async () => {
-		const report = await runImport(
-			t.db,
-			home,
-			agentFile([{ name: 'Pizza' }, { name: 'PIZZA', notes: 'x' }]),
-			{ dryRun: false, mode: 'overwrite' }
-		);
-		expect(report.rows[1]).toMatchObject({
-			status: 'duplicate',
-			action: 'skip',
-			match: { kind: 'file', index: 0 }
-		});
-		expect(report.result).toEqual({ created: 1, updated: 0, skipped: 1 });
-		expect((await mealsOf(home)).map((m) => m.notes)).toEqual([null]);
 	});
 
 	describe('merge modes', () => {
@@ -362,7 +342,7 @@ describe('agent import', () => {
 		const report = await runImport(t.db, home, fixture('invalid.json'), { dryRun: false });
 		expect(report.ok).toBe(false);
 		expect(report.applied).toBe(false);
-		expect(report.rows.map((r) => r.status)).toEqual(['new', 'error', 'error']);
+		expect(report.rows).toEqual([]);
 		expect(report.errors.map((e) => e.index)).toEqual([1, 2]);
 		expect(report.errors[0]).toMatchObject({ section: 'meals', label: 'Böser Link' });
 		expect(report.errors[0].messages).toEqual([de.meals.errors.url]);
@@ -378,12 +358,25 @@ describe('agent import', () => {
 	});
 
 	it('only reads and writes the given household', async () => {
-		await addMeal(other, { name: 'Omas Lasagne' });
-		const report = await runImport(t.db, home, fixture('meals.json'), { dryRun: false });
+		// The other household has the same name, import ID, link and tag (as an alias).
+		const theirs = await addMeal(other, {
+			name: 'Omas Lasagne',
+			urls: ['https://example.com/linsen']
+		});
+		await t.db.update(meal).set({ external_id: 'agent-1' }).where(eq(meal.id, theirs));
+		const foreign = (await createTag(t.db, other, 'Fremd'))!;
+		expect(await addTagAlias(t.db, other, foreign.id, 'Suppe')).toBe(true);
+		expect(await addTagAlias(t.db, home, foreign.id, 'Anders')).toBe(false);
+		const report = await runImport(t.db, home, fixture('meals.json'), {
+			dryRun: false,
+			mode: 'overwrite'
+		});
 		expect(report.counts.new).toBe(2);
+		expect(report.newTags).toEqual(['Nudeln', 'Italienisch', 'Suppe']);
+		expect(await getMeal(t.db, other, theirs)).toMatchObject({ notes: null, servings: null });
 		expect(await mealsOf(other)).toHaveLength(1);
 		expect(await mealsOf(home)).toHaveLength(2);
-		expect(await t.db.select().from(tag).where(eq(tag.household_id, other))).toEqual([]);
+		expect(await t.db.select().from(tag).where(eq(tag.household_id, other))).toEqual([foreign]);
 	});
 
 	it('round-trips through the agent export', async () => {
@@ -400,6 +393,400 @@ describe('agent import', () => {
 			'https://example.com/lasagne?utm_source=newsletter',
 			'https://example.com/linsen'
 		]);
+	});
+});
+
+describe('which stored meal a row means', () => {
+	const run = (file: string, mode: ImportMode = 'skip', dryRun = false) =>
+		runImport(t.db, home, file, { mode, dryRun });
+	const setId = (id: string, external_id: string) =>
+		t.db.update(meal).set({ external_id }).where(eq(meal.id, id));
+	const notesByName = async () =>
+		Object.fromEntries((await mealsOf(home)).map((m) => [m.name, m.notes]));
+
+	it.each([
+		{ mode: 'skip', updated: 0 },
+		{ mode: 'merge', updated: 3 },
+		{ mode: 'overwrite', updated: 3 }
+	] as const)('$mode: every kind of row is reported and stored by the table', async (c) => {
+		const { mode } = c;
+		const byName = await addMeal(home, { name: 'Lasagne', notes: 'alt', urls: ['https://a.de/1'] });
+		const byId = await addMeal(home, { name: 'Früher', notes: 'alt' });
+		await setId(byId, 'x-1');
+		const archived = await addMeal(home, { name: 'Suppe' });
+		const archivedAt = new Date('2026-12-01T10:00:00Z');
+		await archiveMeal(t.db, home, archived, archivedAt);
+		const linked = await addMeal(home, { name: 'Ragù', urls: ['https://a.de/link?utm_source=x'] });
+
+		const report = await run(
+			agentFile([
+				{ name: 'LASAGNE', notes: 'neu', servings: 4, urls: ['https://a.de/2'], tags: ['T0'] },
+				{ name: 'Heute', external_id: 'x-1', servings: 4, tags: ['T1'] },
+				{ name: 'Suppe', servings: 4, tags: ['T2'] },
+				{ name: 'lasagne', notes: 'Wiederholung', tags: ['T3'] },
+				{ name: 'Bolognese', notes: 'fremd', urls: ['https://www.a.de/link/'], tags: ['T4'] },
+				{ name: 'Neu 1', urls: ['https://a.de/neu'], tags: ['T5'] },
+				{ name: 'Neu 2', urls: ['https://a.de/neu'] }
+			]),
+			mode
+		);
+
+		const existing = (id: string, name: string, isArchived = false) => ({
+			kind: 'existing',
+			id,
+			name,
+			archived: isArchived
+		});
+		const skipped = { action: 'skip', conflicts: [] };
+		const created = { status: 'new', action: 'create', match: null, conflicts: [] };
+		expect(report.rows).toEqual([
+			{
+				index: 0,
+				name: 'LASAGNE',
+				status: 'conflict',
+				action: mode,
+				match: existing(byName, 'Lasagne'),
+				conflicts: ['notes']
+			},
+			{
+				index: 1,
+				name: 'Heute',
+				status: 'conflict',
+				action: mode,
+				match: existing(byId, 'Früher'),
+				conflicts: ['name']
+			},
+			{
+				index: 2,
+				name: 'Suppe',
+				status: 'duplicate',
+				action: mode,
+				match: existing(archived, 'Suppe', true),
+				conflicts: []
+			},
+			{
+				index: 3,
+				name: 'lasagne',
+				status: 'duplicate',
+				...skipped,
+				match: { kind: 'file', index: 0 }
+			},
+			{
+				index: 4,
+				name: 'Bolognese',
+				status: 'conflict',
+				...skipped,
+				match: { kind: 'link', id: linked, name: 'Ragù', archived: false }
+			},
+			{ index: 5, name: 'Neu 1', ...created },
+			{ index: 6, name: 'Neu 2', ...created }
+		]);
+		expect(report.counts).toEqual({ new: 2, duplicate: 2, conflict: 3 });
+		expect(report.result).toEqual({ created: 2, updated: c.updated, skipped: 5 - c.updated });
+		// Tags come only from rows that are written.
+		expect(report.newTags).toEqual(mode === 'skip' ? ['T5'] : ['T1', 'T0', 'T2', 'T5']);
+
+		const servings = mode === 'skip' ? null : 4;
+		expect(await getMeal(t.db, home, byName)).toMatchObject({
+			name: mode === 'overwrite' ? 'LASAGNE' : 'Lasagne',
+			notes: mode === 'overwrite' ? 'neu' : 'alt',
+			servings
+		});
+		expect(await urlsOf(home, byName)).toEqual(
+			{
+				skip: ['https://a.de/1'],
+				merge: ['https://a.de/1', 'https://a.de/2'],
+				overwrite: ['https://a.de/2']
+			}[mode]
+		);
+		expect(await getMeal(t.db, home, byId)).toMatchObject({
+			name: mode === 'overwrite' ? 'Heute' : 'Früher',
+			notes: mode === 'overwrite' ? null : 'alt',
+			external_id: 'x-1',
+			servings
+		});
+		expect(await getMeal(t.db, home, archived)).toMatchObject({
+			servings,
+			archived_at: archivedAt
+		});
+		expect(await getMeal(t.db, home, linked)).toMatchObject({ name: 'Ragù', notes: null });
+		expect(await tagNames(home, linked)).toEqual([]);
+		expect(await mealsOf(home)).toHaveLength(6);
+	});
+
+	it.each(importModes)('%s: two rows that hit one stored meal lose nothing', async (mode) => {
+		await addMeal(home, { name: 'Lasagne', urls: ['https://a.de/pasta'], notes: 'alt' });
+		await addMeal(home, { name: 'Auflauf', notes: 'alt' });
+		await setId((await mealsOf(home))[0].id, 'x-1');
+		const report = await run(
+			agentFile([
+				{ name: 'Lasagne', notes: 'Lasagne neu' },
+				{ name: 'Carbonara', urls: ['https://a.de/pasta'], notes: 'Carbonara neu' },
+				// Row 3 means the meal that row 4 claims by its ID.
+				{ name: 'Auflauf', notes: 'Auflauf neu' },
+				{ name: 'Gratin', external_id: 'x-1', notes: 'Gratin neu' }
+			]),
+			mode
+		);
+		expect(report.rows.map((r) => [r.status, r.match?.kind])).toEqual([
+			['conflict', 'existing'],
+			['conflict', 'link'],
+			['duplicate', 'file'],
+			['conflict', 'existing']
+		]);
+		expect(report.rows[2].match).toEqual({ kind: 'file', index: 3 });
+		expect(await notesByName()).toEqual(
+			mode === 'overwrite'
+				? { Lasagne: 'Lasagne neu', Gratin: 'Gratin neu' }
+				: { Lasagne: 'alt', Auflauf: 'alt' }
+		);
+	});
+
+	it('creates the first of two new rows with one name', async () => {
+		const file = agentFile([
+			{ name: 'Pizza', notes: 'erste' },
+			{ name: 'PIZZA', external_id: 'p-2' },
+			// The skipped row has not used its ID.
+			{ name: 'Calzone', external_id: 'p-2' }
+		]);
+		const report = await run(file, 'overwrite');
+		expect(report.rows.map((r) => [r.status, r.match])).toEqual([
+			['new', null],
+			['duplicate', { kind: 'file', index: 0 }],
+			['new', null]
+		]);
+		expect(await notesByName()).toEqual({ Pizza: 'erste', Calzone: null });
+	});
+
+	it('writes two rows with one name and the IDs of two stored meals', async () => {
+		const a = await addMeal(home, { name: 'Pizza' });
+		const b = await addMeal(home, { name: 'Pizza' });
+		await setId(a, 'a');
+		await setId(b, 'b');
+		const report = await run(
+			agentFile([
+				{ name: 'Pizza', external_id: 'a', notes: 'A' },
+				{ name: 'Pizza', external_id: 'b', notes: 'B' },
+				{ name: 'Pizza', external_id: 'b', notes: 'nochmal' }
+			]),
+			'overwrite'
+		);
+		expect(report.rows.map((r) => r.action)).toEqual(['overwrite', 'overwrite', 'skip']);
+		expect((await getMeal(t.db, home, a))!.notes).toBe('A');
+		expect((await getMeal(t.db, home, b))!.notes).toBe('B');
+	});
+
+	it('changes the active one of two meals with the name', async () => {
+		const old = await addMeal(home, { name: 'Pizza' });
+		await archiveMeal(t.db, home, old, new Date('2026-12-01T10:00:00Z'));
+		const active = await addMeal(home, { name: 'Pizza' });
+		const report = await run(agentFile([{ name: 'Pizza', notes: 'neu' }]), 'merge');
+		expect(report.rows[0].match).toMatchObject({ id: active, archived: false });
+		expect((await getMeal(t.db, home, active))!.notes).toBe('neu');
+		expect((await getMeal(t.db, home, old))!.notes).toBeNull();
+	});
+
+	it('sets an import ID only from the file: merge fills it, overwrite never clears it', async () => {
+		const id = await addMeal(home, { name: 'Pizza' });
+		await run(agentFile([{ name: 'Pizza', external_id: 'p-1' }]), 'merge');
+		expect((await getMeal(t.db, home, id))!.external_id).toBe('p-1');
+		await run(agentFile([{ name: 'Pizza', external_id: 'p-2' }]), 'merge');
+		expect((await getMeal(t.db, home, id))!.external_id).toBe('p-1');
+		await run(agentFile([{ name: 'Pizza' }]), 'overwrite');
+		expect((await getMeal(t.db, home, id))!.external_id).toBe('p-1');
+	});
+});
+
+describe('dry run', () => {
+	/** Every row of every table, as text. */
+	async function everything() {
+		const { rows } = await t.db.$client.query<{ tablename: string }>(
+			"select tablename from pg_tables where schemaname = 'public' order by tablename"
+		);
+		const out: Record<string, unknown> = {};
+		for (const { tablename } of rows) {
+			const table = await t.db.$client.query(`select x::text from "${tablename}" x order by 1`);
+			out[tablename] = table.rows;
+		}
+		return out;
+	}
+	/** Runs dry, then for real, and gives both reports without what must differ. */
+	async function both(file: string, mode: ImportMode) {
+		const before = await everything();
+		const dry = await runImport(t.db, home, file, { mode });
+		expect(await everything()).toEqual(before);
+		const real = await runImport(t.db, home, file, { mode, dryRun: false });
+		expect([dry.dryRun, dry.applied]).toEqual([true, false]);
+		return { dry: { ...dry, dryRun: false, applied: real.applied }, real, before };
+	}
+
+	it.each(importModes)('%s: a meals file reports the same and leaves no trace', async (mode) => {
+		await addMeal(home, { name: 'Omas Lasagne', notes: 'alt' });
+		const { dry, real, before } = await both(fixture('meals.json'), mode);
+		expect(real).toMatchObject({ ok: true, applied: true });
+		expect(real.newTags).toContain('Suppe');
+		expect(dry).toEqual(real);
+		expect(await everything()).not.toEqual(before);
+	});
+
+	it.each(importModes)('%s: a backup reports the same and leaves no trace', async (mode) => {
+		const { dry, real } = await both(fixture('backup.json'), mode);
+		expect(real).toMatchObject({ ok: true, applied: true, newTags: ['Italienisch', 'Suppe'] });
+		expect(dry).toEqual(real);
+	});
+
+	it('refuses a value the database cannot store, like the import does', async () => {
+		// Random, so that Postgres cannot compress it below the size limit of an index row.
+		const external_id = Array.from({ length: 300 }, () => crypto.randomUUID()).join('');
+		const file = agentFile([
+			{ name: 'Gut', tags: ['T'] },
+			{ name: 'Zu lang', external_id }
+		]);
+		const { dry, real, before } = await both(file, 'skip');
+		expect(real).toMatchObject({
+			ok: false,
+			applied: false,
+			error: de.data.errors.unstorable,
+			rows: []
+		});
+		expect(dry).toEqual(real);
+		expect(await everything()).toEqual(before);
+	});
+
+	it('a lost connection is a server error, not a bad file', async () => {
+		const own = createDb(t.url, { max: 1 });
+		own.$client.on('connect', (client) => client.on('error', () => {}));
+		const lost = await t.db.transaction(async (tx) => {
+			// Lets the import read, but not write: it waits, and its connection is ended there.
+			await tx.execute(sql`lock table meal in exclusive mode`);
+			const run = runImport(own, home, agentFile([{ name: 'Suppe' }]), { dryRun: false });
+			const outcome = run.then(
+				() => 'answered',
+				() => 'thrown'
+			);
+			await vi.waitFor(async () => {
+				const { rows } = await t.db.execute(sql`
+					select pg_terminate_backend(pid) from pg_stat_activity
+					where datname = current_database() and wait_event_type = 'Lock'`);
+				expect(rows).toHaveLength(1);
+			});
+			return outcome;
+		});
+		expect(lost).toBe('thrown');
+		await own.$client.end();
+		expect(await mealsOf(home)).toEqual([]);
+	});
+});
+
+describe('what the app exports', () => {
+	it('restores extreme values completely', async () => {
+		const long = (start: string) => start.padEnd(1000, 'ä');
+		const anna = await addUser(home, 'Anna');
+		const old = await addMeal(home, { name: 'Lasagne' });
+		await archiveMeal(t.db, home, old, new Date('2026-11-01T10:00:00Z'));
+		const second = await addMeal(home, { name: 'Lasagne', urls: ['https://a.de/1'] });
+		const third = await addMeal(home, { name: 'lasagne', urls: ['https://a.de/1'] });
+		await setLiked(t.db, home, second, true);
+		// Stored before there were limits: the data functions do not check them.
+		const huge = await createMeal(
+			t.db,
+			home,
+			{
+				name: long('Name'),
+				notes: long('Notiz').repeat(50),
+				book_title: long('Buch'),
+				book_page: long('Seite'),
+				servings: 5000,
+				prep_minutes: 2 ** 31 - 1,
+				image: `https://i.de/${long('b')}`,
+				// Two spellings of one link stay two links.
+				urls: ['https://a.de/x', 'https://www.a.de/x/', `https://a.de/${long('u')}`].concat(
+					Array.from({ length: 150 }, (_, i) => `https://a.de/l/${i}`)
+				)
+			},
+			{ external_id: 'huge', created_at: new Date('2020-01-02T03:04:05.678Z') }
+		);
+		const category = (await createCategory(t.db, home, long('Kategorie')))!;
+		await applyPickedTags(t.db, home, huge, [
+			{ id: null, name: long('Tag'), category_id: category.id },
+			{ id: null, name: long('Bleibt'), category_id: null },
+			...Array.from({ length: 120 }, (_, i) => ({ id: null, name: `T${i}`, category_id: null }))
+		]);
+		// Renamed and merged away: both long names stay as aliases.
+		const [tagged] = (await getMealTags(t.db, home, huge)).filter((x) => x.category_id);
+		await updateTag(t.db, home, tagged.id, { name: 'Kurz', category_id: category.id });
+		const gone = (await createTag(t.db, home, long('Weg')))!;
+		await mergeTags(t.db, home, gone.id, tagged.id);
+		const day = { date: '2026-12-22', slot: 'dinner' } as const;
+		for (const [meal_id, note] of [
+			[third, 'zuerst'],
+			[second, long('Plan')],
+			[third, 'zuletzt']
+		])
+			await createPlannedItem(t.db, home, { ...day, meal_id, note });
+		await createPlannedItem(t.db, home, { date: '2026-12-20', slot: 'lunch', meal_id: huge });
+		await archiveMeal(t.db, home, huge, new Date('2026-12-02T10:00:00Z'));
+		await requestMeal(t.db, home, second, anna, long('Wunsch'));
+
+		const now = new Date('2026-12-21T09:00:00Z');
+		const exported = await exportBackup(t.db, home, now);
+		const report = await runImport(t.db, other, JSON.stringify(exported), { dryRun: false });
+		expect(report).toMatchObject({ applied: true, error: null, errors: [] });
+		expect(exported.meals).toHaveLength(4);
+		expect(exported.tags.find((x) => x.name === 'Kurz')!.aliases).toHaveLength(2);
+
+		/** The ids are new: replace each by what identifies its row. */
+		const withoutIds = (file: BackupFile) => {
+			const names = new Map<string, string>([
+				...file.meals.map((m) => [m.id, `${m.name} ${m.created_at}`] as const),
+				...[...file.tags, ...file.categories].map((x) => [x.id, x.name] as const)
+			]);
+			return JSON.parse(
+				JSON.stringify(file, (_, v: unknown) => (typeof v === 'string' ? (names.get(v) ?? v) : v))
+			) as BackupFile;
+		};
+		expect(withoutIds(await exportBackup(t.db, other, now))).toEqual(withoutIds(exported));
+	});
+
+	it('gives a reused tag the category of the backup', async () => {
+		await createTag(t.db, home, 'italienisch');
+		const report = await runImport(t.db, home, fixture('backup.json'), { dryRun: false });
+		expect(report.newTags).toEqual(['Suppe']);
+		const [reused] = await t.db.select().from(tag).where(eq(tag.normalized, 'italienisch'));
+		const [category] = await t.db.select().from(tagCategory);
+		expect(reused).toMatchObject({ name: 'italienisch', category_id: category.id });
+	});
+
+	it('leaves archived meals out of the meals file', async () => {
+		await addMeal(home, { name: 'Aktiv' });
+		await archiveMeal(t.db, home, await addMeal(home, { name: 'Alt' }), new Date());
+		expect((await exportMeals(t.db, home)).meals.map((m) => m.name)).toEqual(['Aktiv']);
+	});
+
+	it('refuses a backup with one import ID, row ID or wish twice', async () => {
+		const file = JSON.parse(fixture('backup.json')) as BackupFile;
+		for (const m of file.meals) m.external_id = 'x';
+		file.tags[1].id = 't1';
+		file.meals[1].tag_ids = [];
+		file.requests.push(file.requests[0]);
+		const report = await runImport(t.db, home, JSON.stringify(file), { dryRun: false });
+		expect(report.ok).toBe(false);
+		expect(report.errors).toEqual([
+			{
+				section: 'tags',
+				index: 1,
+				label: 'Suppe',
+				messages: [text('data.errors.duplicateId', { id: 't1' })]
+			},
+			{
+				section: 'meals',
+				index: 1,
+				label: 'Alte Suppe',
+				messages: [text('data.errors.duplicateExternalId', { id: 'x' })]
+			},
+			{ section: 'requests', index: 1, label: null, messages: [de.data.errors.duplicateRequest] }
+		]);
+		expect(await mealsOf(home)).toEqual([]);
 	});
 });
 
@@ -421,15 +808,6 @@ describe('file-level refusals', () => {
 		expect(await mealsOf(home)).toEqual([]);
 	});
 
-	it('refuses files with more than 20000 planned items', async () => {
-		const file = JSON.parse(fixture('backup.json')) as BackupFile;
-		file.planned_items = Array.from({ length: 20001 }, () => file.planned_items[0]);
-		const report = await runImport(t.db, home, JSON.stringify(file), { dryRun: false });
-		expect(report.ok).toBe(false);
-		expect(report.error).toContain('20000');
-		expect(await mealsOf(home)).toEqual([]);
-	});
-
 	it('refuses invalid JSON, foreign formats and unknown versions', async () => {
 		expect((await runImport(t.db, home, '{nope')).error).toBe(de.data.errors.invalidJson);
 		expect((await runImport(t.db, home, '{"format":"other","version":1,"meals":[]}')).error).toBe(
@@ -438,62 +816,27 @@ describe('file-level refusals', () => {
 		expect(
 			(await runImport(t.db, home, '{"format":"meal-inspo","version":2,"meals":[]}')).error
 		).toBe(de.data.errors.version);
+		expect(
+			(await runImport(t.db, home, '{"format":"meal-inspo","version":1,"kind":"x","meals":[]}'))
+				.error
+		).toBe(de.data.errors.kind);
+		expect((await runImport(t.db, home, '{"format":"meal-inspo","version":1}')).error).toBe(
+			text('data.errors.structure', { field: 'meals' })
+		);
+		expect((await runImport(t.db, home, '[]')).error).toBe(de.data.errors.wrongFormat);
 	});
 });
 
 describe('limits', () => {
-	const many = <T>(n: number, make: (i: number) => T) =>
-		Array.from({ length: n }, (_, i) => make(i));
 	const backup = (parts: Record<string, unknown>) =>
 		JSON.stringify({ format: 'meal-inspo', version: 1, kind: 'backup', meals: [], ...parts });
 	const dryRun = (file: string) => runImport(t.db, home, file);
 	const at = '2026-12-01T00:00:00.000Z';
 
+	const many = (n: number) => Array.from({ length: n }, (_, i) => `https://a.de/${i}`);
 	it.each([
-		['tags per meal', agentFile([{ name: 'A', tags: many(101, (i) => `t${i}`) }]), /zu viele Tags/],
-		[
-			'URLs per meal',
-			agentFile([{ name: 'A', urls: many(101, (i) => `https://a.de/${i}`) }]),
-			/zu viele Links/
-		],
-		[
-			'distinct tag names per file',
-			agentFile(many(21, (m) => ({ name: `M${m}`, tags: many(100, (i) => `t${m}-${i}`) }))),
-			/Zu viele Tags/
-		],
-		[
-			'tags per backup meal',
-			backup({ meals: [{ id: 'm', name: 'A', tag_ids: many(101, String) }] }),
-			/zu viele Tags/
-		],
-		['backup tags', backup({ tags: many(2001, (i) => ({ id: `${i}`, name: 't' })) }), /viele Tags/],
-		[
-			'backup categories',
-			backup({ categories: many(501, (i) => ({ id: `${i}`, name: 'c' })) }),
-			/viele Kategorien/
-		],
-		[
-			'aliases per tag',
-			backup({ tags: [{ id: 't', name: 'x', aliases: many(101, String) }] }),
-			/zu viele Aliase/
-		],
-		[
-			'requests',
-			backup({ requests: many(2001, () => ({ meal_id: 'm', requested_at: at })) }),
-			/viele Wünsche/
-		]
-	])('a dry run refuses too many %s', async (_, file, message) => {
-		const report = await dryRun(file);
-		expect(report).toMatchObject({ ok: false, rows: [] });
-		expect(report.error).toMatch(message);
-	});
-
-	it('accepts the limits themselves', async () => {
-		const meals = many(20, (m) => ({ name: `M${m}`, tags: many(100, (i) => `t${m}-${i}`) }));
-		expect((await dryRun(agentFile(meals))).ok).toBe(true);
-	});
-
-	it.each([
+		['too many tags', agentFile([{ name: 'A', tags: many(101) }]), /Zu viele Tags/],
+		['too many URLs', agentFile([{ name: 'A', urls: many(101) }]), /Höchstens 100 Links/],
 		['servings', agentFile([{ name: 'A', servings: 1001 }]), /Portionen: höchstens 1000/],
 		['a long tag name', agentFile([{ name: 'A', tags: ['a'.repeat(101)] }]), /höchstens 100/],
 		['a NUL in a tag name', agentFile([{ name: 'A', tags: ['a\0'] }]), /ungültig/],

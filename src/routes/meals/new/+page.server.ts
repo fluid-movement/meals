@@ -10,7 +10,7 @@ import {
 	type MealFormErrors
 } from '#lib/server/meal-form.ts';
 import { saveMeal } from '#lib/server/meal-save.ts';
-import { findByNormalizedName } from '#lib/server/meals.ts';
+import { findSameName } from '#lib/server/meals.ts';
 import { listCategories, listTags } from '#lib/server/tags.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -40,13 +40,11 @@ export const actions: Actions = {
 		const db = getDb();
 		// Duplicates are allowed, but only after the warning was shown ("trotzdem speichern").
 		if (formText(form, 'force') !== '1') {
-			const duplicates = (await findByNormalizedName(db, householdId, result.data.name)).map(
-				(m) => ({
-					id: m.id,
-					name: m.name,
-					archived: m.archived_at !== null
-				})
-			);
+			const duplicates = (await findSameName(db, householdId, [result.data.name])).map((m) => ({
+				id: m.id,
+				name: m.name,
+				archived: m.archived_at !== null
+			}));
 			const noErrors: MealFormErrors = {};
 			if (duplicates.length > 0) return fail(409, { values, picked, errors: noErrors, duplicates });
 		}

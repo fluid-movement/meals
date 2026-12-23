@@ -27,6 +27,20 @@ export const MEAL_LIMITS = {
 	servings: 1000
 } as const;
 
+type MealLimits = Record<keyof typeof MEAL_LIMITS, number>;
+
+/** What a backup may hold: any length and count; the numbers fit into the database's columns. */
+const STORED_LIMITS: MealLimits = {
+	name: Infinity,
+	bookTitle: Infinity,
+	bookPage: Infinity,
+	notes: Infinity,
+	url: Infinity,
+	urls: Infinity,
+	minutes: 2 ** 31 - 1,
+	servings: 2 ** 31 - 1
+};
+
 /** Longest name of a tag or category. */
 export const TAG_NAME_MAX = 100;
 /** Longest note of a wish. Notes of planned items are limited like meal notes. */
@@ -53,8 +67,12 @@ const tooLong = (field: string, max: number) => t('meals.errors.tooLong', { fiel
 /** Postgres cannot store the NUL character. */
 export const hasNoNul = (value: string) => !value.includes('\0');
 
-const text = (field: string, max: number) =>
-	z.string().max(max, tooLong(field, max)).refine(hasNoNul, t('meals.errors.nul', { field }));
+/** Adds the limit, or nothing for Infinity, which JSON Schema cannot express. */
+const atMostItems = <T extends z.ZodString | z.ZodArray>(schema: T, max: number, error: string) =>
+	max === Infinity ? schema : (schema.max(max, error) as T);
+
+const text = (field: string, max: number, base = z.string()) =>
+	atMostItems(base, max, tooLong(field, max)).refine(hasNoNul, t('meals.errors.nul', { field }));
 
 const optionalText = (field: string, max: number) =>
 	z.preprocess(blankToUndefined, text(field, max).optional());
@@ -71,9 +89,9 @@ const optionalCount = (field: string, max: number) =>
 	);
 
 /** The URL rules plus the length and character limits. */
-const limited = <T extends z.ZodType<string, string>>(url: T, field: string) =>
+const limited = <T extends z.ZodType<string, string>>(url: T, field: string, max: number) =>
 	url
-		.refine((v) => v.length <= MEAL_LIMITS.url, tooLong(field, MEAL_LIMITS.url))
+		.refine((v) => v.length <= max, tooLong(field, max))
 		.refine(hasNoNul, t('meals.errors.nul', { field }));
 
 /** Only http and https: rejects javascript:, data:, ftp: and friends. */
@@ -82,41 +100,58 @@ export const httpUrl = z.url({ protocol: /^https?$/, error: msg.url });
 /** Meal images are external https URLs only. */
 export const httpsUrl = z.url({ protocol: /^https$/, error: msg.image });
 
-export const mealSchema = z.object({
-	name: z.preprocess(
-		(value) => (typeof value === 'string' ? value.trim() : value),
-		z
-			.string({ error: msg.nameRequired })
-			.min(1, msg.nameRequired)
-			.max(MEAL_LIMITS.name, tooLong(f.name, MEAL_LIMITS.name))
-			.refine(hasNoNul, t('meals.errors.nul', { field: f.name }))
-	),
-	urls: z.preprocess(
-		(value) =>
-			(Array.isArray(value) ? value : value === undefined || value === null ? [] : [value])
-				.map(blankToUndefined)
-				.filter((v) => v !== undefined),
-		z
-			.array(limited(httpUrl, f.urls))
-			.max(MEAL_LIMITS.urls, t('meals.errors.tooManyUrls', { max: MEAL_LIMITS.urls }))
-	),
-	book_title: optionalText(f.bookTitle, MEAL_LIMITS.bookTitle),
-	book_page: optionalText(f.bookPage, MEAL_LIMITS.bookPage),
-	notes: optionalText(f.notes, MEAL_LIMITS.notes),
-	effort: z.preprocess(
-		blankToUndefined,
-		z.coerce
-			.number({ error: msg.effort })
-			.int(msg.effort)
-			.min(1, msg.effort)
-			.max(3, msg.effort)
-			.optional()
-	),
-	prep_minutes: optionalCount(f.prepMinutes, MEAL_LIMITS.minutes),
-	cook_minutes: optionalCount(f.cookMinutes, MEAL_LIMITS.minutes),
-	servings: optionalCount(f.servings, MEAL_LIMITS.servings),
-	image: z.preprocess(blankToUndefined, limited(httpsUrl, f.image).optional())
-});
+const mealSchemaWithin = (limits: MealLimits) =>
+	z.object({
+		name: z.preprocess(
+			(value) => (typeof value === 'string' ? value.trim() : value),
+			text(f.name, limits.name, z.string({ error: msg.nameRequired }).min(1, msg.nameRequired))
+		),
+		urls: z.preprocess(
+			(value) =>
+				(Array.isArray(value) ? value : value === undefined || value === null ? [] : [value])
+					.map(blankToUndefined)
+					.filter((v) => v !== undefined),
+			atMostItems(
+				z.array(limited(httpUrl, f.urls, limits.url)),
+				limits.urls,
+				t('meals.errors.tooManyUrls', { max: limits.urls })
+			)
+		),
+		book_title: optionalText(f.bookTitle, limits.bookTitle),
+		book_page: optionalText(f.bookPage, limits.bookPage),
+		notes: optionalText(f.notes, limits.notes),
+		effort: z.preprocess(
+			blankToUndefined,
+			z.coerce
+				.number({ error: msg.effort })
+				.int(msg.effort)
+				.min(1, msg.effort)
+				.max(3, msg.effort)
+				.optional()
+		),
+		prep_minutes: optionalCount(f.prepMinutes, limits.minutes),
+		cook_minutes: optionalCount(f.cookMinutes, limits.minutes),
+		servings: optionalCount(f.servings, limits.servings),
+		image: z.preprocess(blankToUndefined, limited(httpsUrl, f.image, limits.url).optional())
+	});
+
+/** Meals that are typed in or come from a meals file. */
+export const mealSchema = mealSchemaWithin(MEAL_LIMITS);
+
+/** Meals of a backup: the same types, without limits, so stored meals always pass. */
+export const storedMealSchema = mealSchemaWithin(STORED_LIMITS);
+
+/** The optional fields of a meal, for the form, the import and the export. */
+export const MEAL_FIELDS = [
+	'book_title',
+	'book_page',
+	'notes',
+	'effort',
+	'prep_minutes',
+	'cook_minutes',
+	'servings',
+	'image'
+] as const satisfies (keyof MealInput)[];
 
 export type MealInput = z.output<typeof mealSchema>;
 

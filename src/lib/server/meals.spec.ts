@@ -5,7 +5,7 @@ import { household, mealUrl, requestedMeal } from './db/schema';
 import {
 	archiveMeal,
 	createMeal,
-	findByNormalizedName,
+	findSameName,
 	getMeal,
 	listMeals,
 	restoreMeal,
@@ -179,15 +179,14 @@ describe('listMeals', () => {
 	});
 });
 
-describe('findByNormalizedName', () => {
-	it('finds active and archived meals with the same normalized name', async () => {
-		const a = await createMeal(t.db, home, input({ name: 'Käse Spätzle' }));
-		const b = await createMeal(t.db, home, input({ name: 'Kaese   Spaetzle' }));
-		await archiveMeal(t.db, home, b, NOW);
+describe('findSameName', () => {
+	it('finds meals with the same folded name, active before archived', async () => {
+		const archived = await createMeal(t.db, home, input({ name: 'Kaese   Spaetzle' }));
+		await archiveMeal(t.db, home, archived, NOW);
+		const active = await createMeal(t.db, home, input({ name: 'Käse Spätzle' }));
 		await createMeal(t.db, home, input({ name: 'Käsespätzle' }));
-		const found = await findByNormalizedName(t.db, home, '  KÄSE SPÄTZLE ');
-		expect(found.map((m) => m.id).sort()).toEqual([a, b].sort());
-		expect(found.find((m) => m.id === b)?.archived_at).toEqual(NOW);
+		const found = await findSameName(t.db, home, ['  KÄSE SPÄTZLE ']);
+		expect(found.map((m) => m.id)).toEqual([active, archived]);
 	});
 });
 
@@ -203,7 +202,7 @@ describe('household scoping', () => {
 		expect(await getMeal(t.db, home, foreign)).toBeUndefined();
 		expect(await listMeals(t.db, home)).toEqual([]);
 		expect(await listMeals(t.db, home, { archived: true })).toEqual([]);
-		expect(await findByNormalizedName(t.db, home, 'Pasta')).toEqual([]);
+		expect(await findSameName(t.db, home, ['Pasta'])).toEqual([]);
 
 		expect(await updateMeal(t.db, home, foreign, input({ name: 'Hacked', urls: [] }))).toBe(false);
 		expect(await archiveMeal(t.db, home, foreign, NOW)).toBe(false);

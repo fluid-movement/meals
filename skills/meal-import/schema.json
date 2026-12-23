@@ -23,7 +23,6 @@
 				},
 				"categories": {
 					"default": [],
-					"maxItems": 500,
 					"type": "array",
 					"items": {
 						"type": "object",
@@ -34,8 +33,7 @@
 							},
 							"name": {
 								"type": "string",
-								"minLength": 1,
-								"maxLength": 100
+								"minLength": 1
 							}
 						},
 						"required": ["id", "name"]
@@ -43,7 +41,6 @@
 				},
 				"tags": {
 					"default": [],
-					"maxItems": 2000,
 					"type": "array",
 					"items": {
 						"type": "object",
@@ -54,8 +51,7 @@
 							},
 							"name": {
 								"type": "string",
-								"minLength": 1,
-								"maxLength": 100
+								"minLength": 1
 							},
 							"category_id": {
 								"anyOf": [
@@ -70,12 +66,10 @@
 							},
 							"aliases": {
 								"default": [],
-								"maxItems": 100,
 								"type": "array",
 								"items": {
 									"type": "string",
-									"minLength": 1,
-									"maxLength": 100
+									"minLength": 1
 								}
 							}
 						},
@@ -83,18 +77,15 @@
 					}
 				},
 				"meals": {
-					"maxItems": 2000,
 					"type": "array",
 					"items": {
 						"type": "object",
 						"properties": {
 							"name": {
 								"type": "string",
-								"minLength": 1,
-								"maxLength": 300
+								"minLength": 1
 							},
 							"urls": {
-								"maxItems": 100,
 								"type": "array",
 								"items": {
 									"type": "string",
@@ -102,16 +93,13 @@
 								}
 							},
 							"book_title": {
-								"type": "string",
-								"maxLength": 300
+								"type": "string"
 							},
 							"book_page": {
-								"type": "string",
-								"maxLength": 100
+								"type": "string"
 							},
 							"notes": {
-								"type": "string",
-								"maxLength": 20000
+								"type": "string"
 							},
 							"effort": {
 								"type": "integer",
@@ -121,24 +109,24 @@
 							"prep_minutes": {
 								"type": "integer",
 								"minimum": 0,
-								"maximum": 10000
+								"maximum": 2147483647
 							},
 							"cook_minutes": {
 								"type": "integer",
 								"minimum": 0,
-								"maximum": 10000
+								"maximum": 2147483647
 							},
 							"servings": {
 								"type": "integer",
 								"minimum": 0,
-								"maximum": 1000
+								"maximum": 2147483647
 							},
 							"image": {
 								"type": "string",
 								"format": "uri"
 							},
 							"external_id": {
-								"description": "Stable id from the source; the first dedupe key on import.",
+								"description": "Stable id from the source. A meal is the same as a stored one if this id or else the name matches.",
 								"type": "string",
 								"minLength": 1
 							},
@@ -148,7 +136,6 @@
 							},
 							"tag_ids": {
 								"default": [],
-								"maxItems": 100,
 								"type": "array",
 								"items": {
 									"type": "string",
@@ -182,7 +169,6 @@
 				},
 				"requests": {
 					"default": [],
-					"maxItems": 2000,
 					"type": "array",
 					"items": {
 						"type": "object",
@@ -205,7 +191,6 @@
 				},
 				"planned_items": {
 					"default": [],
-					"maxItems": 20000,
 					"type": "array",
 					"items": {
 						"type": "object",
@@ -310,7 +295,7 @@
 								"format": "uri"
 							},
 							"external_id": {
-								"description": "Stable id from the source; the first dedupe key on import.",
+								"description": "Stable id from the source. A meal is the same as a stored one if this id or else the name matches.",
 								"type": "string",
 								"minLength": 1
 							},

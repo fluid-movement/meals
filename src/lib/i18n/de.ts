@@ -420,26 +420,24 @@ export const de = {
 			'Das ist ein komplettes Backup. Es wird nur in einen Haushalt ohne Gerichte eingespielt.',
 		backupCounts:
 			'{categories} Kategorien, {tags} Tags, {aliases} Aliase, {requests} Wünsche, {planned} Plan-Einträge',
-		summary: '{new} neu · {duplicate} schon da · {conflict} mit Abweichungen · {error} fehlerhaft',
+		summary: '{new} neu · {duplicate} schon da · {conflict} mit Abweichungen',
 		newTags: 'Neue Tags: {names}',
 		status: {
 			new: 'Neu',
 			duplicate: 'Schon da',
-			conflict: 'Weicht ab',
-			error: 'Fehler'
+			conflict: 'Weicht ab'
 		},
 		action: {
 			create: 'wird angelegt',
 			skip: 'wird übersprungen',
 			merge: 'wird ergänzt',
-			overwrite: 'wird überschrieben',
-			none: 'wird nicht importiert'
+			overwrite: 'wird überschrieben'
 		},
 		matchFile: 'doppelt in der Datei (wie Zeile {n})',
 		matchExisting: 'passt zu „{name}“',
-		row: 'Zeile {n}',
+		matchLink: 'heißt anders, hat aber denselben Link wie „{name}“',
+		archived: 'im Archiv',
 		sections: {
-			file: 'Datei',
 			meals: 'Gericht',
 			categories: 'Kategorie',
 			tags: 'Tag',
@@ -471,18 +469,13 @@ export const de = {
 			kind: 'Unbekannte Dateiart (kind muss „meals“ oder „backup“ sein).',
 			structure: 'Der Aufbau der Datei stimmt nicht: „{field}“ fehlt oder ist keine Liste.',
 			tooManyMeals: 'Zu viele Gerichte in der Datei (höchstens {max}).',
-			tooManyPlanned: 'Zu viele Plan-Einträge in der Datei (höchstens {max}).',
-			tooManyEntries: 'Zu viele {what} in der Datei (höchstens {max}).',
-			tooManyInRow: '„{name}“ hat zu viele {what} (höchstens {max}).',
-			categories: 'Kategorien',
-			tags: 'Tags',
-			requests: 'Wünsche',
-			aliases: 'Aliase',
-			links: 'Links',
+			tooManyTags: 'Zu viele Tags (höchstens {max}).',
 			nameTooLong: 'Tag- und Kategorienamen dürfen höchstens {max} Zeichen haben.',
 			notEmpty:
 				'Ein komplettes Backup kann nur in einen Haushalt ohne Gerichte eingespielt werden. Hier gibt es schon Gerichte.',
 			invalidValue: '„{path}“ ist ungültig.',
+			unstorable:
+				'Ein Wert in der Datei lässt sich nicht speichern, zum Beispiel weil er zu lang ist. Es wurde nichts gespeichert.',
 			duplicateId: 'Die ID „{id}“ kommt mehrfach vor.',
 			unknownRef: '„{path}“ verweist auf „{id}“, das es in der Datei nicht gibt.',
 			duplicateRequest: 'Für dieses Gericht gibt es schon einen Wunsch in der Datei.',
