@@ -37,7 +37,7 @@ installed on phones, and works on desktop too.
   locally, a Coolify database resource in production); the app container is stateless. Migrations
   run at startup under an advisory lock, so concurrent starts are safe.
 - **German search folding in app code.** `normalizeName` folds ä->ae, ö->oe, ü->ue, ß->ss and strips
-  other diacritics; the stored name columns (`*_normalized`) and every name lookup use it. Search
+  other diacritics; the stored folded name columns and every name lookup use it. Search
   matches substrings of names and notes first, then names with typos (from 4 letters, `pg_trgm`
   `word_similarity >= 0.3`). Name-sorted lists order by the folded name, then id.
 - **Scheduled backups are the infrastructure's job** (Coolify database backups to S3); the app only
@@ -144,8 +144,8 @@ the Postgres server in `TEST_DATABASE_URL` (default: the compose database). The 
 dropping test databases stays fast; production uses Coolify's normal settings.
 
 - **Vitest `server` project:** logic and data modules against real Postgres, never mocked. A global
-  setup migrates one template database per run; a spec file that needs a database calls `useTestDb()`
-  (`src/lib/server/test/db.ts`), which clones it (`CREATE DATABASE ... TEMPLATE`) and empties the
+  setup migrates one template database per run; a spec file that needs a migrated database calls
+  `useTestDb()` (`src/lib/server/test/db.ts`), which clones it (`CREATE DATABASE ... TEMPLATE`) and empties the
   tables before each test. The clones are dropped at the end of the run. Without Postgres the project
   fails fast with "Run `pnpm db:up`".
 - **Vitest `client` project:** components with real interaction logic and browser-only modules
