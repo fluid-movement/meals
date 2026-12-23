@@ -93,7 +93,6 @@ describe('mealSchema limits', () => {
 		['name', 'a'.repeat(L.name), 'a'.repeat(L.name + 1)],
 		['book_title', 'a'.repeat(L.bookTitle), 'a'.repeat(L.bookTitle + 1)],
 		['book_page', 'a'.repeat(L.bookPage), 'a'.repeat(L.bookPage + 1)],
-		['notes', 'a'.repeat(L.notes), 'a'.repeat(L.notes + 1)],
 		['urls', [url(L.url)], [url(L.url + 1)]],
 		['urls', Array(L.urls).fill(url(20)), Array(L.urls + 1).fill(url(20))],
 		['image', url(L.url), url(L.url + 1)],
@@ -105,7 +104,7 @@ describe('mealSchema limits', () => {
 		expect(errorsOf({ [field]: tooMuch })[field]?.[0]).toMatch(/höchstens|Höchstens/);
 	});
 
-	it.each(['name', 'book_title', 'book_page', 'notes', 'urls', 'image'])(
+	it.each(['name', 'book_title', 'book_page', 'urls', 'image'])(
 		'%s: rejects NUL with a German message',
 		(field) => {
 			const value = field === 'urls' || field === 'image' ? 'https://a.de/\0' : 'a\0b';

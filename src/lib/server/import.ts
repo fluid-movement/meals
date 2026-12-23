@@ -13,6 +13,7 @@ import {
 	type ImportFile
 } from '#lib/import-export/schema.ts';
 import { MEAL_FIELDS, type MealInput } from '#lib/meal-schema.ts';
+import { sameNotes } from '#lib/notes.ts';
 import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
 import type { Db } from './db/index';
 import { meal, mealUrl, plannedItem, requestedMeal } from './db/schema';
@@ -195,8 +196,10 @@ const isBlank = (value: unknown) => value === null || value === undefined || val
 
 function conflictsOf(row: AgentMeal, stored: Meal): string[] {
 	const fields = [...MEAL_FIELDS, 'external_id'] as const;
+	const isSame = (field: (typeof fields)[number]) =>
+		field === 'notes' ? sameNotes(row.notes!, stored.notes!) : row[field] === stored[field];
 	const differing = fields.filter(
-		(field) => !isBlank(row[field]) && !isBlank(stored[field]) && row[field] !== stored[field]
+		(field) => !isBlank(row[field]) && !isBlank(stored[field]) && !isSame(field)
 	);
 	return normalizeName(row.name) === stored.name_normalized ? differing : ['name', ...differing];
 }

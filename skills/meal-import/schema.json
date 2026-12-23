@@ -98,9 +98,6 @@
 							"book_page": {
 								"type": "string"
 							},
-							"notes": {
-								"type": "string"
-							},
 							"effort": {
 								"type": "integer",
 								"minimum": 1,
@@ -124,6 +121,17 @@
 							"image": {
 								"type": "string",
 								"format": "uri"
+							},
+							"notes": {
+								"type": "object",
+								"properties": {
+									"type": {
+										"type": "string",
+										"const": "doc"
+									}
+								},
+								"required": ["type"],
+								"additionalProperties": {}
 							},
 							"external_id": {
 								"description": "Stable id from the source. A meal is the same as a stored one if this id or else the name matches.",
@@ -266,10 +274,6 @@
 								"type": "string",
 								"maxLength": 100
 							},
-							"notes": {
-								"type": "string",
-								"maxLength": 20000
-							},
 							"effort": {
 								"type": "integer",
 								"minimum": 1,
@@ -293,6 +297,11 @@
 							"image": {
 								"type": "string",
 								"format": "uri"
+							},
+							"notes": {
+								"description": "Plain text or markdown.",
+								"type": "string",
+								"maxLength": 20000
 							},
 							"external_id": {
 								"description": "Stable id from the source. A meal is the same as a stored one if this id or else the name matches.",

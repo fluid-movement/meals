@@ -20,7 +20,7 @@ Produce one JSON file in the meal-inspo "meals" format (version 1) that the user
 
 - Agent format only: no `id`, no `tag_ids`, no `kind: "backup"`. `kind` may be left out (or `"meals"`).
 - Only `name` is required per meal. Optional: `urls` (http/https), `image` (https), `book_title`, `book_page` (string), `notes` (plain text or markdown, see below), `effort` (1 easy – 3 elaborate), `prep_minutes`, `cook_minutes`, `servings` (integers), `tags`, `external_id`.
-- `notes` may hold a recipe as markdown with headings (`##`, `###`), bullet and numbered lists, `**bold**`, `*italic*` and `[text](https://…)` links. Anything else (tables, images, HTML, code, quotes, task lists) makes the app show the whole text unformatted. Max 20,000 characters.
+- `notes` may hold a recipe as markdown with headings (`##`, `###`), bullet and numbered lists, `**bold**`, `*italic*` and `[text](https://…)` links. Tables, HTML, code and quotes arrive as plain text, images as their description only; a task list makes the whole text unformatted. Max 20,000 characters.
 - Never invent data. Leave out fields you do not know (no guessed URLs, times or pages). Max 2000 meals per file.
 - `external_id`: a stable id from the source (e.g. `buchkürzel-seite`, or the recipe URL) if there is one; a meal is the same as a stored one if this id matches, else if the name matches, so re-importing does not create duplicates. A row that only shares a link with a stored meal is not imported; the preview lists it.
 

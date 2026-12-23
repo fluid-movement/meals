@@ -485,3 +485,4 @@
 * [The editor takes over only when its own output reads the same](/decisions/01MAH8WXANDVGC4VHM722BBZB2.md) - One comparison replaces a list of special cases and also covers later Tiptap versions.
 * [List items are written by our own code](/decisions/01MAH8WXAVS5VKKEQWSXNG8Z67.md) - Tiptap does not indent the second line of a list item.
 * [A fixed-seed random test is committed](/decisions/01MAH8WXB07NC9CNDA5WJTR5XK.md) - It writes 1,500 random documents, reads them back and compares words and formatting, in about 0.8 s.
+* [Notes are stored as the editor's document (JSON), markdown is import only](/decisions/01MAH9YNE5YRV19CCEMY3W4Z9A.md) - The app is still in development and the data format is free (user, 2026-12-23). Storing markdown behind a WYSIWYG field caused every bug of the first version.

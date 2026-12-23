@@ -1,8 +1,12 @@
 // Reads the meal form (new and edit pages) and validates it with the shared meal schema.
+import type { JSONContent } from '@tiptap/core';
 import { z } from 'zod';
 import { mealSchema, tagNameError, type MealInput } from '#lib/meal-schema.ts';
+import { notesInputSchema } from '#lib/notes.ts';
 import { withoutNul } from '#lib/search-filters.ts';
 import { formText, formTexts } from './form';
+
+const formSchema = mealSchema.extend({ notes: notesInputSchema });
 
 /** Raw form values, echoed back to the form when validation fails. */
 export type MealFormValues = {
@@ -10,6 +14,7 @@ export type MealFormValues = {
 	urls: string[];
 	book_title: string;
 	book_page: string;
+	/** The document as JSON, or ''. */
 	notes: string;
 	effort: string;
 	prep_minutes: string;
@@ -40,7 +45,7 @@ export function validateMealForm(
 	values: MealFormValues,
 	picked: PickedTag[]
 ): { ok: true; data: MealInput } | { ok: false; errors: MealFormErrors } {
-	const parsed = mealSchema.safeParse(values);
+	const parsed = formSchema.safeParse(values);
 	// Only a tag without an id is typed text that may be created.
 	const tags = picked
 		.filter((p) => !p.id)
@@ -63,7 +68,7 @@ export function mealToFormValues(meal: {
 	urls: { url: string }[];
 	book_title: string | null;
 	book_page: string | null;
-	notes: string | null;
+	notes: JSONContent | null;
 	effort: number | null;
 	prep_minutes: number | null;
 	cook_minutes: number | null;
@@ -76,7 +81,7 @@ export function mealToFormValues(meal: {
 		urls: meal.urls.map((u) => u.url),
 		book_title: str(meal.book_title),
 		book_page: str(meal.book_page),
-		notes: str(meal.notes),
+		notes: meal.notes ? JSON.stringify(meal.notes) : '',
 		effort: str(meal.effort),
 		prep_minutes: str(meal.prep_minutes),
 		cook_minutes: str(meal.cook_minutes),

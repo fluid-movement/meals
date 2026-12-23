@@ -145,6 +145,7 @@ export const de = {
 			url: 'Bitte einen gültigen Link mit http:// oder https:// eingeben.',
 			image: 'Bitte einen gültigen https-Link zu einem Bild eingeben.',
 			effort: 'Aufwand muss 1, 2 oder 3 sein.',
+			notes: 'Die Notizen enthalten etwas, das hier nicht geht.',
 			number: 'Bitte eine ganze Zahl ab 0 eingeben.',
 			tooLong: '{field}: höchstens {max} Zeichen.',
 			tooBig: '{field}: höchstens {max}.',

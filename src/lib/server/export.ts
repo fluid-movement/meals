@@ -5,12 +5,13 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import {
 	FORMAT,
 	VERSION,
-	type AgentFile,
-	type AgentMeal,
 	type BackupFile,
+	type BackupMeal,
+	type ExportedMeals,
 	type TagRef
 } from '#lib/import-export/schema.ts';
 import { MEAL_FIELDS } from '#lib/meal-schema.ts';
+import { notesText } from '#lib/notes.ts';
 import type { Db } from './db/index';
 import {
 	meal,
@@ -28,11 +29,11 @@ type MealRow = typeof meal.$inferSelect;
 
 const FIELDS = [...MEAL_FIELDS, 'external_id'] as const;
 
-type MealFields = Pick<AgentMeal, 'name' | (typeof FIELDS)[number]>;
+type MealFields = Pick<BackupMeal, 'name' | (typeof FIELDS)[number]>;
 
 /** Name and the non-empty optional fields of a meal. */
 function mealFields(m: MealRow): MealFields {
-	const out: Record<string, string | number> = { name: m.name };
+	const out: Record<string, unknown> = { name: m.name };
 	for (const field of FIELDS) {
 		const value = m[field];
 		if (value !== null && value !== '') out[field] = value;
@@ -80,8 +81,9 @@ function snapshot<T>(db: Db, read: (tx: ReadDb) => Promise<T>): Promise<T> {
 	return db.transaction(read, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 }
 
-/** The agent format: active meals with their URLs and tags as names (with category if any). */
-export function exportMeals(db: Db, householdId: string): Promise<AgentFile> {
+/** The agent format: active meals with their URLs and tags as names (with category if any), and
+ * the notes as plain text: only the backup keeps their formatting. */
+export function exportMeals(db: Db, householdId: string): Promise<ExportedMeals> {
 	return snapshot(db, async (tx) => {
 		const categories = new Map(
 			(
@@ -111,6 +113,7 @@ export function exportMeals(db: Db, householdId: string): Promise<AgentFile> {
 			kind: 'meals',
 			meals: meals.map((m) => ({
 				...mealFields(m),
+				notes: notesText(m.notes) || undefined,
 				urls: urls.get(m.id) ?? [],
 				tags: (tagIds.get(m.id) ?? []).flatMap((id) => tags.get(id) ?? [])
 			}))

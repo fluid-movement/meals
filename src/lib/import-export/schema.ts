@@ -10,7 +10,15 @@
 import { z } from 'zod';
 import { isIsoDate } from '#lib/date.ts';
 import { de, t } from '#lib/i18n/de.ts';
-import { hasNoNul, mealSchema, storedMealSchema, TAG_NAME_MAX } from '#lib/meal-schema.ts';
+import {
+	hasNoNul,
+	MEAL_LIMITS,
+	mealSchema,
+	optionalText,
+	storedMealSchema,
+	TAG_NAME_MAX
+} from '#lib/meal-schema.ts';
+import { notesFromMarkdown, notesSchema } from '#lib/notes.ts';
 import { SLOTS } from '#lib/plan-view.ts';
 
 export const FORMAT = 'meal-inspo';
@@ -60,6 +68,10 @@ const externalId = name.optional().meta({
 export const agentMealSchema = mealSchema.extend({
 	// Same URL rules; the default only makes the field optional in the published JSON Schema.
 	urls: mealSchema.shape.urls.default([]),
+	notes: optionalText(de.meals.fields.notes, MEAL_LIMITS.notes)
+		.transform((text) => (text === undefined ? undefined : notesFromMarkdown(text)))
+		.optional()
+		.meta({ description: 'Plain text or markdown.' }),
 	external_id: externalId,
 	tags: z
 		.array(tagRefSchema)
@@ -89,6 +101,7 @@ export const backupTagSchema = z.object({
 
 export const backupMealSchema = storedMealSchema.extend({
 	urls: storedMealSchema.shape.urls.default([]),
+	notes: notesSchema(Infinity).optional(),
 	external_id: externalId,
 	id: localId,
 	tag_ids: z.array(localId).default([]),
@@ -191,6 +204,10 @@ export const importFileSchema = z
 export type TagRef = z.output<typeof tagRefSchema>;
 export type AgentMeal = z.output<typeof agentMealSchema>;
 export type AgentFile = z.output<typeof agentFileSchema>;
+/** An exported meals file: the notes are text, as in the file. */
+export type ExportedMeals = Omit<AgentFile, 'meals'> & {
+	meals: (Omit<AgentMeal, 'notes'> & { notes?: string })[];
+};
 export type BackupMeal = z.output<typeof backupMealSchema>;
 export type BackupFile = z.output<typeof backupFileSchema>;
 export type ImportFile = z.output<typeof importFileSchema>;

@@ -4,6 +4,8 @@ import { asc, eq, sql } from 'drizzle-orm';
 import { de, t as text } from '#lib/i18n/de.ts';
 import { MAX_IMPORT_BYTES, MAX_MEALS, type BackupFile } from '#lib/import-export/schema.ts';
 import { mealSchema } from '#lib/meal-schema.ts';
+import { notesFromMarkdown, notesText } from '#lib/notes.ts';
+import { emptyFilters } from '#lib/search-filters.ts';
 import {
 	household,
 	meal,
@@ -19,9 +21,11 @@ import { createDb } from './db/index';
 import { exportBackup, exportMeals } from './export';
 import { importModes, runImport, type ImportMode } from './import';
 import { archiveMeal, createMeal, getMeal, setLiked } from './meals';
+import { emptyMealForm, mealToFormValues, validateMealForm } from './meal-form';
 import { saveMeal } from './meal-save';
 import { createPlannedItem } from './plan';
 import { requestMeal } from './requests';
+import { listMeals } from './search';
 import {
 	addTagAlias,
 	applyPickedTags,
@@ -55,7 +59,10 @@ async function addUser(householdId: string, name: string): Promise<string> {
 }
 
 const addMeal = (householdId: string, input: Record<string, unknown>) =>
-	createMeal(t.db, householdId, mealSchema.parse(input));
+	createMeal(t.db, householdId, {
+		...mealSchema.parse(input),
+		notes: input.notes ? notesFromMarkdown(input.notes as string) : undefined
+	});
 
 const mealsOf = (householdId: string) =>
 	t.db
@@ -218,6 +225,45 @@ describe('full backup round trip', () => {
 	});
 });
 
+describe('notes', () => {
+	const recipe = [
+		'## Teig',
+		'- 200 g **Mehl**\n  1. *sieben*\n  2. **ruhen *lassen***',
+		'3. [Video](https://example.com/v?a=1&b=2)\n4. Kneten',
+		'Erste Zeile\nzweite Zeile'
+	].join('\n\n');
+
+	it('are stored, found, exported in a backup and restored unchanged', async () => {
+		const notes = notesFromMarkdown(recipe);
+		const values = { ...emptyMealForm({ name: 'Brot' }), notes: JSON.stringify(notes) };
+		const form = validateMealForm(values, []);
+		if (!form.ok) throw new Error('refused');
+		const id = await createMeal(t.db, home, form.data);
+		const stored = (await getMeal(t.db, home, id))!;
+		expect(stored.notes).toEqual(notes);
+		expect(JSON.parse(mealToFormValues(stored).notes)).toEqual(notes);
+		const found = await listMeals(t.db, home, { ...emptyFilters, q: 'kneten' });
+		expect(found.map((m) => m.id)).toEqual([id]);
+
+		const file = JSON.stringify(await exportBackup(t.db, home, new Date()));
+		await runImport(t.db, other, file, { dryRun: false });
+		expect((await mealsOf(other))[0].notes).toEqual(notes);
+		// The same notes again are no conflict.
+		const again = await runImport(t.db, home, agentFile([{ name: 'Brot', notes: recipe }]));
+		expect(again.rows[0]).toMatchObject({ status: 'duplicate', conflicts: [] });
+	});
+
+	it('arrive from a meals file as text where the editor has no format', async () => {
+		const table = '| Mehl | Wasser |\n| --- | --- |\n| 200 g | 1 l |';
+		const html = '<div>Erst <b onclick="x()">rühren</b></div>';
+		const file = agentFile([{ name: 'Brot', notes: `## Teig\n\n${table}\n\n${html}` }]);
+		await runImport(t.db, home, file, { dryRun: false });
+		const [{ notes }] = await mealsOf(home);
+		expect(notes?.content?.map((node) => node.type)).toEqual(['heading', 'paragraph', 'paragraph']);
+		expect(notesText(notes)).toBe(`Teig\n${table}\n${html}`);
+	});
+});
+
 describe('agent import', () => {
 	it('dry run lists new, duplicate and conflict rows without writing', async () => {
 		const lasagne = await addMeal(home, { name: 'omas lasagne', notes: 'Andere Notiz' });
@@ -302,7 +348,7 @@ describe('agent import', () => {
 			const report = await runImport(t.db, home, incoming, { dryRun: false });
 			expect(report.result).toEqual({ created: 0, updated: 0, skipped: 1 });
 			expect(await getMeal(t.db, home, id)).toMatchObject({
-				notes: 'Alte Notiz',
+				notes: notesFromMarkdown('Alte Notiz'),
 				book_title: null,
 				servings: null
 			});
@@ -313,7 +359,7 @@ describe('agent import', () => {
 			const report = await runImport(t.db, home, incoming, { dryRun: false, mode: 'merge' });
 			expect(report.result).toEqual({ created: 0, updated: 1, skipped: 0 });
 			expect(await getMeal(t.db, home, id)).toMatchObject({
-				notes: 'Alte Notiz',
+				notes: notesFromMarkdown('Alte Notiz'),
 				book_title: 'Neues Buch',
 				servings: 6,
 				effort: 2
@@ -327,7 +373,7 @@ describe('agent import', () => {
 			const report = await runImport(t.db, home, incoming, { dryRun: false, mode: 'overwrite' });
 			expect(report.result).toEqual({ created: 0, updated: 1, skipped: 0 });
 			expect(await getMeal(t.db, home, id)).toMatchObject({
-				notes: 'Neue Notiz',
+				notes: notesFromMarkdown('Neue Notiz'),
 				book_title: 'Neues Buch',
 				servings: 6,
 				effort: null,
@@ -402,7 +448,7 @@ describe('which stored meal a row means', () => {
 	const setId = (id: string, external_id: string) =>
 		t.db.update(meal).set({ external_id }).where(eq(meal.id, id));
 	const notesByName = async () =>
-		Object.fromEntries((await mealsOf(home)).map((m) => [m.name, m.notes]));
+		Object.fromEntries((await mealsOf(home)).map((m) => [m.name, notesText(m.notes) || null]));
 
 	it.each([
 		{ mode: 'skip', updated: 0 },
@@ -489,7 +535,7 @@ describe('which stored meal a row means', () => {
 		const servings = mode === 'skip' ? null : 4;
 		expect(await getMeal(t.db, home, byName)).toMatchObject({
 			name: mode === 'overwrite' ? 'LASAGNE' : 'Lasagne',
-			notes: mode === 'overwrite' ? 'neu' : 'alt',
+			notes: notesFromMarkdown(mode === 'overwrite' ? 'neu' : 'alt'),
 			servings
 		});
 		expect(await urlsOf(home, byName)).toEqual(
@@ -501,7 +547,7 @@ describe('which stored meal a row means', () => {
 		);
 		expect(await getMeal(t.db, home, byId)).toMatchObject({
 			name: mode === 'overwrite' ? 'Heute' : 'Früher',
-			notes: mode === 'overwrite' ? null : 'alt',
+			notes: mode === 'overwrite' ? null : notesFromMarkdown('alt'),
 			external_id: 'x-1',
 			servings
 		});
@@ -572,8 +618,8 @@ describe('which stored meal a row means', () => {
 			'overwrite'
 		);
 		expect(report.rows.map((r) => r.action)).toEqual(['overwrite', 'overwrite', 'skip']);
-		expect((await getMeal(t.db, home, a))!.notes).toBe('A');
-		expect((await getMeal(t.db, home, b))!.notes).toBe('B');
+		expect((await getMeal(t.db, home, a))!.notes).toEqual(notesFromMarkdown('A'));
+		expect((await getMeal(t.db, home, b))!.notes).toEqual(notesFromMarkdown('B'));
 	});
 
 	it('changes the active one of two meals with the name', async () => {
@@ -582,7 +628,7 @@ describe('which stored meal a row means', () => {
 		const active = await addMeal(home, { name: 'Pizza' });
 		const report = await run(agentFile([{ name: 'Pizza', notes: 'neu' }]), 'merge');
 		expect(report.rows[0].match).toMatchObject({ id: active, archived: false });
-		expect((await getMeal(t.db, home, active))!.notes).toBe('neu');
+		expect((await getMeal(t.db, home, active))!.notes).toEqual(notesFromMarkdown('neu'));
 		expect((await getMeal(t.db, home, old))!.notes).toBeNull();
 	});
 
@@ -693,7 +739,7 @@ describe('what the app exports', () => {
 			home,
 			{
 				name: long('Name'),
-				notes: long('Notiz').repeat(50),
+				notes: notesFromMarkdown(long('Notiz').repeat(50)),
 				book_title: long('Buch'),
 				book_page: long('Seite'),
 				servings: 5000,

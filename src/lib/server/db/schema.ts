@@ -1,3 +1,4 @@
+import type { JSONContent } from '@tiptap/core';
 import { sql } from 'drizzle-orm';
 import {
 	boolean,
@@ -5,6 +6,7 @@ import {
 	date,
 	index,
 	integer,
+	jsonb,
 	pgTable,
 	primaryKey,
 	smallint,
@@ -57,7 +59,8 @@ export const meal = pgTable(
 		name: text('name').notNull(),
 		/** normalizeName(name): German-folded, lowercase; used for dedupe, search and ordering. */
 		name_normalized: text('name_normalized').notNull(),
-		notes: text('notes'),
+		/** The editor's document, see `notes.ts`. */
+		notes: jsonb('notes').$type<JSONContent>(),
 		effort: smallint('effort'),
 		prep_minutes: integer('prep_minutes'),
 		cook_minutes: integer('cook_minutes'),

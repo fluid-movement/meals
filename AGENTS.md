@@ -22,8 +22,9 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 
 ## Notes
 
-- Notes are markdown. `parseNotes` (`src/lib/notes.ts`) alone decides whether the meal page and the form format them or show them as typed; a new format goes into its list, the editor and the page in one change.
-- Import `src/lib/notes-editor.ts` and Tiptap only from `notes-editor.svelte`, which the form loads lazily.
+- Notes are stored as the editor's document (Tiptap JSON). `src/lib/notes.ts` has its formats and reads it for the form, search, import and backup; a new format goes there, into the toolbar and into `notes-view.svelte` in one change.
+- Markdown is only read (`notesFromMarkdown`: meals file, clipboard), never written.
+- The meal page must not import `notes.ts` or Tiptap (types are fine): it draws the document with `notes-view.svelte`.
 
 ## Migrations
 

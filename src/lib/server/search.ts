@@ -2,6 +2,7 @@
 // suggestions. Every query is scoped to the household.
 import { and, asc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { foldWithoutDots, normalizeName } from '#lib/normalize.ts';
+import { notesText } from '#lib/notes.ts';
 import { emptyFilters, isFiltered, type SearchFilters } from '#lib/search-filters.ts';
 import type { ReadDb } from './db/write';
 import { meal, tag } from './db/schema';
@@ -105,17 +106,19 @@ export async function listMeals(
 			item: listColumns,
 			named,
 			similar,
-			notes: sql<string | null>`case when ${named} then null else ${meal.notes} end`
+			notes: sql<Meal['notes']>`case when ${named} then null else ${meal.notes} end`
 		})
 		.from(meal)
 		.where(where)
 		.orderBy(...order);
-	const inNotes = (notes: string) =>
-		normalizeName(notes).includes(text) || foldWithoutDots(notes).includes(text);
+	const inNotes = (notes: Meal['notes']) => {
+		const words = notesText(notes);
+		return normalizeName(words).includes(text) || foldWithoutDots(words).includes(text);
+	};
 	const exact: MealListItem[] = [];
 	const alike: MealListItem[] = [];
 	for (const { item, named, similar, notes } of rows) {
-		if (named || (notes && inNotes(notes))) exact.push(item);
+		if (named || inNotes(notes)) exact.push(item);
 		else if (similar) alike.push(item);
 	}
 	return [...exact, ...alike].slice(0, limit ?? undefined);

@@ -20,7 +20,8 @@ installed on phones, and works on desktop too.
 - **Suggestions / "Überrasch uns":** draws from meals not eaten in a while; open requests only when
   there is no such meal. The planner's meal picker lists requests first.
 - **Dashboard stats:** most eaten, variety, tag breakdown, forgotten favourites.
-- **Import / export:** JSON export of the meals or a full backup, JSON import with a dry run and
+- **Import / export:** JSON export of the meals or a full backup (only the backup
+  keeps the formatting of notes), JSON import with a dry run and
   dedupe (schema in `static/meal-inspo.schema.json`); a backup restores into a household without meals.
 - **PWA:** installable, visited plan, meal and request pages open read-only offline, and the
   Android share target turns a shared link into a prefilled new meal.
@@ -47,8 +48,7 @@ installed on phones, and works on desktop too.
 ## Stack
 
 SvelteKit with Svelte 5, Tailwind CSS 4, shadcn-svelte, Drizzle ORM on PostgreSQL 18 (`pg`), Better Auth
-(username login), Tiptap (notes editor) and marked (notes on the meal page), Node 24, adapter-node in
-Docker, deployed on Coolify.
+(username login), Tiptap (notes editor), Node 24, adapter-node in Docker, deployed on Coolify.
 
 ## Local development
 

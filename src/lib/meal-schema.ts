@@ -1,5 +1,6 @@
 // The one validation schema for meal input, shared by the meal forms and the import.
 // It accepts raw form values (strings, "" for empty fields) as well as typed JSON values.
+import type { JSONContent } from '@tiptap/core';
 import { z } from 'zod';
 import { de, t } from '#lib/i18n/de.ts';
 
@@ -74,7 +75,7 @@ const atMostItems = <T extends z.ZodString | z.ZodArray>(schema: T, max: number,
 const text = (field: string, max: number, base = z.string()) =>
 	atMostItems(base, max, tooLong(field, max)).refine(hasNoNul, t('meals.errors.nul', { field }));
 
-const optionalText = (field: string, max: number) =>
+export const optionalText = (field: string, max: number) =>
 	z.preprocess(blankToUndefined, text(field, max).optional());
 
 const optionalCount = (field: string, max: number) =>
@@ -119,7 +120,6 @@ const mealSchemaWithin = (limits: MealLimits) =>
 		),
 		book_title: optionalText(f.bookTitle, limits.bookTitle),
 		book_page: optionalText(f.bookPage, limits.bookPage),
-		notes: optionalText(f.notes, limits.notes),
 		effort: z.preprocess(
 			blankToUndefined,
 			z.coerce
@@ -153,7 +153,10 @@ export const MEAL_FIELDS = [
 	'image'
 ] as const satisfies (keyof MealInput)[];
 
-export type MealInput = z.output<typeof mealSchema>;
+/** The notes are read by `notes.ts`, as this module is also loaded without the editor. */
+export type MealInput = z.output<typeof mealSchema> & { notes?: JSONContent };
+
+export const isHttpUrl = (value: unknown) => httpUrl.safeParse(value).success;
 
 /** For rendering: only an https URL may become an <img src>. */
 export function isHttpsUrl(value: string | null | undefined): value is string {

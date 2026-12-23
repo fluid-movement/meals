@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
 import { mealSchema } from '#lib/meal-schema.ts';
+import { notesFromMarkdown } from '#lib/notes.ts';
 import { emptyFilters, parseSearchFilters, type SearchFilters } from '#lib/search-filters.ts';
 import { household, meal, mealTag, tag } from './db/schema';
 import { archiveMeal, createMeal } from './meals';
@@ -30,7 +31,10 @@ async function addMeal(
 	input: Record<string, unknown>,
 	tags: string[] = []
 ): Promise<string> {
-	const id = await createMeal(t.db, householdId, mealSchema.parse(input));
+	const id = await createMeal(t.db, householdId, {
+		...mealSchema.parse(input),
+		notes: input.notes ? notesFromMarkdown(input.notes as string) : undefined
+	});
 	for (const tagId of tags) {
 		await t.db.insert(mealTag).values({ household_id: householdId, meal_id: id, tag_id: tagId });
 	}
@@ -177,7 +181,7 @@ describe('listMeals', () => {
 				household_id: home,
 				name: `${kind} ${i}`,
 				name_normalized: `${kind.toLowerCase()} ${i}`,
-				notes: 'Süß',
+				notes: notesFromMarkdown('Süß'),
 				effort: 1,
 				archived_at
 			}));
@@ -205,7 +209,7 @@ describe('listMeals', () => {
 			household_id: home,
 			name: `Gericht ${i} ${i % 7 === 0 ? 'Käse' : 'Gemüse'}`,
 			name_normalized: `gericht ${i} ${i % 7 === 0 ? 'kaese' : 'gemuese'}`,
-			notes: i % 5 === 0 ? 'Mit Soße' : null,
+			notes: i % 5 === 0 ? notesFromMarkdown('Mit Soße') : null,
 			prep_minutes: i % 40,
 			cook_minutes: i % 50
 		}));
