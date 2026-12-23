@@ -43,6 +43,16 @@
 	// Form actions keep the current filters in the URL while posting.
 	const actionUrl = (name: string) => `${page.url.search ? `${page.url.search}&` : '?'}/${name}`;
 
+	let filterButton = $state<HTMLButtonElement | null>(null);
+
+	/** A removed filter chip hands the focus on: to the next one, else the one before. */
+	function removeTagFilter(button: HTMLElement, id: string) {
+		const item = button.parentElement!;
+		const neighbour = item.nextElementSibling ?? item.previousElementSibling;
+		(neighbour?.querySelector('button') ?? filterButton)?.focus({ preventScroll: true });
+		filters.change((f) => withTagState(f, id, 'neutral'));
+	}
+
 	let assignOpen = $state(false);
 	let archiveOpen = $state(false);
 	// A copy, not a lookup: a refresh that drops the meal from the list must not close the sheet.
@@ -92,6 +102,7 @@
 	<Collapsible.Root>
 		<div class="flex items-center gap-2">
 			<Collapsible.Trigger
+				bind:ref={filterButton}
 				class="group flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-card border bg-card px-4 text-left font-medium outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
 			>
 				<icons.filter aria-hidden="true" class="size-5 shrink-0" />
@@ -124,7 +135,7 @@
 							aria-label={t(tag.excluded ? 'search.removeExclude' : 'search.removeInclude', {
 								name: tag.name
 							})}
-							onclick={() => filters.change((f) => withTagState(f, tag.id, 'neutral'))}
+							onclick={(e) => removeTagFilter(e.currentTarget, tag.id)}
 						>
 							{#if tag.excluded}
 								<icons.exclude aria-hidden="true" class="size-4 shrink-0" />

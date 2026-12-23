@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
@@ -49,7 +50,19 @@
 	// A refused name of the new category, shown inline.
 	let newCategoryError = $state('');
 
+	// A saved category change moves the tag's row: the new row's edit button takes the focus. Not
+	// state: it is read only when a button mounts and when a dialog closes.
+	let moved: { id: string; categoryId: string } | null = null;
+	const editId = (id: string) => `edit-tag-${id}`;
+	const focusMoved = (tag: Tag) => (node: HTMLElement) =>
+		untrack(() => {
+			if (moved?.id === tag.id && moved.categoryId === (tag.category_id ?? NO_CATEGORY)) {
+				node.focus();
+			}
+		});
+
 	function openDialog(next: Dialogs) {
+		moved = null;
 		dialog = next;
 		open = true;
 	}
@@ -122,7 +135,14 @@
 		return submitForm({
 			success,
 			onsuccess: () => {
-				if (dialog === own) open = false;
+				if (dialog !== own) return;
+				if (own?.kind === 'tag') {
+					const categoryId = offeredCategory(own.categoryId);
+					if (categoryId !== (own.tag.category_id ?? NO_CATEGORY)) {
+						moved = { id: own.tag.id, categoryId };
+					}
+				}
+				open = false;
 			},
 			onfailure: (data) => {
 				const text = nameError(data);
@@ -208,7 +228,7 @@
 											href="{resolve('/meals')}?{mealsQuery(tag)}"
 											class="press flex min-h-11 items-center gap-2 rounded-card-inner outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
 										>
-											<span class="min-w-0">{@render label(tag)}</span>
+											<span class="min-w-0 flex-1">{@render label(tag)}</span>
 											<icons.next
 												aria-hidden="true"
 												class="size-5 shrink-0 text-muted-foreground"
@@ -226,6 +246,8 @@
 								</div>
 								<div class="flex shrink-0 gap-1">
 									<Button
+										id={editId(tag.id)}
+										{@attach focusMoved(tag)}
 										type="button"
 										variant="ghost"
 										size="icon-touch"
@@ -353,7 +375,14 @@
 		if (!value) dialog = null;
 	}}
 >
-	<Dialog.Content>
+	<Dialog.Content
+		onCloseAutoFocus={(e) => {
+			if (!moved) return;
+			// Not back to the old row, which the refresh removes or has removed.
+			e.preventDefault();
+			document.getElementById(editId(moved.id))?.focus();
+		}}
+	>
 		<!-- Every opening builds its own forms. -->
 		{#key dialog}
 			{#if dialog?.kind === 'tag'}

@@ -90,6 +90,16 @@ test('quick filter taps add up, and the way back from a meal keeps them', async 
 		await expect(filterRow(page)).toContainText(t('search.activeFilters', { n: 2 }));
 		await expect(results(page)).toHaveText(names);
 	}
+
+	// A tag filter removed by keyboard hands the focus on.
+	const removeTag = (name: string) =>
+		page.getByRole('button', { name: t('search.removeInclude', { name }) });
+	await removeTag('Vegetarisch').press('Enter');
+	await expect(removeTag('Vegetarisch')).toHaveCount(0);
+	await expect(removeTag('Schnell')).toBeFocused();
+	await removeTag('Schnell').press('Enter');
+	await expect(page).toHaveURL('/meals');
+	await expect(filterRow(page)).toBeFocused();
 });
 
 test('an old search link opens the library with the same filters', async ({ page }) => {

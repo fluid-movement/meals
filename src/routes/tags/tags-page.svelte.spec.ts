@@ -119,6 +119,35 @@ it('keeps the focus on the rename button when the new name moves its row', async
 	await expect.element(button('Zzz')).toHaveFocus();
 });
 
+// The dialog's own focus return and the refresh that moves the row come in either order.
+for (const refreshed of ['before', 'after'] as const) {
+	it(`focuses the edit button in the new category, refreshed ${refreshed} the dialog closed`, async () => {
+		let answer: (response: Response) => void = () => {};
+		vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (answer = resolve)));
+		const categories = [{ id: 'c1', name: 'Küche' }];
+		const moved = { ...tag('t1', 'Scharf'), category_id: 'c1' };
+		const after = { ...data, categories, tags: [moved, tag('t2', 'Mild')] };
+		vi.mocked(refreshAll).mockImplementationOnce(() => view.rerender({ data: after } as never));
+		await view.rerender({ data: { ...data, categories } } as never);
+		const button = page.getByRole('button', { name: t('tags.renameLabel', { name: 'Scharf' }) });
+
+		await openRename('Scharf');
+		await dialog().getByLabelText(de.tags.category).click();
+		await page.getByRole('option', { name: 'Küche' }).click();
+		await save();
+		await vi.waitFor(() => expect(pending).toHaveLength(1));
+		const settled = pending[0].answer(stored);
+		if (refreshed === 'after') {
+			await expect.element(dialog()).not.toBeInTheDocument();
+			await expect.element(button).toHaveFocus();
+		}
+		answer(Response.json({ type: 'data', nodes: [] }));
+		await settled;
+		await expect.element(dialog()).not.toBeInTheDocument();
+		await expect.element(button).toHaveFocus();
+	});
+}
+
 /** A close animation that lasts longer than the test, so a closing dialog stays to be read. */
 function holdClosingDialog() {
 	const style = document.head.appendChild(document.createElement('style'));
