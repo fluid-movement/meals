@@ -119,34 +119,62 @@ it('keeps the focus on the rename button when the new name moves its row', async
 	await expect.element(button('Zzz')).toHaveFocus();
 });
 
+/** Saves "Scharf" into a category; the refresh that moves its row waits for `arrive`. */
+async function moveScharf() {
+	let answer: (response: Response) => void = () => {};
+	vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (answer = resolve)));
+	const categories = [{ id: 'c1', name: 'Küche' }];
+	const moved = () => ({ ...tag('t1', 'Scharf'), category_id: 'c1' });
+	const after = () => ({ ...data, categories, tags: [moved(), tag('t2', 'Mild')] });
+	vi.mocked(refreshAll).mockImplementationOnce(() => view.rerender({ data: after() } as never));
+	await view.rerender({ data: { ...data, categories } } as never);
+
+	await openRename('Scharf');
+	await dialog().getByLabelText(de.tags.category).click();
+	await page.getByRole('option', { name: 'Küche' }).click();
+	await save();
+	await vi.waitFor(() => expect(pending).toHaveLength(1));
+	const settled = pending[0].answer(stored);
+	return {
+		button: page.getByRole('button', { name: t('tags.renameLabel', { name: 'Scharf' }) }),
+		arrive: async () => {
+			answer(Response.json({ type: 'data', nodes: [] }));
+			await settled;
+		},
+		/** A later refresh: the same data in new objects. */
+		again: () => view.rerender({ data: after() } as never)
+	};
+}
+const categoryField = () => page.getByLabelText(de.tags.newCategory);
+
 // The dialog's own focus return and the refresh that moves the row come in either order.
 for (const refreshed of ['before', 'after'] as const) {
-	it(`focuses the edit button in the new category, refreshed ${refreshed} the dialog closed`, async () => {
-		let answer: (response: Response) => void = () => {};
-		vi.stubGlobal('fetch', () => new Promise<Response>((resolve) => (answer = resolve)));
-		const categories = [{ id: 'c1', name: 'Küche' }];
-		const moved = { ...tag('t1', 'Scharf'), category_id: 'c1' };
-		const after = { ...data, categories, tags: [moved, tag('t2', 'Mild')] };
-		vi.mocked(refreshAll).mockImplementationOnce(() => view.rerender({ data: after } as never));
-		await view.rerender({ data: { ...data, categories } } as never);
-		const button = page.getByRole('button', { name: t('tags.renameLabel', { name: 'Scharf' }) });
-
-		await openRename('Scharf');
-		await dialog().getByLabelText(de.tags.category).click();
-		await page.getByRole('option', { name: 'Küche' }).click();
-		await save();
-		await vi.waitFor(() => expect(pending).toHaveLength(1));
-		const settled = pending[0].answer(stored);
+	it(`focuses the edit button in the new category once, refreshed ${refreshed} the dialog closed`, async () => {
+		const { button, arrive, again } = await moveScharf();
 		if (refreshed === 'after') {
 			await expect.element(dialog()).not.toBeInTheDocument();
 			await expect.element(button).toHaveFocus();
 		}
-		answer(Response.json({ type: 'data', nodes: [] }));
-		await settled;
+		await arrive();
 		await expect.element(dialog()).not.toBeInTheDocument();
 		await expect.element(button).toHaveFocus();
+
+		await categoryField().click();
+		await again();
+		await expect.element(categoryField()).toHaveFocus();
 	});
 }
+
+it('leaves the focus where the user went before a slow refresh moved the row', async () => {
+	const { arrive, again } = await moveScharf();
+	await expect.element(dialog()).not.toBeInTheDocument();
+	await categoryField().click();
+	await arrive();
+	await expect.element(page.getByRole('heading', { name: 'Küche' })).toBeVisible();
+	await expect.element(categoryField()).toHaveFocus();
+	await again();
+	await expect.element(categoryField()).toHaveFocus();
+});
 
 /** A close animation that lasts longer than the test, so a closing dialog stays to be read. */
 function holdClosingDialog() {

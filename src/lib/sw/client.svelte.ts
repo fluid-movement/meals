@@ -99,7 +99,8 @@ async function apply(answer: Response) {
 	}
 }
 
-const isFocusLost = () => !document.activeElement || document.activeElement === document.body;
+export const isFocusLost = () =>
+	!document.activeElement || document.activeElement === document.body;
 
 /** A field of the live search, filled or cleared, whose value would change the address. */
 function isUnsent(field: HTMLInputElement | HTMLTextAreaElement): boolean {

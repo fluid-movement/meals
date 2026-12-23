@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { untrack } from 'svelte';
+	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
@@ -16,6 +16,7 @@
 	import { TAG_NAME_MAX } from '#lib/meal-schema.ts';
 	import { emptyFilters, serializeSearchFilters } from '#lib/search-filters.ts';
 	import { submitForm, toastGone } from '#lib/submit-form.ts';
+	import { isFocusLost } from '#lib/sw/client.svelte.ts';
 	import { groupTags } from '#lib/tag-groups.ts';
 	import type { PageProps } from './$types';
 
@@ -50,16 +51,26 @@
 	// A refused name of the new category, shown inline.
 	let newCategoryError = $state('');
 
-	// A saved category change moves the tag's row: the new row's edit button takes the focus. Not
-	// state: it is read only when a button mounts and when a dialog closes.
+	// A saved category change moves the tag's row, and the focus follows it once: when the dialog
+	// has closed and the new row is there, in either order. Not state: nothing renders from it.
 	let moved: { id: string; categoryId: string } | null = null;
 	const editId = (id: string) => `edit-tag-${id}`;
-	const focusMoved = (tag: Tag) => (node: HTMLElement) =>
-		untrack(() => {
-			if (moved?.id === tag.id && moved.categoryId === (tag.category_id ?? NO_CATEGORY)) {
-				node.focus();
-			}
-		});
+	const isMovedRow = (tag: Tag | undefined) =>
+		!!tag && tag.id === moved?.id && (tag.category_id ?? NO_CATEGORY) === moved.categoryId;
+
+	/** Runs when a row's edit button mounts, and again with every new `tag` object. */
+	const focusMoved = (tag: Tag) => (button: HTMLElement) => {
+		if (isMovedRow(tag)) void takeFocus(button);
+	};
+
+	async function takeFocus(button: HTMLElement) {
+		await tick();
+		// While the dialog holds the focus, its closing does this.
+		if (!moved || document.activeElement?.closest('[role="dialog"]')) return;
+		moved = null;
+		// The user may have gone elsewhere while the refresh was slow.
+		if (isFocusLost()) button.focus();
+	}
 
 	function openDialog(next: Dialogs) {
 		moved = null;
@@ -381,6 +392,7 @@
 			// Not back to the old row, which the refresh removes or has removed.
 			e.preventDefault();
 			document.getElementById(editId(moved.id))?.focus();
+			if (isMovedRow(tagById.get(moved.id))) moved = null;
 		}}
 	>
 		<!-- Every opening builds its own forms. -->
