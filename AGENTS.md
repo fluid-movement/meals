@@ -20,6 +20,11 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 - Every route needs a session except the public list in `src/lib/server/route-guard.ts`; no `/api/auth` endpoint is reachable over HTTP, and nothing in the app may create or change users.
 - Fetched pages (`src/lib/server/metadata.ts`): check addresses after URL parsing with `isAllowedAddress`, on every redirect too. Page text can be hostile: give the HTML parser only single tags or text without tags (it is quadratic in nesting depth), and limit the length before `normalizeName` (quadratic in combining marks).
 
+## Notes
+
+- Notes are markdown. `parseNotes` (`src/lib/notes.ts`) alone decides whether the meal page and the form format them or show them as typed; a new format goes into its list, the editor and the page in one change.
+- Import `src/lib/notes-editor.ts` and Tiptap only from `notes-editor.svelte`, which the form loads lazily.
+
 ## Migrations
 
 - Every migration works with the previous release still running: remove a column or table that release reads or writes one release after its last use; an index may go at once.

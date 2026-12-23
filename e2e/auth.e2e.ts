@@ -45,12 +45,15 @@ test('saving a new meal with an expired session keeps the input across the login
 	await expect(page).toHaveURL('/meals/new');
 
 	const nameField = page.getByLabel(de.meals.fields.name, { exact: true });
-	const notes = page.getByLabel(de.meals.fields.notes);
+	const notes = page.getByRole('textbox', { name: de.meals.fields.notes, exact: true });
 	const save = page.getByRole('button', { name: de.common.save, exact: true });
 	const toasts = page.locator('[data-sonner-toast]');
 	await nameField.fill(name);
 	await page.getByRole('button', { name: de.meals.fields.moreDetails }).click();
-	await notes.fill('Mit viel Dill');
+	await expect(notes).toHaveAttribute('contenteditable', 'true');
+	await notes.click();
+	await page.getByRole('button', { name: de.meals.fields.notesFormats.bold }).click();
+	await page.keyboard.type('Mit viel Dill');
 
 	await page.context().clearCookies();
 	await save.click();
@@ -60,7 +63,9 @@ test('saving a new meal with an expired session keeps the input across the login
 	await signIn();
 	await expect(page).toHaveURL('/meals/new');
 	await expect(nameField).toHaveValue(name);
-	await expect(notes).toHaveValue('Mit viel Dill');
+	await expect(notes).toHaveAttribute('contenteditable', 'true');
+	await expect(notes).toHaveText('Mit viel Dill');
+	await expect(notes.locator('strong')).toHaveText('Mit viel Dill');
 
 	const saved = async () => {
 		const response = await page.request.get('/settings/data/export?kind=meals');
@@ -72,4 +77,5 @@ test('saving a new meal with an expired session keeps the input across the login
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 	await expect(toasts.filter({ hasText: de.meals.created })).toBeVisible();
 	expect(await saved()).toBe(1);
+	await expect(page.locator('main strong', { hasText: 'Mit viel Dill' })).toBeVisible();
 });

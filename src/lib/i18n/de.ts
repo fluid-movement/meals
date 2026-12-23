@@ -100,6 +100,18 @@ export const de = {
 			imageHint: 'Nur https-Links zu einem Bild.',
 			notes: 'Notizen',
 			notesPlaceholder: 'Tipps, Varianten, Einkaufshinweise …',
+			notesFormat: 'Notizen formatieren',
+			notesFormats: {
+				heading: 'Überschrift',
+				subheading: 'Zwischenüberschrift',
+				bold: 'Fett',
+				italic: 'Kursiv',
+				bulletList: 'Liste mit Punkten',
+				orderedList: 'Nummerierte Liste',
+				link: 'Link'
+			},
+			notesLink: 'Adresse des Links',
+			notesLinkSet: 'Link übernehmen',
 			prefillLoading: 'Ich schau mir den Link mal an …',
 			prefillDone: 'Infos vom Link übernommen. Schau kurz drüber!',
 			prefillFailed: 'Zum Link hab ich nichts gefunden. Du kannst trotzdem speichern.'

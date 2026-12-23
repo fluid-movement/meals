@@ -140,3 +140,18 @@ it('does not apply a data reply with a server error, although its status is 200'
 	expect(kit.refreshAll).not.toHaveBeenCalled();
 	expect(freshness.stale).toBe(true);
 });
+
+it('a new build waits for text typed into the notes editor', async () => {
+	const form = document.body.appendChild(document.createElement('form'));
+	form.method = 'post';
+	form.innerHTML = '<div contenteditable="true"><p>Mit viel Dill</p></div>';
+	vi.stubGlobal('fetch', () =>
+		Promise.resolve(
+			Response.json({ type: 'data', nodes: [] }, { headers: { 'x-sveltekit-version': 'newer' } })
+		)
+	);
+	await refreshPage();
+	expect(document.body.inert).toBe(false);
+	expect(freshness.stale).toBe(true);
+	form.remove();
+});

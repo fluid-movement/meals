@@ -9,6 +9,7 @@
 	import ArchiveDialog from '#lib/components/meals/archive-dialog.svelte';
 	import RequestButton from '#lib/components/meals/request-button.svelte';
 	import LikeButton from '#lib/components/meals/like-button.svelte';
+	import NotesView from '#lib/components/meals/notes-view.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
@@ -216,7 +217,7 @@
 				</Card.Title>
 			</Card.Header>
 			<Card.Content>
-				<p class="whitespace-pre-line">{meal.notes}</p>
+				<NotesView notes={meal.notes} />
 			</Card.Content>
 		</Card.Root>
 	{/if}

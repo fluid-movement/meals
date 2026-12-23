@@ -8,6 +8,7 @@ import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 import ArrowUpDownIcon from '@lucide/svelte/icons/arrow-up-down';
 import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
 import BanIcon from '@lucide/svelte/icons/ban';
+import BoldIcon from '@lucide/svelte/icons/bold';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import CalendarCheckIcon from '@lucide/svelte/icons/calendar-check';
 import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
@@ -35,10 +36,15 @@ import FlameIcon from '@lucide/svelte/icons/flame';
 import FolderIcon from '@lucide/svelte/icons/folder';
 import ForwardIcon from '@lucide/svelte/icons/forward';
 import HandHeartIcon from '@lucide/svelte/icons/hand-heart';
+import Heading2Icon from '@lucide/svelte/icons/heading-2';
+import Heading3Icon from '@lucide/svelte/icons/heading-3';
 import HeartCrackIcon from '@lucide/svelte/icons/heart-crack';
 import HeartIcon from '@lucide/svelte/icons/heart';
 import HistoryIcon from '@lucide/svelte/icons/rotate-ccw-clock';
+import ItalicIcon from '@lucide/svelte/icons/italic';
 import LinkIcon from '@lucide/svelte/icons/link';
+import ListIcon from '@lucide/svelte/icons/list';
+import ListOrderedIcon from '@lucide/svelte/icons/list-ordered';
 import LogOutIcon from '@lucide/svelte/icons/log-out';
 import MergeIcon from '@lucide/svelte/icons/merge';
 import MinusIcon from '@lucide/svelte/icons/minus';
@@ -105,6 +111,13 @@ export const icons = {
 	link: LinkIcon,
 	note: StickyNoteIcon,
 	history: HistoryIcon,
+	// Notes editor (a link there is `link`)
+	heading: Heading2Icon,
+	subheading: Heading3Icon,
+	bold: BoldIcon,
+	italic: ItalicIcon,
+	bulletList: ListIcon,
+	orderedList: ListOrderedIcon,
 	// Stats tiles
 	mostEaten: TrophyIcon,
 	variety: ShuffleIcon,

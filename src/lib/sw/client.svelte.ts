@@ -118,10 +118,15 @@ function isUnsent(field: HTMLInputElement | HTMLTextAreaElement): boolean {
  */
 const hasInput = () =>
 	!!document.querySelector('[data-state=open]:is([role=dialog], [role=alertdialog])') ||
-	[...document.querySelectorAll<HTMLInputElement>('input:not([type=hidden]), textarea')].some(
+	[
+		...document.querySelectorAll<HTMLInputElement>(
+			'input:not([type=hidden]), textarea, [contenteditable=true]'
+		)
+	].some(
 		(field) =>
 			isUnsent(field) ||
-			(field.value &&
+			// The notes editor has no value.
+			((field.value ?? field.textContent) &&
 				(field === document.activeElement || field.closest('form[method=post i]')) &&
 				// Sheets stay in the page while they animate out.
 				!field.closest('[data-state=closed]'))

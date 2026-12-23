@@ -4,13 +4,13 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
-	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { resolve } from '$app/paths';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { chip } from '#lib/components/app/chip.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import EffortIndicator from '#lib/components/meals/effort-indicator.svelte';
+	import NotesField from '#lib/components/meals/notes-field.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { MEAL_LIMITS } from '#lib/meal-schema.ts';
 	import { cn } from '#lib/utils.js';
@@ -186,7 +186,15 @@
 		[hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ')
 	)}
 	<div class="flex min-w-0 flex-col gap-2">
-		<Label for={id} class={labelClass}>{label}</Label>
+		<!-- The click also reaches the notes editor, which `for` does not. -->
+		<Label
+			id="{id}-label"
+			for={id}
+			class={labelClass}
+			onclick={() => document.getElementById(id)?.focus()}
+		>
+			{label}
+		</Label>
 		{@render control({
 			id,
 			'aria-invalid': error ? true : undefined,
@@ -243,15 +251,7 @@
 {/snippet}
 
 {#snippet notesControl(control: Control)}
-	<Textarea
-		{...control}
-		name="notes"
-		value={values.notes}
-		maxlength={MEAL_LIMITS.notes}
-		placeholder={f.notesPlaceholder}
-		rows={4}
-		class="text-base"
-	/>
+	<NotesField {...control} labelledby="{control.id}-label" value={values.notes} />
 {/snippet}
 
 {@render field('meal-name', f.name, errors.name, nameControl, undefined, 'text-base')}

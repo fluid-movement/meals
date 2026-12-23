@@ -471,3 +471,14 @@
 * [The tag list is closed on both meal forms, and again after a refused save](/decisions/01MAGZ3KN9TBG7VKBV2FTC62CV.md) - The brief closes the unchosen tags; this also applies to editing a meal.
 * [AGENTS.md has one new line under Forms](/decisions/01MAGZ3KNFCCG07V4DMV6EZNYT.md) - A sheet or dialog form is created on open with a snapshot and holds its own error.
 * [No native selects; shadcn Select; ToggleGroup never carries form values](/decisions/01MAGZXE9KS9FA41YY1QHJ8CBC.md) - Choices use the shadcn Select, which jumps by typing. The Combobox was removed on 2026-12-23. ToggleGroup is for view state only.
+* [Notes are edited with Tiptap directly and read with marked; the user wants it simple](/decisions/01MAH6EY4NHSJAF5WPQ1TYZAVN.md) - WYSIWYG field and rendered markdown, nothing more (user, 2026-12-23). No Edra or ShadEditor, no mdsvex, no own parser.
+* [Notes that use anything beyond the supported formats are shown and edited as plain text](/decisions/01MAH6EY8Y64ACZZDJE077GEPW.md) - One allowlist of token types decides for the meal page and the field. Tiptap returns an empty text for a table.
+* [marked stays on the version @tiptap/markdown uses](/decisions/01MAH76NT5EP0YQJMS4V4V0Y1N.md) - `marked` is `^17.0.6`, not 18.
+* [Some unusual texts count as unsupported although their tokens are allowed](/decisions/01MAH76NTBMNCD1E0PWSWPZYWY.md) - These are shown and edited as typed: a link with another scheme or with a title, a typed entity such as `&amp;`, a heading inside a list item, and nesting over 50 levels.
+* [Tiptap's markdown output is corrected in one file](/decisions/01MAH76NTHTHESQD0PR0KCJCJY.md) - A throwaway test with 20,000 random documents showed where text did not come back as typed.
+* [The hidden input holds the original text; the textarea is used until the editor is there](/decisions/01MAH76NTQZBB116SGK8EZQCCJ.md) - A hidden input keeps line endings as they are, which a textarea does not.
+* [The label focuses its field by click handler](/decisions/01MAH76NTXT2YNA8XTKK5FSKC2.md) - `for` does not reach a contenteditable.
+* [`#` and `##` look the same](/decisions/01MAH76NV3HZGNMH315QC9Z1YM.md) - Both become an h2 below the page title.
+* [At most 750 emphasis marks, tildes included](/decisions/01MAH7JHGNQ96GGPQD2ZGQTTV5.md) - Notes with more than 750 of `*`, `_` and `~` together are shown and edited as typed, decided before marked runs.
+* [Notes longer than the form's limit are not formatted](/decisions/01MAH7JHGWGJMP7GWWX5CX8MN9.md) - More than `MEAL_LIMITS.notes` (20,000) characters are shown as typed.
+* [Pasted markdown is read by the editor, only when it holds formatting](/decisions/01MAH7JHH3C01HD0VYKQT5ABCZ.md) - `pasteMarkdown` acts when the clipboard has no HTML version, `parseNotes` accepts the text and it contains a heading, list, bold, italic or `[text](address)` link.

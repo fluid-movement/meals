@@ -7,7 +7,8 @@ installed on phones, and works on desktop too.
 
 ## Features
 
-- **Meals:** library with notes, effort, times, servings, cookbook reference and an image URL; tags
+- **Meals:** library with notes (a recipe with headings, lists, bold, italic and links), effort,
+  times, servings, cookbook reference and an image URL; tags
   grouped into categories; archive instead of delete. A recipe URL can prefill the form from the
   page's metadata.
 - **Search:** on the meals page: text, include/exclude tags, max total time, effort and liked only.
@@ -46,7 +47,8 @@ installed on phones, and works on desktop too.
 ## Stack
 
 SvelteKit with Svelte 5, Tailwind CSS 4, shadcn-svelte, Drizzle ORM on PostgreSQL 18 (`pg`), Better Auth
-(username login), Node 24, adapter-node in Docker, deployed on Coolify.
+(username login), Tiptap (notes editor) and marked (notes on the meal page), Node 24, adapter-node in
+Docker, deployed on Coolify.
 
 ## Local development
 
