@@ -7,6 +7,7 @@ import { navigating, updated } from '$app/state';
 import { tick } from 'svelte';
 import { toast } from 'svelte-sonner';
 import { de } from '#lib/i18n/de.ts';
+import { parseSearchFilters, serializeSearchFilters } from '#lib/search-filters.ts';
 import { opensOffline, refreshesOnFocus } from './pages.ts';
 
 /** Focus and visibilitychange usually fire together; one refresh is enough. */
@@ -100,25 +101,30 @@ async function apply(answer: Response) {
 
 const isFocusLost = () => !document.activeElement || document.activeElement === document.body;
 
-/** Text of a live search that is not in the address yet. */
-const isUnsent = (field: HTMLInputElement | HTMLTextAreaElement) =>
-	!!field.closest('form[role=search]') &&
-	field.value.trim() !== (new URLSearchParams(location.search).get(field.name) ?? '');
+/** A field of the live search, filled or cleared, whose value would change the address. */
+function isUnsent(field: HTMLInputElement | HTMLTextAreaElement): boolean {
+	if (!field.closest('form[role=search]')) return false;
+	const sent = new URLSearchParams(location.search);
+	// The first of two values counts.
+	const now = new URLSearchParams([[field.name, field.value], ...sent]);
+	const filters = (params: URLSearchParams) =>
+		serializeSearchFilters(parseSearchFilters(params)).toString();
+	return filters(now) !== filters(sent);
+}
 
 /**
- * Something is typed: an open dialog, or a filled field that has the focus, is in a form that saves
- * or is still unsent.
+ * Something is typed: an open dialog, a filled field that has the focus or is in a form that saves,
+ * or a search that is still unsent.
  */
 const hasInput = () =>
 	!!document.querySelector('[data-state=open]:is([role=dialog], [role=alertdialog])') ||
 	[...document.querySelectorAll<HTMLInputElement>('input:not([type=hidden]), textarea')].some(
 		(field) =>
-			field.value &&
-			(field === document.activeElement ||
-				field.closest('form[method=post i]') ||
-				isUnsent(field)) &&
-			// Sheets stay in the page while they animate out.
-			!field.closest('[data-state=closed]')
+			isUnsent(field) ||
+			(field.value &&
+				(field === document.activeElement || field.closest('form[method=post i]')) &&
+				// Sheets stay in the page while they animate out.
+				!field.closest('[data-state=closed]'))
 	);
 
 /** What a page load would lose: something typed, a save under way, or an undo still on offer. */

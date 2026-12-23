@@ -102,20 +102,45 @@ test('an old search link opens the library with the same filters', async ({ page
 	await expect(results(page)).toHaveText([/Pizza Margherita/]);
 });
 
-test('a typed word survives a refresh right after a deploy', async ({ page, context }) => {
+test('a new build keeps what was typed or cleared, and does not wait for an untouched search', async ({
+	page,
+	context
+}) => {
+	const open = async (address: string) => {
+		await page.goto(address);
+		await expect(async () => {
+			await filterRow(page).click();
+			await expect(filterRow(page)).toHaveAttribute('aria-expanded', 'true', { timeout: 100 });
+		}).toPass(); // the page reacts
+	};
 	await login(page);
-	await page.goto('/meals');
-	await expect(filterRow(page)).toBeVisible();
 	await context.route('**/meals/__data.json*', answerFromNewBuild);
-	const asked = page.waitForResponse((r) => r.url().includes('/meals/__data.json'));
-	// The refresh starts before the word is in the address, and the field has lost the focus.
-	await field(page).fill('Linsen');
-	await page.evaluate(() => {
-		(document.activeElement as HTMLElement).blur();
-		window.dispatchEvent(new Event('focus'));
-	});
-	await asked;
-	await expect(page).toHaveURL('/meals?q=Linsen');
-	await expect(field(page)).toHaveValue('Linsen');
-	await expect(results(page)).toHaveText([/Linsensuppe/]);
+
+	// The refresh starts before the text is in the address, and the field has lost the focus.
+	for (const [before, text, after] of [
+		['/meals', 'Linsen', '/meals?q=Linsen'],
+		['/meals?q=Linsen', '', '/meals']
+	]) {
+		await open(before);
+		const asked = page.waitForResponse((r) => r.url().includes('/meals/__data.json'));
+		await field(page).fill(text);
+		await page.evaluate(() => {
+			(document.activeElement as HTMLElement).blur();
+			window.dispatchEvent(new Event('focus'));
+		});
+		await asked;
+		await expect(page).toHaveURL(after);
+		await expect(field(page)).toHaveValue(text);
+	}
+
+	for (const address of ['/meals?q=%20lin', '/meals?q=lin%20', '/meals?maxMinutes=030']) {
+		await open(address);
+		await page.evaluate(() => {
+			Object.assign(window, { sameDocument: true });
+			window.dispatchEvent(new Event('focus'));
+		});
+		await expect
+			.poll(() => page.evaluate(() => 'sameDocument' in window).catch(() => true))
+			.toBe(false);
+	}
 });

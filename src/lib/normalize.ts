@@ -12,14 +12,22 @@ const GERMAN_FOLDING: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', �
  * Sorting a long run of combining marks takes `normalize` quadratic time, so a joiner breaks it up
  * every 30 marks, as in Unicode's stream-safe format (UAX #15). It is stripped with the marks.
  */
-export function normalizeName(value: string): string {
+export const normalizeName = (value: string) => fold(value, /[äöüß]/g);
+
+/**
+ * Like `normalizeName`, but ä->a, ö->o, ü->u, for a text typed without the dots: "Spätzle" is
+ * "spatzle". Only to find text, never stored.
+ */
+export const foldWithoutDots = (value: string) => fold(value, /ß/g);
+
+function fold(value: string, german: RegExp): string {
 	return value
 		.replace(/\p{M}{30}/gu, '$&\u034f')
 		.normalize('NFC')
 		.toLowerCase()
 		.trim()
 		.replace(/\s+/g, ' ')
-		.replace(/[äöüß]/g, (ch) => GERMAN_FOLDING[ch])
+		.replace(german, (ch) => GERMAN_FOLDING[ch])
 		.normalize('NFD')
 		.replace(/\p{M}/gu, '')
 		.normalize('NFC');

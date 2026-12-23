@@ -61,11 +61,13 @@ describe('listMeals', () => {
 		await addMeal(home, { name: 'Reste', notes: 'Dazu Spätzle vom Vortag' });
 		await addMeal(home, { name: 'Pizza', notes: 'Knusprig' });
 		await addMeal(other, { name: 'Fremd', notes: 'Spätzle' });
-		for (const q of ['Spaetzle', 'spätzle', 'SPÄTZLE  vom']) {
+		for (const q of ['Spaetzle', 'spatzle', 'spätzle', 'SPÄTZLE  vom']) {
 			expect(await search(home, { q })).toEqual(['Reste']);
 		}
-		await addMeal(home, { name: 'Beilage', notes: 'Spatzle ohne Punkte' });
-		expect(await search(home, { q: 'spatzle' })).toEqual(['Beilage']);
+		// Typed dots count: "öl" is not the "ol" in "Vollkorn".
+		await addMeal(home, { name: 'Brot', notes: 'Vollkorn' });
+		await addMeal(home, { name: 'Salat', notes: 'Olivenöl' });
+		expect(await search(home, { q: 'öl' })).toEqual(['Salat']);
 	});
 
 	it('combines include and exclude tags', async () => {

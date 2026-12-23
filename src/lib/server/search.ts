@@ -1,7 +1,7 @@
 // The one query builder for lists of meals: the library, its archive, the planner's picker and the
 // suggestions. Every query is scoped to the household.
 import { and, asc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
-import { normalizeName } from '#lib/normalize.ts';
+import { foldWithoutDots, normalizeName } from '#lib/normalize.ts';
 import { emptyFilters, isFiltered, type SearchFilters } from '#lib/search-filters.ts';
 import type { ReadDb } from './db/write';
 import { meal, tag } from './db/schema';
@@ -55,7 +55,8 @@ const hasTag = (householdId: string, tagId: string) =>
 
 /**
  * Meals by folded name: the active ones, or with `archived` only the archived ones. A text matches
- * the name or the notes, both folded; meals that only have a similar name come last. A search is
+ * the name or the notes, both folded, the notes also as typed without umlaut dots; meals that only
+ * have a similar name come last. A search is
  * capped, a list without text and filters is not; `limit` null returns every match.
  */
 export async function listMeals(
@@ -109,10 +110,12 @@ export async function listMeals(
 		.from(meal)
 		.where(where)
 		.orderBy(...order);
+	const inNotes = (notes: string) =>
+		normalizeName(notes).includes(text) || foldWithoutDots(notes).includes(text);
 	const exact: MealListItem[] = [];
 	const alike: MealListItem[] = [];
 	for (const { item, named, similar, notes } of rows) {
-		if (named || (notes && normalizeName(notes).includes(text))) exact.push(item);
+		if (named || (notes && inNotes(notes))) exact.push(item);
 		else if (similar) alike.push(item);
 	}
 	return [...exact, ...alike].slice(0, limit ?? undefined);
