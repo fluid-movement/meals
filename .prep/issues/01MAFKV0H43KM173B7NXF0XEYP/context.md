@@ -1,0 +1,1 @@
+The answer decides which of two written branches is built in the issue "Close the login question". Record it there as a decision (`prep decide <that issue> --title … --description …`), so that it is part of the implementer's brief, then complete this issue.

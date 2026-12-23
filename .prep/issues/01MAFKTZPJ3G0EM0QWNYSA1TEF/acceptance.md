@@ -1,0 +1,4 @@
+- [x] grep: outside MealThumb only the meal's own page renders a meal picture; the grouping of tags by category exists once
+- [x] Spec for groupTags: order of categories and tags as today, tags without a category last
+- [x] The e2e tests in e2e/search.e2e.ts pass unchanged; the checker repeats quick taps on /surprise
+- [x] Checker at 375px and desktop, light and dark: the six places look as before (on /surprise the placeholder takes the colour of the others), with a picture, without one and with an http address

@@ -1,0 +1,6 @@
+- [x] Checker, 27 tags: in the merge dialog typing "nu" on a keyboard jumps to "Nudeln"; on touch the list scrolls and a tap chooses; the merge works both ways
+- [x] Test: a dialog keeps its content while it closes after its tag was deleted or merged, and text typed in it survives a refresh with changed data. Must fail when the form reads the live data instead of the snapshot
+- [x] Test: a new meal without a name and with a bad image link: after saving the name field has the focus and is on the screen. Must fail when nothing moves the focus
+- [x] Checker at 375px: on an empty form the unselected tags are closed, and chosen ones stay visible when it is closed. The draft across the login brings them back
+- [x] combobox.svelte, the three kit folders and de.combobox are gone; `pnpm build` passes
+- [x] The report of the walk through the app lists every page with what was checked, and the README has no statement that the code contradicts

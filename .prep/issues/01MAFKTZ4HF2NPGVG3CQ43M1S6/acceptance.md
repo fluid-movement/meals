@@ -1,0 +1,10 @@
+- [x] Spec: every line of the table in 4.3 of the plan in every mode, stored meals and report. Must fail when meals are matched by link
+- [x] Spec: two rows that hit one stored meal ("Lasagne" by name, "Carbonara" by its link) lose nothing in any mode. Must fail when the claim is removed
+- [x] Spec: two new rows "Pizza": the first is created, the second is `duplicate` and names the first; two rows with one name and the IDs of two stored meals are both written. Must fail when a row is compared with every other row instead of the earlier ones
+- [x] Spec: a dry run in each mode and for both kinds of file leaves every table unchanged and gives the same report as the real run. Must fail when the report is returned with `ok: true`, and when a data function is called with `db` instead of the transaction
+- [x] Spec: a too long external_id is refused with the same German error by the dry run and the real run. Must fail when the dry run skips the writes
+- [x] Spec: a lost connection during an import is a server error, not a bad file. Must fail when every error is caught
+- [x] Spec: a database with extreme but storable values (names of 1,000 characters, long notes, two active "Lasagne", archived meals, plan and wishes, hearts, creation dates, aliases, tag categories) is exported and restored completely. Must fail when the 100-character rule returns to the backup schema, and when a backup is matched by name
+- [x] Spec: a merge into "Pizza" with an archived and an active one changes the active one; a row that matches only an archived meal leaves it archived and says "im Archiv"
+- [x] Specs for three gaps found by mutation: a duplicate external_id in a backup is refused; merge fills an empty external_id; the meals export leaves out archived meals
+- [x] The schema files in static/ and skills/ are generated again and the skill's examples pass; 2,000 meals import in under 10 s locally (number in the report); import.ts is clearly shorter than today's 902 lines

@@ -1,0 +1,9 @@
+- 2026-12-22T19:41:45Z edited by claude-code: requirement
+
+- 2026-12-22T20:06:16Z claude-code: orchestrate: impl opus (concurrency, transactions), check sonnet, agent a5556e094d3f09655, worktree 8Q47CNP, B 71a739a
+
+- 2026-12-22T20:13:34Z claude-code: Implemented, ready for check: Every write to household data now runs through `householdWrite` (`src/lib/server/db/write.ts`): one transaction under one lock per household. `locks.ts` and all row locks are gone, data functions take `ReadDb`, and `updateTag`, the CLI, the search, the migration and the dead code are done as described. The change is uncommitted in the worktree `/Users/andre/coding/web/meal-inspo-wt/8Q47CNP`. Checks run on the final state: - `pnpm check` and `pnpm lint`: clean. - Vitest: `server` 698 passed, `client` 46 passed. The change touches nearly every server module, so I ran the whole projects. - Playwright, under the lock file: all 15 passed, `golden-path.e2e.ts` included. Changes I made on purpose, each seen to fail and then undone: | Change | What failed | |---|---| | lock call removed | 10 tests, among them all four in "two people at the same time" (`write.spec.ts`) and both CLI waiting tests | | last trivial query removed | "throws when fn swallowed a query error" | | commit on `ok: false` | "ok: false after a write leaves nothing behind", "a failed inner call undoes only its own part" | | renumber only on reorder | 5 tests, among them "puts the last item back before one that was added since" (`plan.spec.ts`) | | `ReadDb` gets `update` | `pnpm check`: unused `@ts-expect-error` | | `ReadDb` gets `$client` | `pnpm check`: unused `@ts-expect-error`, plus type errors elsewhere |
+
+- 2026-12-22T20:29:46Z claude-code: gate d00c218 covers d00c218: 0 Test Files 54 passed (54) Tests 744 passed (744) 15 passed (25.1s)
+
+- 2026-12-22T20:37:17Z claude-code: route result: opus, 1 round, 378k tokens (impl 239k, check sonnet 139k)

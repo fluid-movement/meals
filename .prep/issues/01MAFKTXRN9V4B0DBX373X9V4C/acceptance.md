@@ -1,0 +1,6 @@
+- [x] Spec: loopback, private, link-local, multicast, documentation and carrier ranges are refused for IPv4 and IPv6, also as decimal, octal, hex, short and IPv4-in-IPv6 forms and after a redirect; public addresses pass. Must fail when one range is taken out of the BlockList
+- [x] Spec: a host that resolves to one public and one private address is refused. Must fail when `every` becomes `some`
+- [x] Spec: a page of 400 KB of nested tags is read in under 500 ms. Must fail when the whole page is given to the HTML parser
+- [x] Spec, one fixture or case each: mainEntity, script type with charset and capitals, comment and CDATA wrapper, trailing semicolon, raw line break, P0Y0M0DT0H30M0.000S gives 30 minutes. Each must fail without its rule
+- [x] Spec: an ISO-8859-1 page gives "Käsespätzle". Must fail when the bytes are always read as UTF-8
+- [x] The existing cases for size cap, timeout, ports and pinned address pass unchanged; metadata.ts is clearly shorter than today's 536 lines

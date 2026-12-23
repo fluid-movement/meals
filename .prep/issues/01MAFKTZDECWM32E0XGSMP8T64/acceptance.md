@@ -1,0 +1,4 @@
+- [x] Checker at 375x740, light and dark: an empty day is clearly lower than today's 272px (aim: about 180px), its add buttons are on one line, and no button is under 44px. Numbers in the report
+- [x] Component spec of the picker: with text only matches show, with an empty field the wishes and suggestions are back. Must fail when the sections ignore the text
+- [x] Checker with 60 meals: for "curry" the first match is visible without scrolling
+- [x] Checker at 1280px: the week grid looks as before; breakfast and snack can be added on both sizes, by keyboard too

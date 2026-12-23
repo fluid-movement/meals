@@ -1,0 +1,2 @@
+- [ ] All children are done
+- [ ] The user has checked on the installed Android app whether signing in through the login link also signs in the app (child issue of kind manual)

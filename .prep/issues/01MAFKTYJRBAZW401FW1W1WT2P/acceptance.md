@@ -1,0 +1,6 @@
+- [x] Spec: a tag name and a category name of 101 characters are refused in every way in (rename tag, create and rename category, new tag in the meal form) with a German sentence, and nothing is stored. Must fail when one action skips the check
+- [x] Spec: a wish note of 501 characters and a planned item's note of 20,001 are refused with a message, and nothing is cut. Must fail when requests.ts cuts at 500 again
+- [x] Spec: NUL inside a plan note, a wish note, a tag name and a meal name leads to a stored value without it. Must fail when formText keeps NUL
+- [x] Spec: undo restores a planned item whose stored note is longer than the limit
+- [x] grep: `formText` is the only text reader of the actions, and no limit for typed text is written outside src/lib/meal-schema.ts (maxlength uses the constants)
+- [x] The published schema files are unchanged after `pnpm schema:generate`

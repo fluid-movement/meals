@@ -1,0 +1,7 @@
+- [x] Checker, throwaway script with 60 meals at 375x740 and 1280x800: after "+ Abendessen" the title, the search field and the close button of the picker are inside the viewport. Must fail when `data-[side=bottom]:h-auto` is put back on the sheet
+- [x] Checker: the item sheet and the assign sheet open, scroll and close as before, and on touch every button on /plan, /meals, /search, /requests and /tags is at least 44px high
+- [x] Checker, 375px: after a wish on /meals a tap on the button in the page header reaches it while the toast is showing, and the toast does not cover the tab bar
+- [x] A wrong path in t() fails `pnpm check` (a @ts-expect-error line in a spec); must fail when the parameter is typed `string` again
+- [x] The label of a heart contains the meal's name, and one serving reads "1 Portion"
+- [x] The 34 kit files, src/lib/index.ts, the "#lib" alias, db:push and db:migrate are gone; `pnpm build`, `pnpm check`, `pnpm lint`, `pnpm test:unit --run` and `pnpm test:e2e` pass
+- [x] eslint reports a floating promise in a plain .ts file as before; the report names the time of `pnpm lint` before and after

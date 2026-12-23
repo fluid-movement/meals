@@ -1,0 +1,8 @@
+- [x] Spec: "Spaetzle" and "spatzle" find a meal with "Spätzle" only in its notes. Must fail when notes are matched unfolded
+- [x] Spec for the one query builder: archived and active meals, each filter of today, foreign tag ids, another household, a search with more than 200 matches. Must fail when the household condition is removed
+- [x] Spec with 250 active and 250 archived meals: /meals without filters, the archive and the planner's picker return all 250. Must fail when the limit of 200 applies to them
+- [x] e2e, today's search tests moved to /meals: inputs follow the address, Enter applies at once, quick taps add up, and the back button from a meal restores filters and results
+- [x] Test: /search?q=lin&inc=<id>&liked=1 ends on /meals with the same filters and results
+- [x] Checker at 375x740 with 60 meals and 27 tags: with the filters closed the first result is on the screen after typing, and the row shows the number of active filters
+- [x] Checker: plan, wish, heart and archive from a row; in the archive a row has the heart and restoring, but no planning, wishing or archiving. The navigation has no "Suche" and no gap, on the phone and on desktop
+- [x] Checker offline: /meals?q=lin leads to the saved /meals with the banner; a typed search is never saved. A word typed in the search field survives a refresh right after a deploy

@@ -1,0 +1,9 @@
+- [x] Spec: GET and POST to /api/auth, /api/auth/sign-in/username, /api/auth/sign-out, /api/auth/get-session and an unknown path below it answer 404. Must fail when one path is passed on to auth.handler
+- [x] Spec: login through the form action works, the sixth wrong attempt from one IP answers 429, and sign-up stays disabled in the auth config
+- [x] Spec on real Postgres: with a journal that holds an entry older than the newest applied one and not recorded, and also a newer pending entry, the start throws, names the file, and the newer entry was not applied either. Must fail when the comparison is removed or runs after migrate()
+- [x] Spec: a recorded hash that differs from the file does not stop the start (must fail when hashes are compared); an extra recorded row and a fresh database do not stop it either
+- [x] Spec: an idle pool connection ended with pg_terminate_backend does not end the process. Must fail when the pool's error handler is removed
+- [x] Spec: a session that is older than the update age gets a later expires_at. Must fail when sessions stop extending themselves
+- [x] Spec: reset-password for a user without a credential account creates it, and the login works afterwards. Must fail when the account is only updated
+- [x] The answer to /meals carries frame-ancestors, base-uri, form-action and nosniff; login, planning and the image of a meal still work in the built app
+- [x] A 404 is not logged and a 500 is; docs/deploy.md and AGENTS.md hold the rule for migrations; AGENTS.md no longer mentions an allowlist for /api/auth

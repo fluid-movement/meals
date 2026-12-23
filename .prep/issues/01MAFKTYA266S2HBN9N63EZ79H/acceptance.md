@@ -1,0 +1,11 @@
+- [x] e2e or component spec: reorder a planned item with Enter; the focus stays on the button and the address stays /plan. Must fail when the button is disabled while saving, and when update() is called
+- [x] Test: the refresh after a save fails, and hangs: the toast appears and the sheet closes in the same document. Must fail when the refresh runs before the toast
+- [x] e2e foundation: a note typed in a sheet survives a refresh whose second request would fail. Must fail when refreshAll() asks the server again instead of getting the checked answer
+- [x] e2e foundation: the session expires with a sheet open: address and text stay, a real tap on "Anmelden" opens the login in a new tab, and after signing in there a refresh ends the message. Must fail in each of these cases: the redirect is followed; pointer-events: auto is dropped; the sheet does not ignore the tap; the message is not ended
+- [x] Component spec: after a wish with a note, and after a new category, the field is empty; with the answer `exists` the note stays. Must fail when the field is never emptied, and when it is always emptied
+- [x] Test: a planned meal is stored but the answer is a 504: the toast says it may be stored, and the meal appears without a second tap. Must fail without the refresh after an error
+- [x] Tags page: name taken, corrected, saved; the next dialog shows no error. Must fail when the error is read from the page's `form`
+- [x] Test: a heart set during a slow navigation shows what is stored afterwards. Must fail when the refresh stops because the address changed, and when it does not wait for the navigation
+- [x] A double tap on a submit button stores one item; undo restores an item after the user has left the page
+- [x] grep: no enhance callback outside submit-form.ts, like-button.svelte (it calls `settle`), the login page and the two meal forms; the e2e test for the meal draft across the login still passes
+- [x] Checker, 375px and desktop: plan, move, copy, note, cook, remove, wish, assign, heart, archive, restore, all tag actions, import with an expired session. No new console errors

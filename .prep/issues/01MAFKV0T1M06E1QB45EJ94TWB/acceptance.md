@@ -1,0 +1,5 @@
+- [ ] The report names the user's answer and the branch that was built
+- [ ] Branch A, e2e: a new meal and an edited meal with an expired session: address, fields, links and picked tags stay; after signing in in another tab the save works. Must fail when the redirect is followed. meal-draft.ts is gone, and no enhance callback is left outside submit-form.ts, like-button.svelte and the login page
+- [ ] Branch B, e2e: the login link opens in the same window and leads back to the page; the draft test in e2e/auth.e2e.ts passes unchanged; the message names the loss
+- [ ] Test: a refused save and the duplicate hint keep every typed value and picked tag; the prefill from a link still works. Must fail when the form is reset after a refused save
+- [ ] AGENTS.md says which of the two holds

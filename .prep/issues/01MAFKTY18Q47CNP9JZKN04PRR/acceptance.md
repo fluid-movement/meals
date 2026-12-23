@@ -1,0 +1,9 @@
+- [x] A data function that writes through ReadDb fails `pnpm check` (@ts-expect-error lines in a spec, one also for `$client`). Must fail when ReadDb gets an `update`
+- [x] Spec: `ok: false` after a write leaves nothing. Must fail when the wrapper commits on `ok: false`
+- [x] Spec: a query error that `fn` catches makes the call throw. Must fail when the last trivial query is removed
+- [x] Spec: a failed inner call undoes only its own part and the outer work is stored
+- [x] Specs that call the real data functions in parallel: two plan writes, setting a category while it is deleted, a request while the meal is archived, two identical imports. No error, no deadlock, no duplicate. Must fail when the lock call is taken out of the wrapper
+- [x] Spec: items a, b, c; remove c, add d, undo: a, b, c, d. Must fail when a slot is renumbered only on reorder
+- [x] Spec: updateTag with an unknown category changes neither name nor category
+- [x] CLI spec: after deleting a user, and after moving one to another household, cook and requested-by are empty in the old household, all its planned items and wishes are still there, and the user's sessions are gone
+- [x] grep finds no other advisory lock than the household's and the migration's, and no row lock; the fuzzy search specs pass unchanged; the one migration only drops the two indexes
