@@ -474,6 +474,7 @@ export const de = {
 			notEmpty:
 				'Ein komplettes Backup kann nur in einen Haushalt ohne Gerichte eingespielt werden. Hier gibt es schon Gerichte.',
 			invalidValue: '„{path}“ ist ungültig.',
+			invalidRow: 'Der Eintrag ist kein JSON-Objekt mit Feldern in geschweiften Klammern.',
 			unstorable:
 				'Ein Wert in der Datei lässt sich nicht speichern, zum Beispiel weil er zu lang ist. Es wurde nichts gespeichert.',
 			duplicateId: 'Die ID „{id}“ kommt mehrfach vor.',

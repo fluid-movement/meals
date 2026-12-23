@@ -808,6 +808,25 @@ describe('file-level refusals', () => {
 		expect(await mealsOf(home)).toEqual([]);
 	});
 
+	it.each(['gestern', 1])('names a bad exported_at (%j) in German', async (exported_at) => {
+		const file = { ...(JSON.parse(fixture('backup.json')) as BackupFile), exported_at };
+		const report = await runImport(t.db, home, JSON.stringify(file), { dryRun: false });
+		expect(report).toMatchObject({
+			ok: false,
+			applied: false,
+			error: text('data.errors.invalidValue', { path: 'exported_at' })
+		});
+		expect(await mealsOf(home)).toEqual([]);
+	});
+
+	it('says that a row is not an object', async () => {
+		const report = await runImport(t.db, home, agentFile([{ name: 'Gut' }, 'Pizza', null]));
+		expect(report.errors.map((x) => [x.index, x.messages])).toEqual([
+			[1, [de.data.errors.invalidRow]],
+			[2, [de.data.errors.invalidRow]]
+		]);
+	});
+
 	it('refuses invalid JSON, foreign formats and unknown versions', async () => {
 		expect((await runImport(t.db, home, '{nope')).error).toBe(de.data.errors.invalidJson);
 		expect((await runImport(t.db, home, '{"format":"other","version":1,"meals":[]}')).error).toBe(

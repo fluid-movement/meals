@@ -113,13 +113,21 @@ function labelOf(row: unknown): string | null {
 	return null;
 }
 
+/** The German sentence of an issue; `path` is where it is, within its row or the file. */
+function messageOf(issue: z.core.$ZodIssue, path: PropertyKey[]): string {
+	if (issue.message !== NO_MESSAGE) return issue.message;
+	return path.length > 0 ? t('data.errors.invalidValue', { path: path.join('.') }) : e.invalidRow;
+}
+
 /** The issues of a file by row, or the first one that concerns the file as a whole. */
 function describeIssues(data: unknown, issues: z.core.$ZodIssue[]) {
 	const rows = new Map<string, RowError>();
 	for (const issue of issues) {
 		const section = sections.find((name) => name === issue.path[0]);
 		const index = issue.path[1];
-		if (!section || typeof index !== 'number') return { error: issue.message, errors: [] };
+		if (!section || typeof index !== 'number') {
+			return { error: messageOf(issue, issue.path), errors: [] };
+		}
 		const key = `${section} ${index}`;
 		const row = rows.get(key) ?? {
 			section,
@@ -127,10 +135,7 @@ function describeIssues(data: unknown, issues: z.core.$ZodIssue[]) {
 			label: labelOf((data as Record<string, unknown[]>)[section][index]),
 			messages: []
 		};
-		const path = issue.path.slice(2).join('.') || '?';
-		row.messages.push(
-			issue.message === NO_MESSAGE ? t('data.errors.invalidValue', { path }) : issue.message
-		);
+		row.messages.push(messageOf(issue, issue.path.slice(2)));
 		rows.set(key, row);
 	}
 	return { error: null, errors: [...rows.values()] };
