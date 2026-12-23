@@ -1,11 +1,11 @@
-// The one query builder for lists of meals: the library, its archive, the planner's picker and the
-// suggestions. Every query is scoped to the household.
+// The one query builder for lists of meals: the library, its archive, the planner's picker, the
+// suggestions and the meals of a source. Every query is scoped to the household.
 import { and, asc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { foldWithoutDots, normalizeName } from '#lib/normalize.ts';
 import { notesText } from '#lib/notes.ts';
 import { emptyFilters, isFiltered, type SearchFilters } from '#lib/search-filters.ts';
 import type { ReadDb } from './db/write';
-import { meal, tag } from './db/schema';
+import { book, meal, tag } from './db/schema';
 import type { Meal } from './meals';
 
 /** Cap of a search in the library, which has no pagination. */
@@ -19,11 +19,16 @@ const listColumns = {
 	id: meal.id,
 	name: meal.name,
 	effort: meal.effort,
-	book_title: meal.book_title,
+	book_title: book.title,
 	archived_at: meal.archived_at,
 	liked: meal.liked
 };
-export type MealListItem = Pick<Meal, keyof typeof listColumns>;
+export type MealListItem = Pick<Meal, Exclude<keyof typeof listColumns, 'book_title'>> & {
+	book_title: string | null;
+};
+
+/** Where meals were saved from. */
+export type MealSource = { book_id: string };
 
 /** Tag ids that belong to the household. */
 async function ownTagIds(db: ReadDb, householdId: string, ids: string[]): Promise<string[]> {
@@ -55,13 +60,15 @@ const hasTag = (householdId: string, tagId: string) =>
  * Meals by folded name: the active ones, or with `archived` only the archived ones. A text matches
  * the name or the notes, both folded, the notes also as typed without umlaut dots; meals that only
  * have a similar name come last. A search is
- * capped, a list without text and filters is not; `limit` null returns every match.
+ * capped, a list without text and filters is not; `limit` null returns every match. With `source`
+ * only the meals saved from it.
  */
 export async function listMeals(
 	db: ReadDb,
 	householdId: string,
 	filters: SearchFilters = emptyFilters,
-	limit: number | null = isFiltered(filters) ? SEARCH_LIMIT : null
+	limit: number | null = isFiltered(filters) ? SEARCH_LIMIT : null,
+	source?: MealSource
 ): Promise<MealListItem[]> {
 	const { inc, exc } = await ownFilters(db, householdId, filters);
 	const conditions: SQL[] = [
@@ -72,7 +79,9 @@ export async function listMeals(
 	for (const id of exc) conditions.push(sql`not ${hasTag(householdId, id)}`);
 	if (filters.effort) conditions.push(sql`${meal.effort} <= ${filters.effort}`);
 	if (filters.liked) conditions.push(eq(meal.liked, true));
+	if (source) conditions.push(eq(meal.book_id, source.book_id));
 	const where = and(...conditions);
+	const itsBook = and(eq(book.id, meal.book_id), eq(book.household_id, householdId));
 	const order = [asc(meal.name_normalized), asc(meal.id)];
 
 	const text = normalizeName(filters.q);
@@ -80,6 +89,7 @@ export async function listMeals(
 		const matches = db
 			.select(listColumns)
 			.from(meal)
+			.leftJoin(book, itsBook)
 			.where(where)
 			.orderBy(...order)
 			.$dynamic();
@@ -100,6 +110,7 @@ export async function listMeals(
 			notes: sql<Meal['notes']>`case when ${named} then null else ${meal.notes} end`
 		})
 		.from(meal)
+		.leftJoin(book, itsBook)
 		.where(where)
 		.orderBy(...order);
 	const inNotes = (notes: Meal['notes']) => {

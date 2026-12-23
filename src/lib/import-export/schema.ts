@@ -11,9 +11,10 @@ import { z } from 'zod';
 import { isIsoDate } from '#lib/date.ts';
 import { de, t } from '#lib/i18n/de.ts';
 import {
+	fileMealSchema,
 	hasNoNul,
+	isUsableName,
 	MEAL_LIMITS,
-	mealSchema,
 	optionalText,
 	storedMealSchema,
 	TAG_NAME_MAX
@@ -42,13 +43,10 @@ const section = <T extends z.ZodType>(field: string, row: T) =>
 /** A string Postgres can store. */
 const storable = z.string().refine(hasNoNul);
 const name = z.string().trim().min(1).refine(hasNoNul);
-/** Tag and category names of a backup. One of only combining marks would fold to nothing. */
-const storedTagName = name.refine((value) => /[^\p{M}\s]/u.test(value));
+/** Names of a backup that are looked up folded: tags, categories and cookbook titles. */
+const usableName = name.refine(isUsableName);
 /** Tag and category names of a meals file. */
-const tagName = storedTagName.max(
-	TAG_NAME_MAX,
-	t('data.errors.nameTooLong', { max: TAG_NAME_MAX })
-);
+const tagName = usableName.max(TAG_NAME_MAX, t('data.errors.nameTooLong', { max: TAG_NAME_MAX }));
 const localId = z.string().min(1);
 /** UTC timestamps as written by Date.toISOString(); offsets are accepted too. */
 const timestamp = z.iso.datetime({ offset: true });
@@ -65,9 +63,9 @@ const externalId = name.optional().meta({
 		'Stable id from the source. A meal is the same as a stored one if this id or else the name matches.'
 });
 
-export const agentMealSchema = mealSchema.extend({
+export const agentMealSchema = fileMealSchema.extend({
 	// Same URL rules; the default only makes the field optional in the published JSON Schema.
-	urls: mealSchema.shape.urls.default([]),
+	urls: fileMealSchema.shape.urls.default([]),
 	notes: optionalText(de.meals.fields.notes, MEAL_LIMITS.notes)
 		.transform((text) => (text === undefined ? undefined : notesFromMarkdown(text)))
 		.optional()
@@ -90,13 +88,16 @@ export const agentFileSchema = z.object({
 
 // A backup has no limit for lengths and counts: whatever the app exports can be restored.
 
-export const backupCategorySchema = z.object({ id: localId, name: storedTagName });
+/** Meals name their cookbook by its title. */
+export const backupBookSchema = z.object({ title: usableName, author: storable.nullish() });
+
+export const backupCategorySchema = z.object({ id: localId, name: usableName });
 
 export const backupTagSchema = z.object({
 	id: localId,
-	name: storedTagName,
+	name: usableName,
 	category_id: localId.nullish(),
-	aliases: z.array(storedTagName).default([])
+	aliases: z.array(usableName).default([])
 });
 
 export const backupMealSchema = storedMealSchema.extend({
@@ -128,6 +129,7 @@ const backupFields = z.object({
 	...envelope,
 	kind: z.literal('backup'),
 	exported_at: timestamp.optional(),
+	books: section('books', backupBookSchema).default([]),
 	categories: section('categories', backupCategorySchema).default([]),
 	tags: section('tags', backupTagSchema).default([]),
 	meals: section('meals', backupMealSchema),

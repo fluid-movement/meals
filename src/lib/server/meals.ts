@@ -4,12 +4,15 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { MEAL_FIELDS, type MealInput } from '#lib/meal-schema.ts';
 import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
 import type { Db } from './db/index';
-import { meal, mealUrl, requestedMeal } from './db/schema';
+import { book, meal, mealUrl, requestedMeal } from './db/schema';
 import { householdWrite, type ReadDb } from './db/write';
 
 export type Meal = typeof meal.$inferSelect;
 export type MealUrl = Pick<typeof mealUrl.$inferSelect, 'id' | 'url' | 'sort_order'>;
-export type MealWithUrls = Meal & { urls: MealUrl[] };
+export type MealWithUrls = Meal & {
+	urls: MealUrl[];
+	book: { id: string; title: string } | null;
+};
 /** What only a backup or an import sets, besides the fields of the form. */
 export type StoredMealState = Partial<
 	Pick<Meal, 'external_id' | 'liked' | 'archived_at' | 'created_at'>
@@ -23,6 +26,7 @@ function mealColumns(input: MealInput) {
 	return {
 		name: input.name,
 		name_normalized: normalizeName(input.name),
+		book_id: input.book_id ?? null,
 		...(fields as MealFieldColumns)
 	};
 }
@@ -43,7 +47,10 @@ async function insertUrls(tx: Db, householdId: string, mealId: string, urls: str
 const scoped = (householdId: string, id: string) =>
 	and(eq(meal.id, id), eq(meal.household_id, householdId));
 
-/** Creates a meal with its URLs and returns the new id. Duplicates are allowed. */
+/**
+ * Creates a meal with its URLs and returns the new id. Duplicates are allowed. The caller has
+ * checked that the book is one of the household.
+ */
 export function createMeal(
 	db: ReadDb,
 	householdId: string,
@@ -144,20 +151,24 @@ export function setLiked(
 	});
 }
 
-/** A meal of the household with its URLs in order, archived or not. */
+/** A meal of the household with its cookbook and its URLs in order, archived or not. */
 export async function getMeal(
 	db: ReadDb,
 	householdId: string,
 	id: string
 ): Promise<MealWithUrls | undefined> {
-	const [row] = await db.select().from(meal).where(scoped(householdId, id));
+	const [row] = await db
+		.select({ meal, book: { id: book.id, title: book.title } })
+		.from(meal)
+		.leftJoin(book, and(eq(book.id, meal.book_id), eq(book.household_id, householdId)))
+		.where(scoped(householdId, id));
 	if (!row) return undefined;
 	const urls = await db
 		.select({ id: mealUrl.id, url: mealUrl.url, sort_order: mealUrl.sort_order })
 		.from(mealUrl)
 		.where(and(eq(mealUrl.meal_id, id), eq(mealUrl.household_id, householdId)))
 		.orderBy(asc(mealUrl.sort_order), asc(mealUrl.id));
-	return { ...row, urls };
+	return { ...row.meal, book: row.book, urls };
 }
 
 /** Of several meals that could be meant: active before archived, then the oldest. */

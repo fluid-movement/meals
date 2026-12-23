@@ -51,6 +51,22 @@ const householdId = () =>
 		.notNull()
 		.references(() => household.id);
 
+/** A cookbook that meals are saved from. */
+export const book = pgTable(
+	'book',
+	{
+		id: id(),
+		household_id: householdId(),
+		title: text('title').notNull(),
+		/** normalizeName(title): one cookbook per folded title. */
+		title_normalized: text('title_normalized').notNull(),
+		author: text('author')
+	},
+	(t) => [
+		uniqueIndex('book_household_title_normalized_unique').on(t.household_id, t.title_normalized)
+	]
+);
+
 export const meal = pgTable(
 	'meal',
 	{
@@ -62,7 +78,7 @@ export const meal = pgTable(
 		/** The editor's document, see `notes.ts`. */
 		notes: jsonb('notes').$type<JSONContent>(),
 		effort: smallint('effort'),
-		book_title: text('book_title'),
+		book_id: text('book_id').references(() => book.id, { onDelete: 'set null' }),
 		book_page: text('book_page'),
 		liked: boolean('liked').notNull().default(false),
 		external_id: text('external_id'),

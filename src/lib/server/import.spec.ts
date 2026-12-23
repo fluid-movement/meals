@@ -17,6 +17,7 @@ import {
 	tagCategory,
 	user
 } from './db/schema';
+import { createBook, listBooks } from './books';
 import { createDb } from './db/index';
 import { exportBackup, exportMeals } from './export';
 import { importModes, runImport, type ImportMode } from './import';
@@ -64,6 +65,16 @@ const addMeal = (householdId: string, input: Record<string, unknown>) =>
 		notes: input.notes ? notesFromMarkdown(input.notes as string) : undefined
 	});
 
+async function addBook(householdId: string, title: string, author: string | null = null) {
+	const result = await createBook(t.db, householdId, { title, author });
+	if (!result.ok) throw new Error(result.reason);
+	return result.book.id;
+}
+
+/** The cookbooks without their ids. */
+const booksOf = async (householdId: string) =>
+	(await listBooks(t.db, householdId)).map((b) => [b.title, b.author, b.meal_count]);
+
 const mealsOf = (householdId: string) =>
 	t.db
 		.select()
@@ -90,9 +101,11 @@ describe('full backup round trip', () => {
 		const lasagne = await addMeal(home, {
 			name: 'Omas Lasagne',
 			urls: ['https://example.com/lasagne', 'https://example.org/l2'],
-			book_title: 'Omas Kochbuch',
+			book_id: await addBook(home, 'Omas Kochbuch', 'Oma'),
+			book_page: '58',
 			effort: 3
 		});
+		await addBook(home, 'Noch ungenutzt', 'Anna');
 		const soup = await addMeal(home, { name: 'Alte Suppe', notes: 'Winter' });
 		const cuisine = (await createCategory(t.db, home, 'Küche'))!;
 		await applyPickedTags(t.db, home, lasagne, [
@@ -129,9 +142,14 @@ describe('full backup round trip', () => {
 		expect(newLasagne).toMatchObject({
 			liked: true,
 			archived_at: null,
-			book_title: 'Omas Kochbuch',
+			book_page: '58',
 			effort: 3
 		});
+		expect((await getMeal(t.db, other, newLasagne.id))!.book!.title).toBe('Omas Kochbuch');
+		expect(await booksOf(other)).toEqual([
+			['Noch ungenutzt', 'Anna', 0],
+			['Omas Kochbuch', 'Oma', 1]
+		]);
 		expect(newSoup.archived_at).toEqual(new Date('2026-12-01T10:00:00Z'));
 		expect(newSoup.created_at).toEqual((await mealsOf(home))[0].created_at);
 		expect(await urlsOf(other, newLasagne.id)).toEqual([
@@ -188,6 +206,7 @@ describe('full backup round trip', () => {
 		const report = await runImport(t.db, home, fixture('backup.json'), { dryRun: false });
 		expect(report.ok).toBe(true);
 		expect(report.backup).toEqual({
+			books: 2,
 			categories: 1,
 			tags: 2,
 			aliases: 1,
@@ -349,7 +368,7 @@ describe('agent import', () => {
 			expect(report.result).toEqual({ created: 0, updated: 0, skipped: 1 });
 			expect(await getMeal(t.db, home, id)).toMatchObject({
 				notes: notesFromMarkdown('Alte Notiz'),
-				book_title: null,
+				book: null,
 				book_page: null
 			});
 			expect(await tagNames(home, id)).toEqual(['Alt']);
@@ -360,7 +379,7 @@ describe('agent import', () => {
 			expect(report.result).toEqual({ created: 0, updated: 1, skipped: 0 });
 			expect(await getMeal(t.db, home, id)).toMatchObject({
 				notes: notesFromMarkdown('Alte Notiz'),
-				book_title: 'Neues Buch',
+				book: { title: 'Neues Buch' },
 				book_page: '6',
 				effort: 2
 			});
@@ -374,13 +393,68 @@ describe('agent import', () => {
 			expect(report.result).toEqual({ created: 0, updated: 1, skipped: 0 });
 			expect(await getMeal(t.db, home, id)).toMatchObject({
 				notes: notesFromMarkdown('Neue Notiz'),
-				book_title: 'Neues Buch',
+				book: { title: 'Neues Buch' },
 				book_page: '6',
 				effort: null,
 				liked: true
 			});
 			expect(await urlsOf(home, id)).toEqual(['https://example.com/a', 'https://example.com/new']);
 			expect(await tagNames(home, id)).toEqual(['Neu']);
+		});
+	});
+
+	describe('cookbooks', () => {
+		const file = agentFile([
+			{ name: 'A', book_title: 'omas  KOCHBUCH', book_page: '1' },
+			{ name: 'B', book_title: 'Neues Buch' },
+			{ name: 'C', book_title: 'NEUES Buch' }
+		]);
+
+		it('are found by folded title or created once, and the dry run says so', async () => {
+			const known = await addBook(home, 'Omas Kochbuch', 'Oma');
+			await addBook(other, 'Neues Buch', 'Fremd');
+			const dry = await runImport(t.db, home, file);
+			expect(dry.newBooks).toEqual(['Neues Buch']);
+			expect(await booksOf(home)).toEqual([['Omas Kochbuch', 'Oma', 0]]);
+
+			const real = await runImport(t.db, home, file, { dryRun: false });
+			expect(real.newBooks).toEqual(['Neues Buch']);
+			expect(await booksOf(home)).toEqual([
+				['Neues Buch', null, 2],
+				['Omas Kochbuch', 'Oma', 1]
+			]);
+			expect((await mealsOf(home))[0]).toMatchObject({ book_id: known, book_page: '1' });
+			expect(await booksOf(other)).toEqual([['Neues Buch', 'Fremd', 0]]);
+			const exported = await exportMeals(t.db, home);
+			expect(exported.meals[0]).toMatchObject({ book_title: 'Omas Kochbuch', book_page: '1' });
+		});
+
+		it('merge keeps the stored book, and the page of another one fills no gap', async () => {
+			const stored = await addBook(home, 'Omas Kochbuch');
+			for (const name of ['A', 'B']) await addMeal(home, { name, book_id: stored });
+			const rows = agentFile([
+				{ name: 'A', book_title: 'omas kochbuch', book_page: '1' },
+				{ name: 'B', book_title: 'Anderes', book_page: '2' }
+			]);
+			const report = await runImport(t.db, home, rows, { dryRun: false, mode: 'merge' });
+			expect(report.rows.map((r) => r.conflicts)).toEqual([[], ['book_title']]);
+			expect(report.newBooks).toEqual([]);
+			expect(await mealsOf(home)).toMatchObject([
+				{ book_id: stored, book_page: '1' },
+				{ book_id: stored, book_page: null }
+			]);
+		});
+
+		it('skip creates no cookbook for a row that is not written', async () => {
+			for (const name of ['A', 'B', 'C']) await addMeal(home, { name });
+			const report = await runImport(t.db, home, file, { dryRun: false });
+			expect(report.newBooks).toEqual([]);
+			expect(await booksOf(home)).toEqual([]);
+		});
+
+		it('a title that folds to nothing is an error of its row', async () => {
+			const report = await runImport(t.db, home, agentFile([{ name: 'A', book_title: '\u0301' }]));
+			expect(report.errors).toMatchObject([{ section: 'meals', index: 0, label: 'A' }]);
 		});
 	});
 
@@ -419,7 +493,7 @@ describe('agent import', () => {
 		});
 		expect(report.counts.new).toBe(2);
 		expect(report.newTags).toEqual(['Nudeln', 'Italienisch', 'Suppe']);
-		expect(await getMeal(t.db, other, theirs)).toMatchObject({ notes: null, book_title: null });
+		expect(await getMeal(t.db, other, theirs)).toMatchObject({ notes: null, book: null });
 		expect(await mealsOf(other)).toHaveLength(1);
 		expect(await mealsOf(home)).toHaveLength(2);
 		expect(await t.db.select().from(tag).where(eq(tag.household_id, other))).toEqual([foreign]);
@@ -740,7 +814,7 @@ describe('what the app exports', () => {
 			{
 				name: long('Name'),
 				notes: notesFromMarkdown(long('Notiz').repeat(50)),
-				book_title: long('Buch'),
+				book_id: await addBook(home, long('Buch'), long('Autor')),
 				book_page: long('Seite'),
 				// Two spellings of one link stay two links.
 				urls: ['https://a.de/x', 'https://www.a.de/x/', `https://a.de/${long('u')}`].concat(
@@ -776,6 +850,7 @@ describe('what the app exports', () => {
 		const report = await runImport(t.db, other, JSON.stringify(exported), { dryRun: false });
 		expect(report).toMatchObject({ applied: true, error: null, errors: [] });
 		expect(exported.meals).toHaveLength(4);
+		expect(exported.books).toHaveLength(1);
 		expect(exported.tags.find((x) => x.name === 'Kurz')!.aliases).toHaveLength(2);
 
 		/** The ids are new: replace each by what identifies its row. */
@@ -798,6 +873,17 @@ describe('what the app exports', () => {
 		const [reused] = await t.db.select().from(tag).where(eq(tag.normalized, 'italienisch'));
 		const [category] = await t.db.select().from(tagCategory);
 		expect(reused).toMatchObject({ name: 'italienisch', category_id: category.id });
+	});
+
+	it('gives a reused cookbook the author of the backup', async () => {
+		await addBook(home, 'omas kochbuch');
+		await addBook(home, 'Noch ungenutzt', 'Bleibt');
+		const report = await runImport(t.db, home, fixture('backup.json'), { dryRun: false });
+		expect(report.newBooks).toEqual([]);
+		expect(await booksOf(home)).toEqual([
+			['Noch ungenutzt', 'Bleibt', 0],
+			['omas kochbuch', 'Oma', 1]
+		]);
 	});
 
 	it('leaves archived meals out of the meals file', async () => {

@@ -3,6 +3,10 @@
 	"version": 1,
 	"kind": "backup",
 	"exported_at": "2026-12-20T10:00:00.000Z",
+	"books": [
+		{ "title": "Omas Kochbuch", "author": "Oma" },
+		{ "title": "Noch ungenutzt", "author": null }
+	],
 	"categories": [{ "id": "c1", "name": "Küche" }],
 	"tags": [
 		{ "id": "t1", "name": "Italienisch", "category_id": "c1", "aliases": ["Italien"] },

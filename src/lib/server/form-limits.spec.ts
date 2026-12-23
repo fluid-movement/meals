@@ -1,11 +1,28 @@
 // Limits for typed text, tried through the form actions: every way in refuses, and undo does not.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { de, t } from '#lib/i18n/de.ts';
-import { MEAL_LIMITS, mealSchema, TAG_NAME_MAX, WISH_NOTE_MAX } from '#lib/meal-schema.ts';
+import {
+	BOOK_AUTHOR_MAX,
+	MEAL_LIMITS,
+	mealSchema,
+	TAG_NAME_MAX,
+	WISH_NOTE_MAX
+} from '#lib/meal-schema.ts';
 import { actions as editMeal } from '../../routes/meals/[id]/edit/+page.server';
 import { actions as newMeal } from '../../routes/meals/new/+page.server';
+import { actions as sourceActions } from '../../routes/sources/+page.server';
 import { actions as tagActions } from '../../routes/tags/+page.server';
-import { household, meal, plannedItem, requestedMeal, tag, tagCategory, user } from './db/schema';
+import { createBook } from './books';
+import {
+	book,
+	household,
+	meal,
+	plannedItem,
+	requestedMeal,
+	tag,
+	tagCategory,
+	user
+} from './db/schema';
 import { createMeal } from './meals';
 import { planActions } from './plan-actions';
 import { createPlannedItem } from './plan';
@@ -101,6 +118,51 @@ describe('names of tags and categories', () => {
 	it('accepts a name of exactly the limit', async () => {
 		const name = 'x'.repeat(TAG_NAME_MAX);
 		expect(await tagActions.createCategory(event({ name: ` ${name} ` }))).toEqual({ ok: true });
+	});
+});
+
+describe('cookbooks', () => {
+	it('refuses a long title and author, a taken title and a blank one, each in its field', async () => {
+		const longTitle = 'x'.repeat(MEAL_LIMITS.bookTitle + 1);
+		const longAuthor = 'x'.repeat(BOOK_AUTHOR_MAX + 1);
+		expect(
+			await sourceActions.createBook(event({ title: longTitle, author: longAuthor }))
+		).toMatchObject({
+			status: 400,
+			data: {
+				errors: {
+					title: t('meals.errors.tooLong', {
+						field: de.sources.bookTitle,
+						max: MEAL_LIMITS.bookTitle
+					}),
+					author: t('meals.errors.tooLong', { field: de.sources.bookAuthor, max: BOOK_AUTHOR_MAX })
+				}
+			}
+		});
+		const e = de.sources.errors;
+		expect(await sourceActions.createBook(event({ title: ' ' }))).toMatchObject({
+			data: { errors: { title: e.blank } }
+		});
+		expect(await sourceActions.createBook(event({ title: 'Ofen' }))).toEqual({ ok: true });
+		expect(await sourceActions.createBook(event({ title: 'OFEN' }))).toMatchObject({
+			data: { errors: { title: e.conflict } }
+		});
+		expect(await test.db.select().from(book)).toHaveLength(1);
+	});
+
+	it('names a book that is gone in both meal forms and keeps the input', async () => {
+		const [theirs] = await test.db.insert(household).values({ name: 'other' }).returning();
+		const foreign = await createBook(test.db, theirs.id, { title: 'Fremd', author: null });
+		if (!foreign.ok) throw new Error(foreign.reason);
+		const fields = { name: 'Suppe', book_id: foreign.book.id, book_page: '3' };
+		const refused = {
+			status: 400,
+			data: { values: fields, errors: { book_id: de.meals.errors.bookGone } }
+		};
+		expect(await newMeal.default(event(fields))).toMatchObject(refused);
+		const id = await addMeal('Pasta');
+		expect(await editMeal.default(event(fields, { id }))).toMatchObject(refused);
+		expect((await test.db.select().from(meal)).map((row) => row.name)).toEqual(['Pasta']);
 	});
 });
 

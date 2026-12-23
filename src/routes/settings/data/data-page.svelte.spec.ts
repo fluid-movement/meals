@@ -64,6 +64,7 @@ describe('import page file', () => {
 			error: null,
 			errors: [],
 			newTags: [],
+			newBooks: [],
 			backup: null,
 			result: null,
 			counts: { new: 0, duplicate: 0, conflict: 2 },

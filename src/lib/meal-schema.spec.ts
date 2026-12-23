@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { isIsoDate } from './date';
-import { MEAL_LIMITS, mealSchema } from './meal-schema';
+import { fileMealSchema, MEAL_LIMITS, mealSchema } from './meal-schema';
 import { parseSearchFilters } from './search-filters';
 
 const parse = (input: Record<string, unknown>) => mealSchema.safeParse(input);
@@ -17,7 +17,7 @@ describe('mealSchema', () => {
 		const result = parse({
 			name: 'Pasta',
 			urls: ['', '  '],
-			book_title: '',
+			book_id: '',
 			effort: ''
 		});
 		expect(result.success).toBe(true);
@@ -56,7 +56,7 @@ describe('mealSchema', () => {
 const url = (length: number) => 'https://a.de/'.padEnd(length, 'a');
 
 const errorsOf = (input: Record<string, unknown>): Record<string, string[] | undefined> => {
-	const result = mealSchema.safeParse({ name: 'x', ...input });
+	const result = fileMealSchema.safeParse({ name: 'x', ...input });
 	return result.success ? {} : z.flattenError(result.error).fieldErrors;
 };
 

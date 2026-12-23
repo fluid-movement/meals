@@ -26,6 +26,7 @@ async function openForm(markdown: string, error?: string) {
 		target: form,
 		props: {
 			values: { ...emptyMealForm(), notes },
+			books: [],
 			errors: error ? { notes: error } : {},
 			detailsOpen: true
 		}

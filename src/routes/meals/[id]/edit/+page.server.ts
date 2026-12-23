@@ -1,11 +1,13 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { getDb } from '#lib/server/app.ts';
+import { listBooks } from '#lib/server/books.ts';
 import { householdIdOf } from '#lib/server/household.ts';
 import {
 	mealToFormValues,
 	readMealForm,
 	readPickedTags,
-	validateMealForm
+	validateMealForm,
+	type MealFormErrors
 } from '#lib/server/meal-form.ts';
 import { saveMeal } from '#lib/server/meal-save.ts';
 import { getMeal } from '#lib/server/meals.ts';
@@ -27,6 +29,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			name: t.name,
 			category_id: t.category_id
 		})),
+		books: await listBooks(db, householdId),
 		tags: await listTags(db, householdId),
 		categories: await listCategories(db, householdId)
 	};
@@ -41,8 +44,11 @@ export const actions: Actions = {
 		if (!result.ok) return fail(400, { values, picked, errors: result.errors });
 		const db = getDb();
 		const householdId = householdIdOf(locals);
-		if (!(await saveMeal(db, householdId, params.id, result.data, picked))) {
-			return fail(404, { error: de.meals.notFound });
+		const saved = await saveMeal(db, householdId, params.id, result.data, picked);
+		if (!saved.ok) {
+			if (saved.reason === 'not_found') return fail(404, { error: de.meals.notFound });
+			const errors: MealFormErrors = { book_id: de.meals.errors.bookGone };
+			return fail(400, { values, picked, errors });
 		}
 		redirect(303, `/meals/${params.id}`);
 	}

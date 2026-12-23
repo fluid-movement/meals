@@ -86,25 +86,31 @@
 		</Badge>
 	{/if}
 
-	{#if meal.urls.length > 0 || meal.book_title || meal.book_page}
+	{#if meal.urls.length > 0 || meal.book || meal.book_page}
 		<Card.Root>
 			<Card.Header>
 				<Card.Title class="flex items-center gap-2 text-lg">
-					<icons.book aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.meals.detail
+					<icons.source aria-hidden="true" class="size-5 shrink-0 text-primary" />{de.meals.detail
 						.source}
 				</Card.Title>
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-2">
-				{#if meal.book_title || meal.book_page}
+				{#if meal.book}
+					<a
+						href={resolve('/sources/books/[id]', { id: meal.book.id })}
+						class="flex min-h-11 min-w-0 items-center gap-2 font-medium text-primary underline underline-offset-4"
+					>
+						<icons.book aria-hidden="true" class="size-4 shrink-0" />
+						<span class="min-w-0 wrap-anywhere">
+							{meal.book_page
+								? t('meals.detail.book', { title: meal.book.title, page: meal.book_page })
+								: meal.book.title}
+						</span>
+					</a>
+				{:else if meal.book_page}
 					<p class="flex items-center gap-2">
 						<icons.book aria-hidden="true" class="size-4 shrink-0" />
-						{#if meal.book_title && meal.book_page}
-							{t('meals.detail.book', { title: meal.book_title, page: meal.book_page })}
-						{:else if meal.book_title}
-							{meal.book_title}
-						{:else}
-							{t('meals.detail.page', { page: meal.book_page ?? '' })}
-						{/if}
+						{t('meals.detail.page', { page: meal.book_page })}
 					</p>
 				{/if}
 				{#each meal.urls as link (link.id)}

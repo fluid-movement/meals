@@ -12,7 +12,8 @@ const formSchema = mealSchema.extend({ notes: notesInputSchema });
 export type MealFormValues = {
 	name: string;
 	urls: string[];
-	book_title: string;
+	/** The chosen cookbook's id, or ''. */
+	book_id: string;
 	book_page: string;
 	/** The document as JSON, or ''. */
 	notes: string;
@@ -26,7 +27,7 @@ export function readMealForm(form: FormData): MealFormValues {
 	return {
 		name: text('name'),
 		urls: formTexts(form, 'url'),
-		book_title: text('book_title'),
+		book_id: text('book_id'),
 		book_page: text('book_page'),
 		notes: text('notes'),
 		effort: text('effort')
@@ -58,7 +59,7 @@ export function validateMealForm(
 export function mealToFormValues(meal: {
 	name: string;
 	urls: { url: string }[];
-	book_title: string | null;
+	book_id: string | null;
 	book_page: string | null;
 	notes: JSONContent | null;
 	effort: number | null;
@@ -67,7 +68,7 @@ export function mealToFormValues(meal: {
 	return {
 		name: meal.name,
 		urls: meal.urls.map((u) => u.url),
-		book_title: str(meal.book_title),
+		book_id: str(meal.book_id),
 		book_page: str(meal.book_page),
 		notes: meal.notes ? JSON.stringify(meal.notes) : '',
 		effort: str(meal.effort)
@@ -78,7 +79,7 @@ export function emptyMealForm(prefill: { name?: string | null; url?: string | nu
 	return mealToFormValues({
 		name: prefill.name ?? '',
 		urls: prefill.url ? [{ url: prefill.url }] : [],
-		book_title: null,
+		book_id: null,
 		book_page: null,
 		notes: null,
 		effort: null

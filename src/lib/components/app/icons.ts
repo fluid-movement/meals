@@ -39,6 +39,7 @@ import HeartCrackIcon from '@lucide/svelte/icons/heart-crack';
 import HeartIcon from '@lucide/svelte/icons/heart';
 import HistoryIcon from '@lucide/svelte/icons/rotate-ccw-clock';
 import ItalicIcon from '@lucide/svelte/icons/italic';
+import LibraryIcon from '@lucide/svelte/icons/library';
 import LinkIcon from '@lucide/svelte/icons/link';
 import ListIcon from '@lucide/svelte/icons/list';
 import ListOrderedIcon from '@lucide/svelte/icons/list-ordered';
@@ -83,6 +84,7 @@ export const icons = {
 	stats: ChartColumnIcon,
 	surprise: DicesIcon,
 	tag: TagIcon,
+	source: LibraryIcon,
 	category: FolderIcon,
 	data: DatabaseIcon,
 	backup: DatabaseBackupIcon,

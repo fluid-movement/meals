@@ -257,6 +257,7 @@
 				{#if report.backup}
 					<p class="text-sm text-muted-foreground">
 						{t('data.backupCounts', {
+							books: report.backup.books,
 							categories: report.backup.categories,
 							tags: report.backup.tags,
 							aliases: report.backup.aliases,
@@ -272,6 +273,11 @@
 			{#if report.newTags.length > 0}
 				<p class="text-sm text-muted-foreground">
 					{t('data.newTags', { names: report.newTags.join(', ') })}
+				</p>
+			{/if}
+			{#if report.newBooks.length > 0}
+				<p class="text-sm text-muted-foreground">
+					{t('data.newBooks', { names: report.newBooks.join(', ') })}
 				</p>
 			{/if}
 			{#if report.errors.length > 0}

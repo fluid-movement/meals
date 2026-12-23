@@ -14,7 +14,7 @@ export function keepMealDraft(address: string, form: FormData): void {
 		values: {
 			name: text('name'),
 			urls: form.getAll('url') as string[],
-			book_title: text('book_title'),
+			book_id: text('book_id'),
 			book_page: text('book_page'),
 			notes: text('notes'),
 			effort: text('effort')

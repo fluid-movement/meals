@@ -15,6 +15,7 @@ import {
 import { MEAL_FIELDS, type MealInput } from '#lib/meal-schema.ts';
 import { sameNotes } from '#lib/notes.ts';
 import { normalizeName, normalizeUrl } from '#lib/normalize.ts';
+import { createBook, loadBookMap, updateBook } from './books';
 import type { Db } from './db/index';
 import { meal, mealUrl, plannedItem, requestedMeal } from './db/schema';
 import { householdWrite, type ReadDb } from './db/write';
@@ -46,7 +47,7 @@ export function isImportMode(value: unknown): value is ImportMode {
 	return typeof value === 'string' && (importModes as readonly string[]).includes(value);
 }
 
-const sections = ['meals', 'categories', 'tags', 'requests', 'planned_items'] as const;
+const sections = ['meals', 'books', 'categories', 'tags', 'requests', 'planned_items'] as const;
 export type ImportSection = (typeof sections)[number];
 export type ImportKind = 'meals' | 'backup';
 export type RowStatus = 'new' | 'duplicate' | 'conflict';
@@ -92,7 +93,10 @@ export type ImportReport = {
 	counts: Record<RowStatus, number>;
 	/** Tags that the import created (a dry run: would create). */
 	newTags: string[];
+	/** Cookbooks that the import created, by title. */
+	newBooks: string[];
 	backup: {
+		books: number;
 		categories: number;
 		tags: number;
 		aliases: number;
@@ -108,10 +112,10 @@ export type ImportReport = {
 const NO_MESSAGE = '\u0000';
 
 function labelOf(row: unknown): string | null {
-	if (row && typeof row === 'object' && 'name' in row && typeof row.name === 'string') {
-		return row.name.trim() || null;
-	}
-	return null;
+	if (!row || typeof row !== 'object') return null;
+	// A cookbook has a title.
+	const label = 'name' in row ? row.name : 'title' in row ? row.title : null;
+	return typeof label === 'string' ? label.trim() || null : null;
 }
 
 /** The German sentence of an issue; `path` is where it is, within its row or the file. */
@@ -167,7 +171,7 @@ function parseImport(input: string | Uint8Array): Parsed {
 // ---------- both kinds ----------
 
 /** What the two kinds report after they have written. */
-type Written = Pick<ImportReport, 'rows' | 'newTags' | 'backup'>;
+type Written = Pick<ImportReport, 'rows' | 'newTags' | 'newBooks' | 'backup'>;
 
 /** The household's tags by folded name and alias, and a way to add one; new names are collected. */
 async function openTags(tx: Db, householdId: string, newTags: string[]) {
@@ -184,6 +188,28 @@ async function openTags(tx: Db, householdId: string, newTags: string[]) {
 	};
 }
 
+/**
+ * The household's cookbooks by folded title, and a way to find or add one; new titles are collected.
+ * A cookbook that exists keeps its title and gets the author, if one is given.
+ */
+async function openBooks(tx: Db, householdId: string, newBooks: string[]) {
+	const known = await loadBookMap(tx, householdId);
+	return {
+		known,
+		async idOf(title: string, author: string | null = null): Promise<string> {
+			const found = known.get(normalizeName(title));
+			if (found && !author) return found.id;
+			const result = found
+				? await updateBook(tx, householdId, found.id, { title: found.title, author })
+				: await createBook(tx, householdId, { title, author });
+			if (!result.ok) throw new Error('import: the schema let an unusable book title through');
+			known.set(result.book.title_normalized, result.book);
+			if (!found) newBooks.push(result.book.title);
+			return result.book.id;
+		}
+	};
+}
+
 async function categoryId(tx: Db, householdId: string, name: string): Promise<string> {
 	const category = await createCategory(tx, householdId, name);
 	if (!category) throw new Error('import: the schema let an unusable category name through');
@@ -194,18 +220,22 @@ async function categoryId(tx: Db, householdId: string, name: string): Promise<st
 
 const isBlank = (value: unknown) => value === null || value === undefined || value === '';
 
-function conflictsOf(row: AgentMeal, stored: Meal): string[] {
+/** `bookId` is the stored cookbook that the row names, if there is one. */
+function conflictsOf(row: AgentMeal, stored: Meal, bookId: string | undefined): string[] {
 	const fields = [...MEAL_FIELDS, 'external_id'] as const;
 	const isSame = (field: (typeof fields)[number]) =>
 		field === 'notes' ? sameNotes(row.notes!, stored.notes!) : row[field] === stored[field];
-	const differing = fields.filter(
+	const differing: string[] = fields.filter(
 		(field) => !isBlank(row[field]) && !isBlank(stored[field]) && !isSame(field)
 	);
+	if (row.book_title && stored.book_id && stored.book_id !== bookId) {
+		differing.unshift('book_title');
+	}
 	return normalizeName(row.name) === stored.name_normalized ? differing : ['name', ...differing];
 }
 
 /** The stored meal with its gaps filled from the row, and the row's new links at the end. */
-function merged(stored: MealWithUrls, row: AgentMeal): MealInput {
+function merged(stored: MealWithUrls, row: MealInput): MealInput {
 	const urls = stored.urls.map((u) => u.url);
 	const known = new Set(urls.map(normalizeUrl));
 	for (const url of row.urls) {
@@ -217,7 +247,12 @@ function merged(stored: MealWithUrls, row: AgentMeal): MealInput {
 		field,
 		isBlank(stored[field]) ? row[field] : stored[field]
 	]);
-	return { ...(Object.fromEntries(fields) as Partial<MealInput>), name: stored.name, urls };
+	return {
+		...(Object.fromEntries(fields) as Partial<MealInput>),
+		name: stored.name,
+		book_id: stored.book_id ?? row.book_id,
+		urls
+	};
 }
 
 /**
@@ -231,7 +266,9 @@ async function importMeals(
 	mode: ImportMode
 ): Promise<Written> {
 	const newTags: string[] = [];
+	const newBooks: string[] = [];
 	const tags = await openTags(tx, householdId, newTags);
+	const books = await openBooks(tx, householdId, newBooks);
 
 	const ids = rows.flatMap((row) => row.external_id ?? []);
 	const withId = await tx
@@ -298,27 +335,41 @@ async function importMeals(
 		if (row.external_id !== undefined) usedIds.set(row.external_id, index);
 		if (!usedNames.has(name)) usedNames.set(name, index);
 		if (!stored) {
-			const id = await createMeal(tx, householdId, row, { external_id: row.external_id });
+			const input = await withBook(row);
+			const id = await createMeal(tx, householdId, input, { external_id: row.external_id });
 			await setMealTags(tx, householdId, id, await tagIdsOf(row));
 			return { ...report, status: 'new', action: 'create', match: null };
 		}
 
 		claimed.set(stored.id, index);
+		// Before the row may add its book.
+		const conflicts = conflictsOf(
+			row,
+			stored,
+			row.book_title && books.known.get(normalizeName(row.book_title))?.id
+		);
 		if (mode === 'overwrite') {
-			await updateMeal(tx, householdId, stored.id, row, row.external_id);
+			await updateMeal(tx, householdId, stored.id, await withBook(row), row.external_id);
 			await setMealTags(tx, householdId, stored.id, await tagIdsOf(row));
 		} else if (mode === 'merge') {
 			const current = await getMeal(tx, householdId, stored.id);
 			if (!current) throw new Error('import: a matched meal is gone');
 			const externalId = current.external_id ? undefined : row.external_id;
-			await updateMeal(tx, householdId, stored.id, merged(current, row), externalId);
+			// A page belongs to its book: that of another one fills no gap.
+			const added = conflicts.includes('book_title') ? { ...row, book_page: undefined } : row;
+			const input = merged(current, current.book_id ? added : await withBook(added));
+			await updateMeal(tx, householdId, stored.id, input, externalId);
 			const kept = (await getMealTags(tx, householdId, stored.id)).map((tag) => tag.id);
-			const added = (await tagIdsOf(row)).filter((id) => !kept.includes(id));
-			if (added.length > 0) await setMealTags(tx, householdId, stored.id, [...kept, ...added]);
+			const newIds = (await tagIdsOf(row)).filter((id) => !kept.includes(id));
+			if (newIds.length > 0) await setMealTags(tx, householdId, stored.id, [...kept, ...newIds]);
 		}
-		const conflicts = conflictsOf(row, stored);
 		const status = conflicts.length > 0 ? 'conflict' : 'duplicate';
 		return { ...report, status, action: mode, match: matchOf('existing', stored), conflicts };
+	}
+
+	/** The row as a meal to store, with its cookbook found or added. */
+	async function withBook(row: AgentMeal): Promise<MealInput> {
+		return { ...row, book_id: row.book_title && (await books.idOf(row.book_title)) };
 	}
 
 	/** A tag that exists keeps its category, whatever the file says. */
@@ -341,7 +392,7 @@ async function importMeals(
 	];
 	const reports: MealRowReport[] = [];
 	for (const index of order) reports[index] = await handle(index);
-	return { rows: reports, newTags, backup: null };
+	return { rows: reports, newTags, newBooks, backup: null };
 }
 
 // ---------- backup file ----------
@@ -355,11 +406,15 @@ function chunked<T>(rows: T[], size = 500): T[][] {
 
 /**
  * Restores a backup with new ids. Its meals are never matched: every row is created. Tags and
- * categories whose name exists are reused, and a reused tag gets the category of the backup.
+ * categories whose name exists are reused, and a reused tag gets the category of the backup. The
+ * same goes for cookbooks and their author.
  * Who wished and who cooks is not in the file and stays NULL.
  */
 async function importBackup(tx: Db, householdId: string, file: BackupFile): Promise<Written> {
 	const newTags: string[] = [];
+	const newBooks: string[] = [];
+	const books = await openBooks(tx, householdId, newBooks);
+	for (const row of file.books) await books.idOf(row.title, row.author);
 	const tags = await openTags(tx, householdId, newTags);
 	const categoryIds = new Map<string, string>();
 	for (const c of file.categories) {
@@ -385,7 +440,8 @@ async function importBackup(tx: Db, householdId: string, file: BackupFile): Prom
 
 	const mealIds = new Map<string, string>();
 	for (const row of file.meals) {
-		const id = await createMeal(tx, householdId, row, {
+		const input = { ...row, book_id: row.book_title && (await books.idOf(row.book_title)) };
+		const id = await createMeal(tx, householdId, input, {
 			external_id: row.external_id,
 			liked: row.liked,
 			archived_at: row.archived_at ? new Date(row.archived_at) : null,
@@ -436,7 +492,9 @@ async function importBackup(tx: Db, householdId: string, file: BackupFile): Prom
 			conflicts: []
 		})),
 		newTags,
+		newBooks,
 		backup: {
+			books: file.books.length,
 			categories: file.categories.length,
 			tags: file.tags.length,
 			aliases: file.tags.reduce((n, row) => n + row.aliases.length, 0),
@@ -461,6 +519,7 @@ export function refusedImport(error: string | null, mode: ImportMode, dryRun: bo
 		rows: [],
 		counts: { new: 0, duplicate: 0, conflict: 0 },
 		newTags: [],
+		newBooks: [],
 		backup: null,
 		result: null
 	};

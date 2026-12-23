@@ -15,6 +15,7 @@ export const de = {
 		stats: 'Statistik',
 		surprise: 'Überrasch uns',
 		tags: 'Tags',
+		sources: 'Quellen',
 		data: 'Daten',
 		logout: 'Abmelden',
 		theme: 'Darstellung',
@@ -84,8 +85,10 @@ export const de = {
 			urlPlaceholder: 'https://…',
 			addUrl: 'Link hinzufügen',
 			removeUrl: 'Link entfernen',
-			bookTitle: 'Kochbuch',
-			bookTitlePlaceholder: 'z. B. Jamie kocht',
+			book: 'Kochbuch',
+			bookNone: 'Kein Kochbuch',
+			booksEmpty: 'Du hast noch keine Kochbücher.',
+			booksAdd: 'Unter Quellen anlegen',
 			bookPage: 'Seite',
 			effort: 'Aufwand',
 			effortNone: 'Egal',
@@ -130,6 +133,7 @@ export const de = {
 		errors: {
 			nameRequired: 'Gib dem Gericht einen Namen.',
 			url: 'Bitte einen gültigen Link mit http:// oder https:// eingeben.',
+			bookGone: 'Dieses Kochbuch gibt es nicht mehr. Wähl ein anderes oder keins.',
 			effort: 'Aufwand muss 1, 2 oder 3 sein.',
 			notes: 'Die Notizen enthalten etwas, das hier nicht geht.',
 			tooLong: '{field}: höchstens {max} Zeichen.',
@@ -198,6 +202,39 @@ export const de = {
 			blank: 'Gib einen Namen ein.',
 			conflict: 'Diesen Namen gibt es schon. Führe die Tags stattdessen zusammen.',
 			notFound: 'Das gibt es nicht (mehr).'
+		}
+	},
+	sources: {
+		title: 'Quellen',
+		subtitle: 'Woher deine Gerichte kommen.',
+		booksTitle: 'Kochbücher',
+		booksEmpty: 'Noch keine Kochbücher. Trag dein erstes ein!',
+		mealCount: '{n} Gerichte',
+		mealCountOne: '1 Gericht',
+		newBook: 'Neues Kochbuch',
+		createBook: 'Kochbuch anlegen',
+		bookTitle: 'Titel',
+		bookTitlePlaceholder: 'z. B. Jamie kocht',
+		bookAuthor: 'Autor/in',
+		bookAuthorLabel: 'Autor/in (optional)',
+		editTitle: 'Kochbuch bearbeiten',
+		editLabel: 'Kochbuch „{name}“ bearbeiten',
+		deleteLabel: 'Kochbuch „{name}“ löschen',
+		deleteTitle: 'Kochbuch löschen?',
+		deleteText:
+			'„{name}“ steht bei {n} Gerichten. Die Gerichte bleiben, verlieren aber Kochbuch und Seite.',
+		deleteTextOne:
+			'„{name}“ steht bei 1 Gericht. Das Gericht bleibt, verliert aber Kochbuch und Seite.',
+		deleteTextNone: '„{name}“ steht bei keinem Gericht.',
+		deleteArchived: 'Davon im Archiv: {n}.',
+		bookEmptyTitle: 'Noch nichts daraus gekocht',
+		bookEmptyText: 'Wähl dieses Kochbuch bei einem Gericht aus, dann taucht es hier auf.',
+		saved: 'Gespeichert.',
+		deleted: 'Gelöscht.',
+		errors: {
+			blank: 'Gib einen Titel ein.',
+			conflict: 'Dieses Kochbuch gibt es schon.',
+			notFound: 'Dieses Kochbuch gibt es nicht (mehr).'
 		}
 	},
 	plan: {
@@ -380,7 +417,7 @@ export const de = {
 		exportMealsHint: 'Aktive Gerichte mit Tags. Ideal zum Bearbeiten oder für Helferlein.',
 		exportBackup: 'Komplettes Backup',
 		exportBackupHint:
-			'Gerichte, Archiv, Herzen, Tags, Wünsche und Plan. Wer kocht und wer sich etwas gewünscht hat, ist nicht dabei.',
+			'Gerichte, Archiv, Herzen, Kochbücher, Tags, Wünsche und Plan. Wer kocht und wer sich etwas gewünscht hat, ist nicht dabei.',
 		importTitle: 'Importieren',
 		importText:
 			'Wähl eine JSON-Datei aus. Du siehst erst eine Vorschau, gespeichert wird erst nach deinem OK.',
@@ -399,9 +436,10 @@ export const de = {
 		backupNotice:
 			'Das ist ein komplettes Backup. Es wird nur in einen Haushalt ohne Gerichte eingespielt.',
 		backupCounts:
-			'{categories} Kategorien, {tags} Tags, {aliases} Aliase, {requests} Wünsche, {planned} Plan-Einträge',
+			'{books} Kochbücher, {categories} Kategorien, {tags} Tags, {aliases} Aliase, {requests} Wünsche, {planned} Plan-Einträge',
 		summary: '{new} neu · {duplicate} schon da · {conflict} mit Abweichungen',
 		newTags: 'Neue Tags: {names}',
+		newBooks: 'Neue Kochbücher: {names}',
 		status: {
 			new: 'Neu',
 			duplicate: 'Schon da',
@@ -419,6 +457,7 @@ export const de = {
 		archived: 'im Archiv',
 		sections: {
 			meals: 'Gericht',
+			books: 'Kochbuch',
 			categories: 'Kategorie',
 			tags: 'Tag',
 			requests: 'Wunsch',
@@ -434,7 +473,7 @@ export const de = {
 		overwriteConfirm: 'Überschreiben',
 		restoreTitle: 'Backup einspielen?',
 		restoreText:
-			'Gerichte, Archiv, Herzen, Tags, Wünsche und Plan werden aus der Datei übernommen. Tags, die es schon gibt, bekommen die Kategorie aus dem Backup. Das kannst du nicht rückgängig machen.',
+			'Gerichte, Archiv, Herzen, Kochbücher, Tags, Wünsche und Plan werden aus der Datei übernommen. Tags und Kochbücher, die es schon gibt, bekommen Kategorie und Autor/in aus dem Backup. Das kannst du nicht rückgängig machen.',
 		restoreConfirm: 'Einspielen',
 		done: 'Import fertig: {created} neu, {updated} aktualisiert, {skipped} übersprungen.',
 		restored: 'Backup eingespielt. Willkommen zurück!',

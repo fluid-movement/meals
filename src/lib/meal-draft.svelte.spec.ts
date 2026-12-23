@@ -14,6 +14,8 @@ function mealForm() {
 	form.append('url', 'https://a.example');
 	form.append('url', 'https://b.example');
 	form.append('effort', '2');
+	form.append('book_id', 'b1');
+	form.append('book_page', '12');
 	form.append('tag', JSON.stringify(tag));
 	return form;
 }
@@ -28,6 +30,8 @@ it('hands the input back once, and only to the same address', () => {
 		name: 'Linsensuppe',
 		urls: ['https://a.example', 'https://b.example'],
 		effort: '2',
+		book_id: 'b1',
+		book_page: '12',
 		notes: ''
 	});
 	expect(draft?.picked).toEqual([tag]);

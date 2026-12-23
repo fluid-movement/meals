@@ -8,11 +8,12 @@ installed on phones, and works on desktop too.
 ## Features
 
 - **Meals:** library with notes (a recipe with headings, lists, bold, italic and links), effort
-  and cookbook reference; tags grouped into categories; archive instead of delete. A recipe URL can
+  and a cookbook with page; tags grouped into categories; archive instead of delete. A recipe URL can
   prefill the name and suggest tags from the page's metadata.
 - **Search:** on the meals page: text, include/exclude tags, effort and liked only.
 - **Tags:** rename, merge and delete; the old name of a renamed or merged tag is kept as an alias.
   Look-alikes are offered for merging.
+- **Sources ("Quellen"):** the cookbooks with title and author, and the meals saved from each.
 - **Planner:** days with fixed slots (breakfast, lunch, dinner, snack); plan, move and copy items.
 - **Requests ("Wünsche"):** a queue of meals one of you would like to eat soon.
 - **History and likes:** what you ate is derived from the plan; meals can be hearted.
@@ -85,7 +86,7 @@ no messages.
 when a page load gets no answer, a server failure (status 500 or above, or a proxy's 404), or takes
 over 3 s. A banner then says so, until the next good answer.
 
-- **Which pages open offline:** `/plan`, `/meals` without a filter, `/meals/[id]` and `/requests`, once
+- **Which pages open offline:** `/plan`, `/meals` without a filter, `/meals/[id]`, `/sources/books/[id]` and `/requests`, once
   opened in any way; the 50 opened last are kept. A filtered `/meals` falls back to the saved
   `/meals`. Every other page gets the German offline page. A tap while offline is a full page load.
 - **How a page is saved:** as a whole, in the cache `data-pages`. After the data of such a page has
@@ -95,7 +96,7 @@ over 3 s. A banner then says so, until the next good answer.
   ends. It asks for the page's data and applies exactly that answer, only if it is good data of the
   page's own build. Otherwise the page stays as it is and shows the banner (ended session and new
   build: below); there is no retry timer. On focus only the pages above (`/meals` with any filter),
-  `/plan/[date]`, `/tags` and `/stats` refresh; the meal forms, `/surprise`, `/settings/data` and
+  `/plan/[date]`, `/tags`, `/sources` and `/stats` refresh; the meal forms, `/surprise`, `/settings/data` and
   `/login` do not.
 - **An ended session**, found by a save or a refresh, leaves the page and everything typed in place;
   a message offers the login in a new tab. The two meal forms instead go to the login on saving and

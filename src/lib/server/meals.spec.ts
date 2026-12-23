@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { emptyFilters } from '#lib/search-filters.ts';
 import { mealSchema, type MealInput } from '#lib/meal-schema.ts';
+import { createBook } from './books';
 import { household, mealUrl, requestedMeal } from './db/schema';
 import { archiveMeal, createMeal, findSameName, getMeal, restoreMeal, updateMeal } from './meals';
 import { listMeals } from './search';
@@ -40,19 +41,24 @@ describe('createMeal / getMeal', () => {
 	});
 
 	it('stores several URLs in order with normalized forms, plus book and page', async () => {
+		const added = await createBook(t.db, home, { title: 'Omas Kochbuch', author: null });
+		if (!added.ok) throw new Error(added.reason);
 		const id = await createMeal(
 			t.db,
 			home,
 			input({
 				name: 'Käsespätzle',
 				urls: ['https://www.Example.com/a/?utm_source=x', 'http://b.example/r'],
-				book_title: 'Omas Kochbuch',
+				book_id: added.book.id,
 				book_page: '42'
 			})
 		);
 		const meal = (await getMeal(t.db, home, id))!;
 		expect(meal.name_normalized).toBe('kaesespaetzle');
-		expect(meal).toMatchObject({ book_title: 'Omas Kochbuch', book_page: '42' });
+		expect(meal).toMatchObject({
+			book: { id: added.book.id, title: 'Omas Kochbuch' },
+			book_page: '42'
+		});
 		expect(meal.urls.map((u) => u.url)).toEqual([
 			'https://www.Example.com/a/?utm_source=x',
 			'http://b.example/r'
@@ -85,15 +91,10 @@ describe('updateMeal', () => {
 		expect(meal.name_normalized).toBe('pasta al forno');
 		expect(meal.urls.map((u) => u.url)).toEqual(['https://c.example']);
 
-		await updateMeal(
-			t.db,
-			home,
-			id,
-			input({ name: 'Pasta al forno', effort: 2, book_title: 'Buch' })
-		);
+		await updateMeal(t.db, home, id, input({ name: 'Pasta al forno', effort: 2, book_page: '7' }));
 		meal = (await getMeal(t.db, home, id))!;
 		expect(meal.urls).toEqual([]);
-		expect(meal).toMatchObject({ effort: 2, book_title: 'Buch' });
+		expect(meal).toMatchObject({ effort: 2, book: null, book_page: '7' });
 	});
 });
 

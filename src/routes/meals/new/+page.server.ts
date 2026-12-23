@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { getDb } from '#lib/server/app.ts';
+import { listBooks } from '#lib/server/books.ts';
 import { formText } from '#lib/server/form.ts';
 import { householdIdOf } from '#lib/server/household.ts';
 import {
@@ -12,6 +13,7 @@ import {
 import { saveMeal } from '#lib/server/meal-save.ts';
 import { findSameName } from '#lib/server/meals.ts';
 import { listCategories, listTags } from '#lib/server/tags.ts';
+import { de } from '#lib/i18n/de.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // ?url= and ?name= prefill the form (share target, planner quick-create).
@@ -19,6 +21,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const db = getDb();
 	const householdId = householdIdOf(locals);
 	return {
+		books: await listBooks(db, householdId),
 		tags: await listTags(db, householdId),
 		categories: await listCategories(db, householdId),
 		values: emptyMealForm({
@@ -49,7 +52,11 @@ export const actions: Actions = {
 			if (duplicates.length > 0) return fail(409, { values, picked, errors: noErrors, duplicates });
 		}
 
-		const id = await saveMeal(db, householdId, null, result.data, picked);
-		redirect(303, `/meals/${id}`);
+		const saved = await saveMeal(db, householdId, null, result.data, picked);
+		if (!saved.ok) {
+			const errors: MealFormErrors = { book_id: de.meals.errors.bookGone };
+			return fail(400, { values, picked, errors, duplicates: [] });
+		}
+		redirect(303, `/meals/${saved.id}`);
 	}
 };

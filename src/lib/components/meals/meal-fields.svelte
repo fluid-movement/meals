@@ -4,6 +4,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
 	import { Label } from '#lib/components/ui/label/index.js';
+	import * as Select from '#lib/components/ui/select/index.js';
 	import { resolve } from '$app/paths';
 	import { onMount, tick, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -19,12 +20,15 @@
 
 	let {
 		values,
+		books,
 		errors = {},
 		detailsOpen = false,
 		prefill = false,
 		onsuggest
 	}: {
 		values: MealFormValues;
+		/** The household's cookbooks, to choose one. */
+		books: { id: string; title: string }[];
 		errors?: MealFormErrors;
 		detailsOpen?: boolean;
 		/** Fetches page metadata for a pasted or entered link and fills empty fields (new-meal form). */
@@ -44,6 +48,20 @@
 	let name = $state(values.name);
 	// svelte-ignore state_referenced_locally
 	let effort = $state(values.effort);
+	// svelte-ignore state_referenced_locally
+	let bookId = $state(values.book_id);
+
+	// A Select item cannot have an empty value; the hidden field posts "" for it.
+	const NO_BOOK = 'none';
+	const bookOptions = $derived([
+		{ value: NO_BOOK, label: f.bookNone },
+		// After a refused save the page still lists the deleted book.
+		...books
+			.filter(({ id }) => !(errors.book_id && id === values.book_id))
+			.map(({ id, title }) => ({ value: id, label: title }))
+	]);
+	// A book deleted meanwhile is not offered: the trigger then shows "no cookbook".
+	const chosenBook = $derived(bookOptions.find((o) => o.value === bookId) ?? bookOptions[0]);
 
 	// svelte-ignore state_referenced_locally
 	let open = $state(
@@ -167,14 +185,22 @@
 	/>
 {/snippet}
 
-{#snippet bookTitleControl(control: Control)}
-	<Input
-		{...control}
-		name="book_title"
-		value={values.book_title}
-		maxlength={MEAL_LIMITS.bookTitle}
-		placeholder={f.bookTitlePlaceholder}
+{#snippet bookControl(control: Control)}
+	<input
+		type="hidden"
+		name="book_id"
+		value={chosenBook.value === NO_BOOK ? '' : chosenBook.value}
 	/>
+	<Select.Root type="single" bind:value={() => chosenBook.value, (v) => (bookId = v)}>
+		<Select.Trigger {...control} class="w-full min-w-0">
+			<span data-slot="select-value" class="min-w-0 truncate">{chosenBook.label}</span>
+		</Select.Trigger>
+		<Select.Content>
+			{#each bookOptions as option (option.value)}
+				<Select.Item value={option.value} label={option.label} />
+			{/each}
+		</Select.Content>
+	</Select.Root>
 {/snippet}
 
 {#snippet bookPageControl(control: Control)}
@@ -250,8 +276,23 @@
 			</Button>
 		</fieldset>
 
-		<div class="grid grid-cols-[1fr_6rem] gap-3">
-			{@render field('meal-book-title', f.bookTitle, errors.book_title, bookTitleControl)}
+		<div class="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+			{#if books.length > 0}
+				{@render field('meal-book', f.book, errors.book_id, bookControl)}
+			{:else}
+				<div class="flex min-w-0 flex-col gap-2">
+					<p class="text-sm leading-none font-medium">{f.book}</p>
+					<p class="text-sm text-muted-foreground">
+						{f.booksEmpty}
+						<a
+							href={resolve('/sources')}
+							class="flex min-h-11 items-center font-medium text-primary underline underline-offset-4"
+						>
+							{f.booksAdd}
+						</a>
+					</p>
+				</div>
+			{/if}
 			{@render field('meal-book-page', f.bookPage, errors.book_page, bookPageControl)}
 		</div>
 

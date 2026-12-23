@@ -13,6 +13,7 @@ export const moreNav = [
 	{ href: '/stats', label: de.nav.stats, icon: icons.stats },
 	{ href: '/surprise', label: de.nav.surprise, icon: icons.surprise },
 	{ href: '/tags', label: de.nav.tags, icon: icons.tag },
+	{ href: '/sources', label: de.nav.sources, icon: icons.source },
 	{ href: '/settings/data', label: de.nav.data, icon: icons.data }
 ] as const;
 

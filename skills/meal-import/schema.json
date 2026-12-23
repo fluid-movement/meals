@@ -21,6 +21,23 @@
 					"format": "date-time",
 					"pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
 				},
+				"books": {
+					"default": [],
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"title": {
+								"type": "string",
+								"minLength": 1
+							},
+							"author": {
+								"type": ["string", "null"]
+							}
+						},
+						"required": ["title"]
+					}
+				},
 				"categories": {
 					"default": [],
 					"type": "array",
@@ -92,9 +109,6 @@
 									"format": "uri"
 								}
 							},
-							"book_title": {
-								"type": "string"
-							},
 							"book_page": {
 								"type": "string"
 							},
@@ -102,6 +116,9 @@
 								"type": "integer",
 								"minimum": 1,
 								"maximum": 3
+							},
+							"book_title": {
+								"type": "string"
 							},
 							"notes": {
 								"type": "object",
@@ -247,10 +264,6 @@
 									"format": "uri"
 								}
 							},
-							"book_title": {
-								"type": "string",
-								"maxLength": 300
-							},
 							"book_page": {
 								"type": "string",
 								"maxLength": 100
@@ -259,6 +272,10 @@
 								"type": "integer",
 								"minimum": 1,
 								"maximum": 3
+							},
+							"book_title": {
+								"type": "string",
+								"maxLength": 300
 							},
 							"notes": {
 								"description": "Plain text or markdown.",

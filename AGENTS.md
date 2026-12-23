@@ -36,6 +36,7 @@ Touch size (`size="touch"`) and `press` are the `Button` default; do not repeat 
 - Every write to household data goes through `householdWrite` (`src/lib/server/db/write.ts`): one transaction under the household's lock, with no other application lock and no row lock. Data functions take `ReadDb`.
 - One submit is one transaction, and a result with `ok: false` leaves nothing behind.
 - There is one query builder for lists of meals: `listMeals` in `src/lib/server/search.ts` (library, archive, planner picker, suggestions).
+- Cookbooks are found by title only through `src/lib/server/books.ts`; a meal stores `book_id`, only files carry `book_title`.
 - The import writes meals and tags through the same functions as the forms; its dry run is the real run, rolled back. Two meals are the same by import ID or name (`findSameName`, active before archived), never by link.
 
 ## Forms

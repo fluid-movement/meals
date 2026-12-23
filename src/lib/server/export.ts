@@ -14,6 +14,7 @@ import { MEAL_FIELDS } from '#lib/meal-schema.ts';
 import { notesText } from '#lib/notes.ts';
 import type { Db } from './db/index';
 import {
+	book,
 	meal,
 	mealTag,
 	mealUrl,
@@ -25,9 +26,9 @@ import {
 } from './db/schema';
 import type { ReadDb } from './db/write';
 
-type MealRow = typeof meal.$inferSelect;
+type MealRow = typeof meal.$inferSelect & { book_title: string | null };
 
-const FIELDS = [...MEAL_FIELDS, 'external_id'] as const;
+const FIELDS = ['book_title', ...MEAL_FIELDS, 'external_id'] as const;
 
 type MealFields = Pick<BackupMeal, 'name' | (typeof FIELDS)[number]>;
 
@@ -66,14 +67,20 @@ async function tagIdsByMeal(db: ReadDb, householdId: string): Promise<Map<string
 	return out;
 }
 
-function listMealRows(db: ReadDb, householdId: string, activeOnly: boolean): Promise<MealRow[]> {
-	return db
-		.select()
+async function listMealRows(
+	db: ReadDb,
+	householdId: string,
+	activeOnly: boolean
+): Promise<MealRow[]> {
+	const rows = await db
+		.select({ meal, book_title: book.title })
 		.from(meal)
+		.leftJoin(book, and(eq(book.id, meal.book_id), eq(book.household_id, householdId)))
 		.where(
 			and(eq(meal.household_id, householdId), activeOnly ? isNull(meal.archived_at) : undefined)
 		)
 		.orderBy(asc(meal.name_normalized), asc(meal.created_at), asc(meal.id));
+	return rows.map((row) => ({ ...row.meal, book_title: row.book_title }));
 }
 
 /** Every export reads one consistent snapshot of the household. */
@@ -134,6 +141,11 @@ export function exportBackup(db: Db, householdId: string, now: Date): Promise<Ba
 		}
 		const urls = await urlsByMeal(tx, householdId);
 		const tagIds = await tagIdsByMeal(tx, householdId);
+		const books = await tx
+			.select({ title: book.title, author: book.author })
+			.from(book)
+			.where(eq(book.household_id, householdId))
+			.orderBy(asc(book.title_normalized), asc(book.id));
 		const categories = await tx
 			.select({ id: tagCategory.id, name: tagCategory.name })
 			.from(tagCategory)
@@ -175,6 +187,7 @@ export function exportBackup(db: Db, householdId: string, now: Date): Promise<Ba
 			version: VERSION,
 			kind: 'backup',
 			exported_at: now.toISOString(),
+			books,
 			categories,
 			tags: tags.map((t) => ({ ...t, aliases: aliases.get(t.id) ?? [] })),
 			meals: meals.map((m) => ({

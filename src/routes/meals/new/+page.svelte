@@ -73,6 +73,7 @@
 	{#key form ?? draft}
 		<MealFields
 			{values}
+			books={data.books}
 			errors={form?.errors}
 			prefill
 			onsuggest={(tags: TagSuggestion[]) => (suggestions = tags)}

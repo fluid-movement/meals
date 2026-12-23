@@ -7,10 +7,11 @@ export const MAX_SAVED = 50;
 export const opensOffline = ({ pathname, search }: { pathname: string; search: string }) =>
 	(pathname === '/meals' && !search) ||
 	/^\/(plan|requests)$/.test(pathname) ||
-	/^\/meals\/(?!new$|__data\.json$)[^/]+$/.test(pathname);
+	/^\/meals\/(?!new$|__data\.json$)[^/]+$/.test(pathname) ||
+	/^\/sources\/books\/[^/]+$/.test(pathname);
 
 /** Pages reloaded on focus: never one with a form, and not the random /surprise. */
 export const refreshesOnFocus = ({ pathname }: { pathname: string }) =>
-	opensOffline({ pathname, search: '' }) || /^\/(tags|stats|plan\/[^/]+)$/.test(pathname);
+	opensOffline({ pathname, search: '' }) || /^\/(tags|sources|stats|plan\/[^/]+)$/.test(pathname);
 
 export const filesOf = (build: string) => `static-${build}`;

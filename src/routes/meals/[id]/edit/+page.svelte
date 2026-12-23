@@ -67,7 +67,7 @@
 	     invalidation. -->
 	{#key data.id}
 		{#key form ?? draft}
-			<MealFields {values} errors={form?.errors} detailsOpen />
+			<MealFields {values} books={data.books} errors={form?.errors} detailsOpen />
 			<TagPicker
 				selected={picked}
 				tags={data.tags}
