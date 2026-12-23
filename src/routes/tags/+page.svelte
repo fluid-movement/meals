@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
 	import EmptyState from '#lib/components/app/empty-state.svelte';
 	import PageHeader from '#lib/components/app/page-header.svelte';
@@ -12,7 +13,9 @@
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
 	import { TAG_NAME_MAX } from '#lib/meal-schema.ts';
+	import { emptyFilters, serializeSearchFilters } from '#lib/search-filters.ts';
 	import { submitForm, toastGone } from '#lib/submit-form.ts';
+	import { groupTags } from '#lib/tag-groups.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -74,9 +77,24 @@
 
 	const s = de.tags;
 	const tagById = $derived(new Map(data.tags.map((x) => [x.id, x])));
-	const categoryName = (id: string | null) =>
-		data.categories.find((c) => c.id === id)?.name ?? s.noCategory;
+	const groups = $derived(groupTags(data.tags, data.categories));
 	const count = (n: number) => (n === 1 ? s.mealCountOne : t('tags.mealCount', { n }));
+
+	/** Active and archived meals apart, as the library shows only one of the two. */
+	function counts(tag: Tag) {
+		if (tag.archived_count === 0) return count(tag.meal_count);
+		const archived = t('tags.archivedCount', { n: tag.archived_count });
+		const active = tag.meal_count - tag.archived_count;
+		return active === 0 ? archived : `${count(active)} · ${archived}`;
+	}
+
+	/** The query of the library filtered by the tag: the archive if it has no active meal. */
+	const mealsQuery = (tag: Tag) =>
+		serializeSearchFilters({
+			...emptyFilters,
+			inc: [tag.id],
+			archived: tag.meal_count === tag.archived_count
+		}).toString();
 
 	/** The entity of the dialog is no longer in the data. */
 	const gone = $derived.by(() => {
@@ -175,60 +193,79 @@
 {#if data.tags.length === 0}
 	<EmptyState icon={icons.tag} title={s.emptyTitle} text={s.emptyText} />
 {:else}
-	<ul class="flex flex-col gap-2">
-		{#each data.tags as tag (tag.id)}
-			<li class="flex flex-col gap-2 card-surface">
-				<div class="flex flex-nowrap items-center justify-between gap-2">
-					<div class="min-w-0">
-						<p class="font-display text-lg font-semibold">{tag.name}</p>
-						<p class="text-sm text-muted-foreground">
-							{categoryName(tag.category_id)} · {count(tag.meal_count)}
-						</p>
-						{#if tag.aliases.length > 0}
-							<p class="text-sm text-muted-foreground">
-								{t('tags.aliases', { names: tag.aliases.join(', ') })}
-							</p>
-						{/if}
-					</div>
-					<div class="flex shrink-0 gap-1">
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-touch"
-							aria-label={t('tags.renameLabel', { name: tag.name })}
-							onclick={() => openRename(tag)}
-						>
-							<icons.edit aria-hidden="true" class="size-5" />
-						</Button>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-touch"
-							aria-label={t('tags.mergeLabel', { name: tag.name })}
-							disabled={data.tags.length < 2}
-							onclick={() =>
-								openDialog({
-									kind: 'merge',
-									source: tag,
-									target: data.tags.find((x) => x.id !== tag.id)!
-								})}
-						>
-							<icons.merge aria-hidden="true" class="size-5" />
-						</Button>
-						<Button
-							type="button"
-							variant="ghost"
-							size="icon-touch"
-							aria-label={t('tags.deleteLabel', { name: tag.name })}
-							onclick={() => openDialog({ kind: 'delete', tag })}
-						>
-							<icons.delete aria-hidden="true" class="size-5" />
-						</Button>
-					</div>
-				</div>
-			</li>
+	<div class="flex flex-col gap-6">
+		{#each groups as group (group.key ?? 'none')}
+			<section class="flex flex-col gap-2">
+				<h2 class="font-display text-xl font-semibold wrap-anywhere">{group.label}</h2>
+				<ul class="flex flex-col gap-2">
+					{#each group.tags as tag (tag.id)}
+						<li class="flex flex-col gap-2 card-surface">
+							<div class="flex flex-nowrap items-center justify-between gap-2">
+								<div class="min-w-0 flex-1 wrap-anywhere">
+									{#if tag.meal_count > 0}
+										<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
+										<a
+											href="{resolve('/meals')}?{mealsQuery(tag)}"
+											class="press flex min-h-11 items-center gap-2 rounded-card-inner outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+										>
+											<span class="min-w-0">{@render label(tag)}</span>
+											<icons.next
+												aria-hidden="true"
+												class="size-5 shrink-0 text-muted-foreground"
+											/>
+										</a>
+										<!-- eslint-enable svelte/no-navigation-without-resolve -->
+									{:else}
+										{@render label(tag)}
+									{/if}
+									{#if tag.aliases.length > 0}
+										<p class="text-sm text-muted-foreground">
+											{t('tags.aliases', { names: tag.aliases.join(', ') })}
+										</p>
+									{/if}
+								</div>
+								<div class="flex shrink-0 gap-1">
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-touch"
+										aria-label={t('tags.renameLabel', { name: tag.name })}
+										onclick={() => openRename(tag)}
+									>
+										<icons.edit aria-hidden="true" class="size-5" />
+									</Button>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-touch"
+										aria-label={t('tags.mergeLabel', { name: tag.name })}
+										disabled={data.tags.length < 2}
+										onclick={() =>
+											openDialog({
+												kind: 'merge',
+												source: tag,
+												target: data.tags.find((x) => x.id !== tag.id)!
+											})}
+									>
+										<icons.merge aria-hidden="true" class="size-5" />
+									</Button>
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-touch"
+										aria-label={t('tags.deleteLabel', { name: tag.name })}
+										onclick={() => openDialog({ kind: 'delete', tag })}
+									>
+										<icons.delete aria-hidden="true" class="size-5" />
+									</Button>
+								</div>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</section>
 		{/each}
-	</ul>
+	</div>
 {/if}
 
 <section class="mt-8 flex flex-col gap-3">
@@ -296,6 +333,11 @@
 		</div>
 	</form>
 </section>
+
+{#snippet label(tag: Tag)}
+	<span class="block font-display text-lg font-semibold">{tag.name}</span>
+	<span class="block text-sm text-muted-foreground">{counts(tag)}</span>
+{/snippet}
 
 {#snippet errorLine(error: string, id: string)}
 	{#if error}

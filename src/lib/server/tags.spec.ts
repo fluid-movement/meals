@@ -209,6 +209,23 @@ describe('setMealTags / listTags / deleteTag', () => {
 		expect(await t.db.select().from(tagAlias)).toHaveLength(0);
 	});
 
+	it('counts active and archived meals of the household', async () => {
+		const id = await tagId(home, 'Pasta');
+		const empty = await tagId(home, 'Leer');
+		const foreign = await tagId(other, 'Pasta');
+		for (const name of ['A', 'B', 'C']) {
+			await setMealTags(t.db, home, await addMeal(home, name), [id]);
+		}
+		await setMealTags(t.db, other, await addMeal(other, 'D'), [foreign]);
+		await t.db.update(meal).set({ archived_at: new Date() }).where(eq(meal.name, 'A'));
+		await t.db.update(meal).set({ archived_at: new Date() }).where(eq(meal.name, 'D'));
+		const counts = (await listTags(t.db, home)).map((x) => [x.id, x.meal_count, x.archived_count]);
+		expect(counts).toEqual([
+			[empty, 0, 0],
+			[id, 3, 1]
+		]);
+	});
+
 	it('lists only the household tags', async () => {
 		await tagId(home, 'Pasta');
 		await tagId(other, 'Reis');

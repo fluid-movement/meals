@@ -16,7 +16,8 @@
 	import { icons } from '#lib/components/app/icons.ts';
 	import { clientToday } from '#lib/client-today.svelte.ts';
 	import { de, t } from '#lib/i18n/de.ts';
-	import { filterCount, isFiltered } from '#lib/search-filters.ts';
+	import { chip } from '#lib/components/app/chip.ts';
+	import { filterCount, isFiltered, withTagState } from '#lib/search-filters.ts';
 	import { submitForm } from '#lib/submit-form.ts';
 	import { urlFilters } from '#lib/url-filters.svelte.ts';
 	import type { PageProps } from './$types';
@@ -29,6 +30,12 @@
 	const filters = urlFilters('/meals', () => data.filters);
 	const { inputs } = filters;
 	const count = $derived(filterCount(filters.current));
+	// The tags that filter the list, to be seen and removed also while the filters are closed.
+	const tagFilters = $derived(
+		data.tags
+			.map((tag) => ({ ...tag, excluded: filters.current.exc.includes(tag.id) }))
+			.filter((tag) => tag.excluded || filters.current.inc.includes(tag.id))
+	);
 
 	const archived = $derived(data.filters.archived);
 	const filtered = $derived(isFiltered(data.filters));
@@ -101,6 +108,34 @@
 				</Button>
 			{/if}
 		</div>
+		{#if tagFilters.length > 0}
+			<ul class="flex flex-wrap gap-2 pt-3" aria-label={de.search.tagFilters}>
+				{#each tagFilters as tag (tag.id)}
+					<li class="max-w-full">
+						<button
+							type="button"
+							class={[
+								chip,
+								'max-w-full wrap-anywhere',
+								tag.excluded
+									? 'border-destructive bg-destructive/10 line-through hover:bg-destructive/10'
+									: 'border-primary bg-primary/15 hover:bg-primary/15'
+							]}
+							aria-label={t(tag.excluded ? 'search.removeExclude' : 'search.removeInclude', {
+								name: tag.name
+							})}
+							onclick={() => filters.change((f) => withTagState(f, tag.id, 'neutral'))}
+						>
+							{#if tag.excluded}
+								<icons.exclude aria-hidden="true" class="size-4 shrink-0" />
+							{/if}
+							{tag.name}
+							<icons.remove aria-hidden="true" class="size-4 shrink-0" />
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 		<Collapsible.Content class="flex flex-col gap-5 pt-4 pb-2">
 			<FilterPanel
 				{filters}

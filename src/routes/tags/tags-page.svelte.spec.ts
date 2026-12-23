@@ -19,7 +19,8 @@ const tag = (id: string, name: string) => ({
 	name,
 	category_id: null,
 	meal_count: 1,
-	aliases: []
+	archived_count: 0,
+	aliases: [] as string[]
 });
 const data = {
 	tags: [tag('t1', 'Scharf'), tag('t2', 'Mild')],
@@ -154,4 +155,29 @@ it('keeps both names of a merge while it closes after the merged tag is gone', a
 	await expect.element(dialog().getByText(text)).toBeVisible();
 	await expect.element(dialog().getByText(t('tags.mergeAffected', { n: 1 }))).toBeVisible();
 	release();
+});
+
+it('links a tag to the library, to the archive if it has only archived meals', async () => {
+	await view.rerender({
+		data: {
+			...data,
+			categories: [{ id: 'c1', name: 'Küche' }],
+			tags: [
+				{ ...tag('a', 'Alt'), meal_count: 2, archived_count: 2 },
+				{ ...tag('g', 'Gemischt'), meal_count: 4, archived_count: 1, category_id: 'c1' },
+				{ ...tag('l', 'Leer'), meal_count: 0 }
+			]
+		}
+	} as never);
+	const link = (name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
+	await expect.element(link('Gemischt')).toHaveAttribute('href', '/meals?inc=g');
+	const both = `${t('tags.mealCount', { n: 3 })} · ${t('tags.archivedCount', { n: 1 })}`;
+	await expect.element(link('Gemischt')).toHaveTextContent(`Gemischt ${both}`);
+	await expect.element(link('Alt')).toHaveAttribute('href', '/meals?inc=a&archived=1');
+	await expect.element(link('Alt')).toHaveTextContent(`Alt ${t('tags.archivedCount', { n: 2 })}`);
+	await expect.element(page.getByText('Leer', { exact: true })).toBeVisible();
+	await expect.element(link('Leer')).not.toBeInTheDocument();
+	// Category by category, those without one last.
+	const headings = [...document.querySelectorAll('h2')].map((h) => h.textContent?.trim());
+	expect(headings.slice(0, 2)).toEqual(['Küche', de.tags.picker.uncategorized]);
 });

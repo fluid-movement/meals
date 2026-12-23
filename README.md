@@ -11,8 +11,9 @@ installed on phones, and works on desktop too.
   and a cookbook with page; tags grouped into categories; archive instead of delete. A recipe URL can
   prefill the name and suggest tags from the page's metadata.
 - **Search:** on the meals page: text, include/exclude tags, effort and liked only.
-- **Tags:** rename, merge and delete; the old name of a renamed or merged tag is kept as an alias.
-  Look-alikes are offered for merging.
+- **Tags:** the meal form shows all tags to tap, and one field finds or creates one; the tags page
+  opens a tag's meals in the library. Rename, merge and delete; the old name of a renamed or merged
+  tag is kept as an alias. Look-alikes are offered for merging.
 - **Sources ("Quellen"):** the cookbooks with title and author, the websites
   recognised from the links, and the meals saved from each.
 - **Planner:** days with fixed slots (breakfast, lunch, dinner, snack); plan, move and copy items.

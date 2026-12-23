@@ -13,7 +13,9 @@ export type TagListItem = {
 	name: string;
 	category_id: string | null;
 	aliases: string[];
+	/** All meals with the tag, the archived ones included. */
 	meal_count: number;
+	archived_count: number;
 };
 export type MealTag = Pick<Tag, 'id' | 'name' | 'category_id'>;
 
@@ -244,7 +246,7 @@ export async function mergeTags(
 	});
 }
 
-/** All tags of the household with aliases and the number of meals using them. */
+/** All tags of the household with aliases and the numbers of meals using them. */
 export async function listTags(db: ReadDb, householdId: string): Promise<TagListItem[]> {
 	const tags = await db
 		.select({ id: tag.id, name: tag.name, category_id: tag.category_id })
@@ -254,11 +256,13 @@ export async function listTags(db: ReadDb, householdId: string): Promise<TagList
 	const counts = new Map(
 		(
 			await db
-				.select({ tag_id: mealTag.tag_id, n: count() })
+				// count() of a column skips nulls, so the second one counts the archived meals.
+				.select({ tag_id: mealTag.tag_id, n: count(), archived: count(meal.archived_at) })
 				.from(mealTag)
+				.innerJoin(meal, and(eq(meal.id, mealTag.meal_id), eq(meal.household_id, householdId)))
 				.where(eq(mealTag.household_id, householdId))
 				.groupBy(mealTag.tag_id)
-		).map((r) => [r.tag_id, r.n])
+		).map((r) => [r.tag_id, r])
 	);
 	const aliases = new Map<string, string[]>();
 	for (const a of await db
@@ -271,7 +275,8 @@ export async function listTags(db: ReadDb, householdId: string): Promise<TagList
 	return tags.map((t) => ({
 		...t,
 		aliases: aliases.get(t.id) ?? [],
-		meal_count: counts.get(t.id) ?? 0
+		meal_count: counts.get(t.id)?.n ?? 0,
+		archived_count: counts.get(t.id)?.archived ?? 0
 	}));
 }
 
