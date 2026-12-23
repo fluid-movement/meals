@@ -1,0 +1,1 @@
+Hat: lucide chef-hat (`icons.brand`), cream #fffaed on the primary red #c9241b (light theme). Files: src/lib/assets/favicon.svg, static/icons/, static/apple-touch-icon.png. File names stay, so manifest and route guard stay as they are.
