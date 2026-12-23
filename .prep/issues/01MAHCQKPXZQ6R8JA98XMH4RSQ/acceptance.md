@@ -1,0 +1,4 @@
+- [x] Test: saving, changing and importing meals assigns the websites; a meal with two links to one site counts once; archived meals and other households do not count; a website without active meals is not listed
+- [x] Checker at 375px and desktop, both themes: paste a link into a new meal, save, and see its website under Quellen with this meal, without a reload on the production build
+- [x] The meal form has no new field; pnpm check, lint, test:unit --run and test:e2e pass
+- [x] Test: the host is the same with www, upper case and a user name; a port and a subdomain count

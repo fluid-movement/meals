@@ -1,0 +1,5 @@
+- [x] Test: create, change, delete and list cookbooks within one household; a foreign or deleted book_id saves nothing; a same title is refused; deleting clears book and page of its meals
+- [x] Checker at 375px and desktop, both themes: add a cookbook under Quellen, select it with a page in the meal form, see it on the meal page, in the list and under the cookbook, change and delete it; every change shows without a reload on the production build
+- [x] The draft across the login keeps the selected cookbook and the page; without cookbooks the form links to Quellen
+- [x] Test: a meals file with a new and a known title creates one cookbook and reports it in the dry run; a backup with authors and a cookbook without meals comes back the same
+- [x] The generated migration adds book, drops book_title and applies on a database at the previous schema; pnpm check, lint, test:unit --run and test:e2e pass

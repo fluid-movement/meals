@@ -1,4 +1,4 @@
-- [ ] Test: a document with headings, nested and numbered lists, bold, italic and links is saved, loaded, shown, exported in a backup and restored unchanged; the search finds a word in it
-- [ ] Test: a document from the client with an unknown node or a link that is not http(s) is refused or shown without the link; no {@html}
-- [ ] The meals import reads markdown notes; a table or HTML in them arrives as text with no word lost
-- [ ] The code that only served the markdown round trip is gone (escaping, comparison on load, plain-textarea fallback)
+- [x] Test: a document with headings, nested and numbered lists, bold, italic and links is saved, loaded, shown, exported in a backup and restored unchanged; the search finds a word in it
+- [x] Test: a document from the client with an unknown node or a link that is not http(s) is refused or shown without the link; no {@html}
+- [x] The meals import reads markdown notes; a table or HTML in them arrives as text with no word lost
+- [x] The code that only served the markdown round trip is gone (escaping, comparison on load, plain-textarea fallback)

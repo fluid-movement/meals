@@ -486,3 +486,31 @@
 * [List items are written by our own code](/decisions/01MAH8WXAVS5VKKEQWSXNG8Z67.md) - Tiptap does not indent the second line of a list item.
 * [A fixed-seed random test is committed](/decisions/01MAH8WXB07NC9CNDA5WJTR5XK.md) - It writes 1,500 random documents, reads them back and compares words and formatting, in about 0.8 s.
 * [Notes are stored as the editor's document (JSON), markdown is import only](/decisions/01MAH9YNE5YRV19CCEMY3W4Z9A.md) - The app is still in development and the data format is free (user, 2026-12-23). Storing markdown behind a WYSIWYG field caused every bug of the first version.
+* [`src/lib/notes.ts` is the only module that brings the editor](/decisions/01MAHAENMFY9HYKYAYBYTW8P7A.md) - Formats, document check, text for search and limits, markdown reading.
+* [The export of meals holds notes as plain text](/decisions/01MAHAENMQCN5AS76FF1N4PE7F.md) - Simplest, and markdown is never written.
+* [Formats the editor does not have are switched off in the markdown reader](/decisions/01MAHAENMZYV19D6G4G8JHZECF.md) - Tables, HTML, code and quotes then stay text by themselves.
+* [The heading button follows Tiptap's default](/decisions/01MAHAENN7WHJ1M682AMGKK4ZM.md) - It turns the whole paragraph into a heading, including lines joined by a line break; before, only the current line.
+* [Pasted HTML tables still use the plain version of the clipboard](/decisions/01MAHAENNEQ3GENCHSMG2TQVJC.md) - One condition; otherwise the cells of ingredient tables run together.
+* [Meal pictures go entirely, also the automatic ones](/decisions/01MAHCR4KPJW1W4EVJMK0TM0VJ.md) - The user decided on 2026-12-23: not only the field Bild-Link, but no pictures in the app, and the stored links are deleted.
+* [Stored times and servings are deleted, not copied into the notes](/decisions/01MAHCR4R4F6769BK9D45M1SDM.md) - The user decided on 2026-12-23. The time filter goes with them; only the Aufwand filter stays.
+* [Unused columns leave schema.ts one release before they are dropped](/decisions/01MAHCR4X57EX3HZX0EPPAQZ3M.md) - select() reads every column in schema.ts, so a column left there would still be read by the release before the drop. The generated migration has its DROP removed; a custom migration drops the column one release later.
+* [Cookbooks have a title and an optional author and are added only under Quellen](/decisions/01MAHCR51GV8HEZ1PNEDERFFT1.md) - The user decided on 2026-12-23. The meal form only selects. The import still creates a cookbook that a file names, as files carry titles.
+* [A website is a stored row per host, found from the links](/decisions/01MAHCR566DSMBB4WP01RNH78C.md) - The user asked for an entity of its own, filled by itself. The host comes from url_normalized, so www and upper case do not matter; subdomains stay separate.
+* [Unused columns are dropped at once](/decisions/01MAHCXVRJKV0PE67FHRZ21PAX.md) - All data is ephemeral during development (the user, 2026-12-23), so no staged removal.
+* [In development: all data is ephemeral, migrations may drop or rebuild anything](/decisions/01MAHCXVXQ4P5WPB03ZPQ5RHX5.md) - The user said on 2026-12-23 that all live data may be deleted and the whole database rebuilt. No backfill, no staged column removal, no compatibility with older exports, until the user says otherwise. Replaces the first part of 01MAFMCJ92BMP00V88B2BD5ZR4; the check for skipped migrations stays.
+* [The page address is no longer passed to `parseMetadata`](/decisions/01MAHD1QPD43KMXFG7RWQ8GDTW.md) - It only served to resolve relative picture links.
+* [`FilterPanel` has no text input any more](/decisions/01MAHD1QPMQT47Z616HBJNYB7Z.md) - The minutes field was its only one, so the `enterkeyhint` prop went too.
+* [`docs/deploy.md` follows the new migration rule](/decisions/01MAHD1QPVY2MTGSYD1MSSTHPC.md) - The brief names only AGENTS.md, but the deploy guide still demanded that every migration works with the previous release.
+* [Tests that used the removed fields as samples use others](/decisions/01MAHD1QQ3FRX625Q8S4JK8Y52.md) - The import merge tests use `book_page` instead of `servings`.
+* [The delete dialog also counts archived meals](/decisions/01MAHDV0ZXH7MF0YXAQC227CDE.md) - The list counts active meals only, by the same rule as the list of a book.
+* [On merge, the page of another cookbook fills no gap](/decisions/01MAHDV104T7EK9GF0P3AA2GVM.md) - Merge fills field by field.
+* [A restored backup gives an existing cookbook its author](/decisions/01MAHDV10BXVS6JF4Q4SEAJFDK.md) - A household without meals can already have cookbooks.
+* [`saveMeal` returns a result and checks the cookbook](/decisions/01MAHDV10JVGBXBTZH54S8D49K.md) - It returns `{ ok: true, id }` or `{ ok: false, reason }` with `not_found` or `book_not_found`, so a refusal rolls back.
+* [Form and file have separate meal schemas](/decisions/01MAHDV10SMV6BA51AS26VTMGD.md) - `mealSchema` (typed meals) has `book_id`; `fileMealSchema` and `storedMealSchema` have `book_title`.
+* [The meal form posts the cookbook through a hidden field](/decisions/01MAHDV110XE6R9CGQ0TD15EYQ.md) - A Select item cannot have an empty value.
+* [A cookbook is added in a dialog, not in an inline form](/decisions/01MAHDV11779WYA2DY451RJP6R.md) - Adding and changing share one form, and the section stays short for the websites section that follows below it.
+* [Small additions](/decisions/01MAHDV11ESD86DSGBFTJVYATB.md) - - The backup counts in the preview also name the cookbooks.
+* [The website is set in `insertUrls` only](/decisions/01MAHEVPN882PS9XQ9CSHJ8CM7.md) - Form, import and restore all write links there, so none of them needs to know about websites.
+* [No index on `meal_url.website_id`](/decisions/01MAHEVPNFEG0J10GKGX8BQT69.md) - The table is small, its `meal_id` has no index either, and the app never deletes a website, so the foreign key never has to search for its links.
+* [A website without active meals still has a page](/decisions/01MAHEVPNQ80XHHDFCDKBJF9ZX.md) - It is not listed, but its page shows an empty state instead of a 404, as the book page does.
+* [Page titles wrap inside a long word](/decisions/01MAHEVPNXMVY1YY71BKQJEWDW.md) - A host has no spaces, so a long one could run off a phone screen.

@@ -1,0 +1,5 @@
+- [x] Checker at 375px and desktop, both themes: meal form, meal page, library, planner with its picker, wishes and surprise show no times, servings, pictures or gaps where pictures were; Aufwand is still shown and can be set
+- [x] The new meal form has no button above the more section; pasting a link into the link field there fills an empty name and offers tags, also through /share
+- [x] The generated migration drops prep_minutes, cook_minutes, servings and image, and applies on a database at the previous schema
+- [x] The filters show no time
+- [x] A grep for the removed fields finds only the migrations; pnpm check, lint, test:unit --run and test:e2e pass

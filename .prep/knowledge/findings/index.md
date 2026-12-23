@@ -213,3 +213,11 @@
 * [Tables inside a web page are pasted without the page's formatting](/findings/01MAH8WXBDJRA567MEXFNAH1PD.md) - If the copied HTML holds a table or a `pre` block, the whole paste uses the plain text version, so headings and bold copied along with it are lost.
 * [Extreme texts take about a second when the form opens](/findings/01MAH8WXBKFKJWYMS4M96VXMM2.md) - At nearly 20,000 characters, one row of spaces took 0.9 s and one unbroken `a.a.a.…@` 1.1 s in Node, because the text is read several times.
 * [Small display differences left as they are](/findings/01MAH9T8ZNDNCJP9P9D5R3BPMD.md) - A short random try of edits, stopped with the scope cut, showed these.
+* [All 38 recipes convert](/findings/01MAHAENNNDEZWVS307BJQE3CR.md) - No letter or digit lost, same number of headings and list items (compared by script through the app, own database, dropped).
+* [The migration keeps old text](/findings/01MAHAENNW6CKJJ540GZ8W3A16.md) - Tried on a database with the old schema: line breaks, quotes, backslashes and empty notes.
+* [Tiptap flattens a numbered list on the third level](/findings/01MAHAENP432DXEW3975CQ83P3.md) - `1.` > `-` > `1.` puts the innermost list one level up when markdown is read.
+* [Nothing else showed outside pictures](/findings/01MAHD1QQA3D70BKFQY8NCXF91.md) - `img-src` is now `'self' data:`.
+* [The metadata fixtures still contain picture tags on purpose](/findings/01MAHD1QQJ85S7QBA7HPK3HHXB.md) - The HTML fixtures in `src/lib/server/metadata.fixtures` keep `og:image` and JSON-LD `image`, as real recipe pages have them.
+* [`pnpm db:generate` asks a question when a column is added and another dropped](/findings/01MAHDV11P4B7VX8GJVDGPR2S8.md) - drizzle-kit asks whether `book_id` is a renamed `book_title` and needs a terminal for the answer.
+* [Hosts with umlauts are stored in their ASCII form](/findings/01MAHEVPP4Q0AC5QPF72HYZ02K.md) - `new URL()` turns "jürgen.de" into "xn--jrgen-kva.de" before `normalizeUrl` sees it, so that is what Quellen shows.
+* [The running dev server needs a restart](/findings/01MAHEVPPBM862HRPTY79NMNS8.md) - Migrations run only when the server starts.

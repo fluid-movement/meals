@@ -1,0 +1,3 @@
+- [ ] The user confirmed that the release with the three issues before this one runs in production and that a current backup exists
+- [ ] The migration drops the five columns, and the app at the commit before this issue still creates, edits, exports and lists meals on the migrated database
+- [ ] pnpm check, lint, test:unit --run and test:e2e pass
