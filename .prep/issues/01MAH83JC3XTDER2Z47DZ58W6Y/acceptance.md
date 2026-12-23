@@ -1,1 +1,1 @@
-- [ ] The favicon, the manifest icons (192, 512, maskable) and the apple-touch-icon show the chef hat; it stays inside the safe area of the maskable icon and is recognisable at 16px on light and dark
+- [x] The favicon, the manifest icons (192, 512, maskable) and the apple-touch-icon show the chef hat; it stays inside the safe area of the maskable icon and is recognisable at 16px on light and dark

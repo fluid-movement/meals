@@ -1,11 +1,20 @@
 // The setup of the notes editor: Tiptap with exactly the formats of `parseNotes`, and the markdown
 // it stores. Import it lazily: it brings the whole editor.
-import type { AnyExtension, Editor, JSONContent, MarkdownRendererHelpers } from '@tiptap/core';
-import { Markdown } from '@tiptap/markdown';
+import {
+	getSchema,
+	type AnyExtension,
+	type Editor,
+	type JSONContent,
+	type MarkdownParseHelpers,
+	type MarkdownRendererHelpers,
+	type MarkdownToken,
+	type RenderContext
+} from '@tiptap/core';
+import { MarkdownManager } from '@tiptap/markdown';
 import { Slice } from '@tiptap/pm/model';
 import { StarterKit } from '@tiptap/starter-kit';
 import type { Token } from 'marked';
-import { childrenOf, isHttpUrl, markdownOptions, parseNotes } from './notes.ts';
+import { childrenOf, encodeAddress, isHttpUrl, markdownOptions, parseNotes } from './notes.ts';
 
 /** What would make a block at the start of a line: `#`, `-`, `+`, `1.`, a table or an underline. */
 const BLOCK_START = /^(?:#(?=#*(?:\s|$))|[-+](?=[\s-]|$)|=(?=[=\s]*$)|\||:(?=-))/;
@@ -27,21 +36,47 @@ const asPlainLines = (text: string) =>
 /** Where the markdown of Tiptap's own extensions does not come back as it was typed. */
 const overrides: Record<string, object> = {
 	paragraph: {
-		renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers) =>
-			asPlainLines(h.renderChildren(node.content ?? []))
+		renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers, context: RenderContext) => {
+			// A paragraph starts with text, and a blank line would end a list item.
+			const lines = asPlainLines(h.renderChildren(node.content ?? [])).replace(/^\n+/, '');
+			return context.parentType === 'listItem' ? lines.replace(/\n+/g, '\n') : lines;
+		}
 	},
 	// Overlapping marks would be written as HTML.
 	bold: { markdownOptions: {} },
 	italic: { markdownOptions: {} },
-	// Tiptap's own reader also takes "a." and "iv." for lists, marked does not.
-	orderedList: { markdownTokenizer: null },
+	// Tiptap does not indent the further lines of an item, and marked then reads some as headings.
+	listItem: {
+		renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers, context: RenderContext) => {
+			const { start = 1 } = (context.meta?.parentAttrs ?? {}) as { start?: number };
+			const marker = context.parentType === 'orderedList' ? `${start + context.index}. ` : '- ';
+			const [first, ...others] = node.content ?? [];
+			let item = h.renderChildren([first]);
+			for (const other of others) {
+				item += (other.type === 'paragraph' ? '\n\n' : '\n') + h.renderChildren([other]);
+			}
+			return marker + item.replace(/\n(?!\n|$)/g, '\n' + ' '.repeat(marker.length));
+		}
+	},
+	// Tiptap's own reader also takes "a." and "iv." for lists. Without it the list comes from marked,
+	// and its items are read like those of a bullet list.
+	orderedList: {
+		markdownTokenizer: null,
+		parseMarkdown: (token: MarkdownToken, h: MarkdownParseHelpers) =>
+			token.ordered
+				? {
+						type: 'orderedList',
+						attrs: { start: Number(token.start) },
+						content: h.parseChildren(token.items ?? [])
+					}
+				: []
+	},
 	link: {
 		renderMarkdown: (node: JSONContent, h: MarkdownRendererHelpers) => {
 			const href = String(node.attrs?.href ?? '');
 			const text = h.renderChildren(node.content ?? []);
 			if (!isHttpUrl(href)) return text;
-			const address = href.replace(/[ ()<>\\]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
-			return `[${text}](${address})`;
+			return `[${text}](${encodeAddress(href)})`;
 		}
 	}
 };
@@ -66,9 +101,10 @@ export const extensions = [
 		trailingNode: false,
 		underline: false,
 		link: { openOnClick: false, isAllowedUri: isHttpUrl, shouldAutoLink: isHttpUrl }
-	}),
-	Markdown.configure({ markedOptions: markdownOptions })
+	})
 ];
+const schema = getSchema(extensions);
+const markdown = new MarkdownManager({ extensions, markedOptions: markdownOptions });
 
 const TYPED: Record<string, string> = {
 	'&amp;': '&',
@@ -90,7 +126,103 @@ const asTyped = (markdown: string) =>
 		.replace(/(?<=[^\W_])\\_(?=[^\W_])/g, '_');
 
 /** The editor's text as it is stored. */
-export const notesOf = (editor: Pick<Editor, 'getMarkdown'>) => asTyped(editor.getMarkdown());
+export const notesOf = (content: JSONContent) => asTyped(markdown.serialize(content));
+
+type Part = Token & { text?: string; href?: string; depth?: number; start?: number | '' };
+
+/** Blocks, words, their formatting and the addresses, however the markdown spells them. */
+function meaningOf(tokens: Token[]): string {
+	let meaning = '';
+	let last = '';
+	let words = 0;
+	const add = (format: string, text: string) => {
+		for (const part of text.split(/(\s+)/)) {
+			if (part.trim()) {
+				words++;
+				if (format !== last) meaning += `{${(last = format)}}`;
+			}
+			meaning += part;
+		}
+	};
+	const read = (token: Part, format: string[]) => {
+		const parts = childrenOf(token);
+		if (token.type === 'strong' || token.type === 'em') format = [...format, token.type].sort();
+		if (token.type === 'link' && isHttpUrl(token.href!)) {
+			format = [...format, encodeAddress(token.href!)].sort();
+		}
+		const isBlock =
+			['heading', 'paragraph', 'list', 'list_item'].includes(token.type) ||
+			// The text of a list item without blank lines around it.
+			(token.type === 'text' && parts.length > 0);
+		if (!isBlock) {
+			if (token.type === 'br') meaning += '\n';
+			else if (parts.length) for (const part of parts) read(part, format);
+			else if (token.type !== 'space') add(format.join(' '), token.text!);
+			return;
+		}
+		const type = token.type === 'text' ? 'paragraph' : token.type;
+		const [length, before] = [meaning.length, words];
+		meaning += `\n<${type}${token.depth ?? token.start ?? ''}>`;
+		last = '';
+		for (const part of parts) read(part, format);
+		// An empty list item says nothing.
+		if (words === before) meaning = meaning.slice(0, length);
+		last = '';
+	};
+	for (const token of tokens) read(token, []);
+	return meaning
+		.replace(/\s*\n\s*/g, '\n')
+		.replace(/[^\S\n]+/g, ' ')
+		.trim();
+}
+
+/** Marks the cursor while the text is read. Punctuation, so that `**Tipp:**` still ends before it. */
+const CURSOR = '\u2e4e';
+
+/**
+ * The content for the editor, and where the `cursor` of the plain text is in it. Null when the
+ * editor would not give back the same content: then the notes stay in the plain field.
+ */
+export function readNotes(
+	notes: string,
+	cursor: number | null = null
+): { content: JSONContent; cursor: number | 'end' | null } | null {
+	const read = readAt(notes, cursor);
+	if (read || cursor === null) return read;
+	// The cursor was inside the markdown itself, like the address of a link.
+	const untouched = readAt(notes, null);
+	return untouched && { ...untouched, cursor: 'end' };
+}
+
+function readAt(notes: string, cursor: number | null) {
+	const original = parseNotes(notes);
+	if (!original) return null;
+	let text = notes.replace(/\r\n?/g, '\n');
+	if (cursor !== null) text = text.slice(0, cursor) + CURSOR + text.slice(cursor);
+	try {
+		const { content: blocks } = markdown.parse(text);
+		let doc = schema.nodeFromJSON({
+			type: 'doc',
+			content: blocks?.length ? blocks : [{ type: 'paragraph' }]
+		});
+		let position = -1;
+		if (cursor !== null) {
+			doc.descendants((node, at) => {
+				const index = node.text?.indexOf(CURSOR) ?? -1;
+				if (index >= 0 && position < 0) position = at + index;
+			});
+			if (position < 0) return null;
+			doc = doc.replace(position, position + 1, Slice.empty);
+		}
+		doc.check();
+		const content = doc.toJSON() as JSONContent;
+		const read = parseNotes(notesOf(content));
+		if (!read || meaningOf(read) !== meaningOf(original)) return null;
+		return { content, cursor: cursor === null ? null : position };
+	} catch {
+		return null; // not a document the editor allows
+	}
+}
 
 const isFormatted = (token: Token): boolean =>
 	['heading', 'list', 'strong', 'em'].includes(token.type) ||
@@ -98,12 +230,25 @@ const isFormatted = (token: Token): boolean =>
 	(token.type === 'link' && token.raw !== token.text) ||
 	childrenOf(token).some(isFormatted);
 
-/** Pastes plain text that is markdown as formatting; false leaves the paste to the editor. */
-export function pasteMarkdown(editor: Editor, clipboard: DataTransfer | null): boolean {
+/** Its cells and lines would run into each other. */
+const holdsTable = (html: string) =>
+	new DOMParser().parseFromString(html, 'text/html').querySelector('table, pre') !== null;
+
+/**
+ * Pastes plain text that is markdown as formatting. The formatted version of the clipboard comes
+ * first, unless it holds a table. False leaves the paste to the editor.
+ */
+export function pasteNotes({ state, view }: Editor, clipboard: DataTransfer | null): boolean {
 	const text = clipboard?.getData('text/plain');
-	if (!text || clipboard?.getData('text/html') || !parseNotes(text)?.some(isFormatted))
-		return false;
-	const { content } = editor.schema.nodeFromJSON(editor.markdown!.parse(text));
-	editor.view.dispatch(editor.state.tr.replaceSelection(Slice.maxOpen(content)).scrollIntoView());
-	return true;
+	const html = clipboard?.getData('text/html');
+	if (!text || (html && !holdsTable(html))) return false;
+	const read = parseNotes(text)?.some(isFormatted) && readNotes(text);
+	if (read) {
+		const { content } = schema.nodeFromJSON(read.content);
+		// The editor has a schema of its own.
+		const slice = Slice.fromJSON(state.schema, Slice.maxOpen(content).toJSON());
+		view.dispatch(state.tr.replaceSelection(slice).scrollIntoView());
+		return true;
+	}
+	return !!html && view.pasteText(text);
 }

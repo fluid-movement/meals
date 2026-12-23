@@ -1,0 +1,1 @@
+- 2026-12-23T10:47:08Z claude-code: gate 71eedde covers 71eedde: 0 check, lint, build ok; 713 unit, 26 e2e passed; seen as square, round and at 64, 32 and 16px on light and dark; no separate checker (five image files)

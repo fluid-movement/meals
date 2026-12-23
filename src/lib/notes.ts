@@ -32,6 +32,10 @@ const ENTITY = /&#?\w+;/;
 
 export const isHttpUrl = (value: string) => httpUrl.safeParse(value).success;
 
+/** Without the characters that would end the address in `[text](address)`. */
+export const encodeAddress = (address: string) =>
+	address.replace(/[ ()<>\\]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
+
 /** The parts inside a token; a list keeps them in `items`. */
 export const childrenOf = (token: Token): Token[] =>
 	token.type === 'list' ? (token.items as Token[]) : ((token as { tokens?: Token[] }).tokens ?? []);

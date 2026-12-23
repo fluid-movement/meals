@@ -482,3 +482,6 @@
 * [At most 750 emphasis marks, tildes included](/decisions/01MAH7JHGNQ96GGPQD2ZGQTTV5.md) - Notes with more than 750 of `*`, `_` and `~` together are shown and edited as typed, decided before marked runs.
 * [Notes longer than the form's limit are not formatted](/decisions/01MAH7JHGWGJMP7GWWX5CX8MN9.md) - More than `MEAL_LIMITS.notes` (20,000) characters are shown as typed.
 * [Pasted markdown is read by the editor, only when it holds formatting](/decisions/01MAH7JHH3C01HD0VYKQT5ABCZ.md) - `pasteMarkdown` acts when the clipboard has no HTML version, `parseNotes` accepts the text and it contains a heading, list, bold, italic or `[text](address)` link.
+* [The editor takes over only when its own output reads the same](/decisions/01MAH8WXANDVGC4VHM722BBZB2.md) - One comparison replaces a list of special cases and also covers later Tiptap versions.
+* [List items are written by our own code](/decisions/01MAH8WXAVS5VKKEQWSXNG8Z67.md) - Tiptap does not indent the second line of a list item.
+* [A fixed-seed random test is committed](/decisions/01MAH8WXB07NC9CNDA5WJTR5XK.md) - It writes 1,500 random documents, reads them back and compares words and formatting, in about 0.8 s.

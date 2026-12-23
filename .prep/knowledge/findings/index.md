@@ -209,3 +209,6 @@
 * [Three input families still take 0.2 to 0.4 s](/findings/01MAH7JHH90XTE9NJPFW4B5WDS.md) - At 20,000 characters, on this Mac, marked needs about 420 ms for `1.
 * [Saving from the editor was slow with long runs of spaces](/findings/01MAH7JHHGYKSGTRVPG9RQ47D1.md) - My own clean-up expression took about 450 ms per change for 20,000 spaces in a row.
 * [A list pasted in the middle of a sentence joins that sentence](/findings/01MAH7JHHPAQ741ES7FD8T49FQ.md) - Its first item continues the line at the cursor and loses its bullet; the other items stay a list.
+* [Line breaks at the start of a paragraph are dropped](/findings/01MAH8WXB7HVCN9PPTBWF810GZ.md) - Shift+Enter before any text in a paragraph is not stored.
+* [Tables inside a web page are pasted without the page's formatting](/findings/01MAH8WXBDJRA567MEXFNAH1PD.md) - If the copied HTML holds a table or a `pre` block, the whole paste uses the plain text version, so headings and bold copied along with it are lost.
+* [Extreme texts take about a second when the form opens](/findings/01MAH8WXBKFKJWYMS4M96VXMM2.md) - At nearly 20,000 characters, one row of spaces took 0.9 s and one unbroken `a.a.a.…@` 1.1 s in Node, because the text is read several times.

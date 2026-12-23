@@ -1,3 +1,7 @@
+<script module>
+	export { readNotes } from '#lib/notes-editor.ts';
+</script>
+
 <script lang="ts">
 	import { Editor, type ChainedCommands } from '@tiptap/core';
 	import { onMount } from 'svelte';
@@ -7,17 +11,17 @@
 	import { Toggle } from '#lib/components/ui/toggle/index.js';
 	import { de } from '#lib/i18n/de.ts';
 	import { MEAL_LIMITS } from '#lib/meal-schema.ts';
-	import { extensions, notesOf, pasteMarkdown } from '#lib/notes-editor.ts';
+	import { extensions, notesOf, pasteNotes, type readNotes } from '#lib/notes-editor.ts';
 	import { isHttpUrl } from '#lib/notes.ts';
 
 	let {
 		notes = $bindable(),
-		focus,
+		start,
 		attributes
 	}: {
 		notes: string;
-		/** Takes the focus over from the field it replaces. */
-		focus: boolean;
+		/** The same notes as the editor reads them; with a cursor it takes over the focus. */
+		start: NonNullable<ReturnType<typeof readNotes>>;
 		attributes: Record<string, string>;
 	} = $props();
 
@@ -46,13 +50,12 @@
 		editor = new Editor({
 			element,
 			extensions,
-			content: notes,
-			contentType: 'markdown',
+			content: start.content,
 			editorProps: {
 				// Keeps the cursor clear of the toolbar above and the phone's tab bar below.
 				scrollThreshold: 90,
 				scrollMargin: 90,
-				handlePaste: (_, event) => pasteMarkdown(editor, event.clipboardData),
+				handlePaste: (_, event) => pasteNotes(editor, event.clipboardData),
 				attributes: {
 					...attributes,
 					role: 'textbox',
@@ -60,11 +63,11 @@
 					class: 'notes min-h-32 px-3 py-3 text-base outline-none'
 				}
 			},
-			onUpdate: () => (notes = notesOf(editor)),
+			onUpdate: () => (notes = notesOf(editor.getJSON())),
 			onTransaction: ({ editor }) => show(editor)
 		});
 		show(editor);
-		if (focus) editor.commands.focus('end', { scrollIntoView: false });
+		if (start.cursor !== null) editor.commands.focus(start.cursor, { scrollIntoView: false });
 		return () => editor.destroy();
 	});
 
@@ -93,6 +96,7 @@
 	function toggleLinkRow() {
 		addressWrong = false;
 		address = address === null ? ((editor.getAttributes('link').href as string) ?? '') : null;
+		if (address === null) editor.commands.focus();
 	}
 
 	/** An empty address removes the link; without a selection the address itself becomes the text. */

@@ -47,6 +47,56 @@ it('leaves notes as they were until something is changed, and then keeps every w
 		]);
 });
 
+it('keeps the formatting in numbered lists over several edits', async () => {
+	let notes = [
+		'1. Mehl **sieben**\n2. ruhen \\< 5 Min, *kalt*, [Video](https://example.com/v)\n   - mit \\~ 1 TL **Salz**',
+		'- Teig\n  1. **kneten**\n  2. \\*fertig\\*',
+		'a. kein **Punkt**\niv. *auch* nicht'
+	].join('\n\n');
+	for (const word of [' eins', ' zwei']) {
+		await openForm(notes);
+		await editorOpen();
+		getSelection()?.selectAllChildren(field.element().lastElementChild!);
+		getSelection()?.collapseToEnd();
+		await userEvent.keyboard(word);
+		notes += word;
+		await expect.poll(saved).toEqual([notes]);
+		form.remove();
+	}
+});
+
+it('takes over a line break and the cursor from the plain field', async () => {
+	await openForm('');
+	const plain = document.querySelector('textarea')!;
+	plain.focus();
+	plain.value = 'Zutaten:\n\n- Mehl\n';
+	plain.setSelectionRange(8, 8);
+	plain.dispatchEvent(new InputEvent('input', { bubbles: true }));
+	await editorOpen();
+	await userEvent.keyboard(' (für 2)');
+	await expect.poll(saved).toEqual(['Zutaten: (für 2)\n\n- Mehl']);
+	form.remove();
+
+	await openForm('');
+	const typed = document.querySelector('textarea')!;
+	typed.focus();
+	typed.value = '**Zutaten:**\n';
+	typed.dispatchEvent(new InputEvent('input', { bubbles: true }));
+	await editorOpen();
+	expect(saved()).toEqual(['**Zutaten:**\n']);
+	await userEvent.keyboard('Mehl');
+	await expect.poll(saved).toEqual(['**Zutaten:**\nMehl']);
+});
+
+it('gives the focus back to the text when the link row closes', async () => {
+	await openForm('Mehl');
+	await editorOpen();
+	await tool('link').click();
+	await expect.element(page.getByLabelText(f.notesLink)).toHaveFocus();
+	await tool('link').click();
+	await expect.element(field).toHaveFocus();
+});
+
 it('stores what is typed and formatted as markdown', async () => {
 	await openForm('');
 	await editorOpen();
@@ -77,6 +127,7 @@ it.each([
 	['a table', '| Mehl |\n| --- |\n| 200 g |'],
 	['HTML', 'Erst <b>rühren</b>'],
 	['an image', '![Kuchen](https://example.com/k.jpg)'],
+	['a heading the editor would cut', 'Teig\nund Belag\n---\nKneten'],
 	['deep nesting', '>'.repeat(20_000)]
 ])('keeps %s in the plain field', async (_, notes) => {
 	await openForm(notes);
@@ -131,4 +182,17 @@ it('pastes a table as typed, and the formatted version where there is one', asyn
 	await userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
 	paste({ 'text/plain': '# Nein', 'text/html': '<p><em>Ja</em></p>' });
 	await expect.poll(saved).toEqual(['*Ja*']);
+});
+
+it('pastes the plain version of a table, whose cells would run together', async () => {
+	await openForm('');
+	await editorOpen();
+	await field.click();
+	paste({
+		'text/plain': 'Mehl\t200 g\nWasser\t1 l',
+		'text/html':
+			'<table><tr><td>Mehl</td><td>200 g</td></tr><tr><td>Wasser</td><td>1 l</td></tr></table>'
+	});
+	await expect.poll(() => field.element().textContent).toBe('Mehl\t200 gWasser\t1 l');
+	await expect.poll(saved).toEqual(['Mehl\t200 g\n\nWasser\t1 l']);
 });

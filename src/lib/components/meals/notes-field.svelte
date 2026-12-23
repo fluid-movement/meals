@@ -22,19 +22,21 @@
 	// svelte-ignore state_referenced_locally
 	let notes = $state(value);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
-	let focus = $state(false);
 
 	// The editor is loaded only here and only when it can hold the text; until then, or without a
 	// connection, the plain field does.
-	let NotesEditor = $state.raw<typeof import('./notes-editor.svelte').default>();
+	type Module = typeof import('./notes-editor.svelte');
+	let NotesEditor = $state.raw<Module['default']>();
+	let start = $state.raw<ReturnType<Module['readNotes']>>(null);
 	onMount(() => {
 		let mounted = true;
 		if (parseNotes(notes)) {
 			import('./notes-editor.svelte').then(
 				(module) => {
-					// Typed meanwhile, and perhaps something the editor cannot hold.
-					if (!mounted || !parseNotes(notes)) return;
-					focus = document.activeElement === textarea;
+					if (!mounted) return;
+					// Read only now: something may have been typed meanwhile.
+					const focused = textarea && document.activeElement === textarea;
+					start = module.readNotes(notes, focused ? textarea!.selectionStart : null);
 					NotesEditor = module.default;
 				},
 				() => {}
@@ -54,8 +56,8 @@
 	);
 </script>
 
-{#if NotesEditor}
-	<NotesEditor bind:notes {focus} {attributes} />
+{#if NotesEditor && start}
+	<NotesEditor bind:notes {start} {attributes} />
 	<input type="hidden" name="notes" value={notes} />
 {:else}
 	<Textarea
