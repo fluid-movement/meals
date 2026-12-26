@@ -1,0 +1,4 @@
+- [x] Unit specs cover the number of days, a page loaded on an earlier day, the week divider and the household-scoped count of later meals
+- [x] e2e: seven days starting today; more days come below without a scroll jump and stay after opening a day and going back
+- [x] Checked at 375px and 1280px, light and dark: no overflow, tap targets 44px, no console errors
+- [x] check, lint, unit tests and the e2e suite with the golden path are green

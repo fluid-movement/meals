@@ -1,0 +1,1 @@
+Plan helpers in src/lib/plan-view.ts (resolvePlanDays, planDaysUntil, planDates, weekBreak), loader and page in src/routes/plan, cards in src/lib/components/plan. The list length lives in ?days= and in the action prefix.
