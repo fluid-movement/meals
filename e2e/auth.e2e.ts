@@ -34,7 +34,7 @@ test('login redirects back to the original page, logout ends the session', async
 test('saving a new meal with an expired session keeps the input across the login', async ({
 	page
 }, testInfo) => {
-	const name = `Abgelaufene Suppe ${testInfo.repeatEachIndex}-${Date.now().toString(36)}`;
+	const name = `Abgelaufener Eintopf ${testInfo.repeatEachIndex}-${Date.now().toString(36)}`;
 	const signIn = async () => {
 		await page.getByLabel('Benutzername').fill(E2E_USER.username);
 		await page.getByLabel('Passwort').fill(E2E_USER.password);
