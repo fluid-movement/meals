@@ -23,7 +23,7 @@
 	}: {
 		target: { date: string; slot: PlanSlot };
 		meals: PlanMeal[];
-		/** Query prefix for form actions, e.g. "?week=2026-12-21&". */
+		/** Query prefix for form actions, e.g. "?days=14&". */
 		actionPrefix: string;
 		/** Extra sections above the meal list, e.g. open requests; hidden while searching. */
 		top?: Snippet<[{ date: string; slot: PlanSlot; close: () => void }]>;

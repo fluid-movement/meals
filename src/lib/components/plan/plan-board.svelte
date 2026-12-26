@@ -1,13 +1,14 @@
-<!-- The planner surface shared by the week and day pages: day cards plus the planner sheets. -->
+<!-- The planner surface shared by the plan and day pages: day cards plus the planner sheets. -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import AssignSheet from '#lib/components/assign-sheet.svelte';
 	import RediscoverStrip from '#lib/components/rediscover-strip.svelte';
 	import { icons } from '#lib/components/app/icons.ts';
-	import { de } from '#lib/i18n/de.ts';
+	import { de, t } from '#lib/i18n/de.ts';
+	import { formatDayMonth } from '#lib/i18n/format.ts';
 	import { submitForm, toastGone } from '#lib/submit-form.ts';
-	import type { PlanSlot } from '#lib/plan-view.ts';
+	import { weekBreak, type PlanSlot } from '#lib/plan-view.ts';
 	import { cn } from '#lib/utils.js';
 	import DayCard from './day-card.svelte';
 	import ItemSheet from './item-sheet.svelte';
@@ -35,11 +36,11 @@
 		suggestions?: PlanMeal[];
 		today: string;
 		actionPrefix: string;
-		/** week: collapsed cards on phones, full cards from lg; day: one card with all slots. */
-		variant: 'week' | 'day';
+		/** list: collapsed cards on phones, full cards from lg; day: one card with all slots. */
+		variant: 'list' | 'day';
 	} = $props();
 
-	// Tailwind's lg breakpoint: the week shows every slot from here, in as many columns as fit.
+	// Tailwind's lg breakpoint: the list shows every slot from here, in as many columns as fit.
 	const desktop = new MediaQuery('min-width: 64rem', false);
 	const full = $derived(variant === 'day' || desktop.current);
 
@@ -65,7 +66,7 @@
 		if (!itemOpen || activeItem) return;
 		untrack(() => {
 			itemOpen = false;
-			// Another week or day is on screen (browser back): the item is not gone.
+			// Other days are on screen (browser back): the item is not gone.
 			if (openedItem && dates.includes(openedItem.date)) toastGone(de.plan.errors.not_found);
 		});
 	});
@@ -96,18 +97,25 @@
 <div
 	class={cn(
 		'grid gap-3',
-		variant === 'week'
+		variant === 'list'
 			? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] lg:gap-2'
 			: 'grid-cols-1'
 	)}
 >
 	{#each dates as date (date)}
+		{const week = $derived(variant === 'list' ? weekBreak(date, today) : null)}
+		{#if week}
+			<!-- Only in the single column: in a grid the heading would tear the rows apart. -->
+			<h2 class="mt-3 font-display text-lg font-semibold text-muted-foreground sm:hidden">
+				{week === 1 ? de.plan.nextWeek : t('plan.weekFrom', { date: formatDayMonth(date) })}
+			</h2>
+		{/if}
 		<DayCard
 			{date}
 			items={items.filter((i) => i.date === date)}
 			{today}
 			{full}
-			showDayLink={variant === 'week'}
+			showDayLink={variant === 'list'}
 			onadd={(slot: PlanSlot) => openPicker(date, slot)}
 			onopen={openItem}
 		/>

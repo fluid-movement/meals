@@ -1,4 +1,4 @@
-// Form actions shared by the week (/plan) and day (/plan/[date]) pages.
+// Form actions shared by the plan (/plan) and day (/plan/[date]) pages.
 import { fail, type RequestEvent } from '@sveltejs/kit';
 import { getDb } from './app';
 import { formText } from './form';

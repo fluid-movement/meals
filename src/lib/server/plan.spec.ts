@@ -4,6 +4,7 @@ import { mealSchema } from '#lib/meal-schema.ts';
 import { household, meal, plannedItem, user, type Slot } from './db/schema';
 import { archiveMeal, createMeal, getMeal } from './meals';
 import {
+	countPlannedAfter,
 	createPlannedItem,
 	deletePlannedItem,
 	duplicatePlannedItem,
@@ -240,6 +241,11 @@ describe('household scoping', () => {
 	it('cannot read or change items of another household', async () => {
 		const a = await plan(await addMeal(home, 'A'));
 		expect(await listPlan(t.db, other, DAY, DAY)).toEqual([]);
+		// The count behind "später geplant": strictly after the day, own items only.
+		const before = '2026-12-20';
+		expect(await countPlannedAfter(t.db, home, before)).toBe(1);
+		expect(await countPlannedAfter(t.db, home, DAY)).toBe(0);
+		expect(await countPlannedAfter(t.db, other, before)).toBe(0);
 		const target = { date: NEXT, slot: 'lunch' as const };
 		expect(await movePlannedItem(t.db, other, a, target)).toEqual({
 			ok: false,

@@ -3,7 +3,7 @@
 // Within one (date, slot) the items' sort_order is kept contiguous (0..n-1) after every write.
 // householdWrite runs writes one after another, so each one reads the slot as the previous one left
 // it; concurrent edits of one item are last-write-wins.
-import { and, asc, eq, gte, isNull, lte, max } from 'drizzle-orm';
+import { and, asc, count, eq, gt, gte, isNull, lte, max } from 'drizzle-orm';
 import { isIsoDate } from '#lib/date.ts';
 import { mealSchema } from '#lib/meal-schema.ts';
 import { SLOTS } from '#lib/plan-view.ts';
@@ -176,6 +176,19 @@ export async function listPlan(
 			archived_at: r.meal_archived_at
 		}
 	}));
+}
+
+/** How many items are planned after `date`. */
+export async function countPlannedAfter(
+	db: ReadDb,
+	householdId: string,
+	date: string
+): Promise<number> {
+	const [row] = await db
+		.select({ n: count() })
+		.from(plannedItem)
+		.where(and(eq(plannedItem.household_id, householdId), gt(plannedItem.date, date)));
+	return row.n;
 }
 
 export type CreateItemInput = PlanTarget & {

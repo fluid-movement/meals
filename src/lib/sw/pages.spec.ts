@@ -5,7 +5,7 @@ import { opensOffline, refreshesOnFocus } from './pages.ts';
 it.each([
 	// address, opens offline, refreshed on focus
 	['/plan', true, true],
-	['/plan?week=2026-12-21', true, true],
+	['/plan?days=14', true, true],
 	['/meals', true, true],
 	['/meals?q=lin', false, true],
 	['/meals/abc123', true, true],

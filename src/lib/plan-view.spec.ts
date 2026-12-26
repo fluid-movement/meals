@@ -1,20 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { collapsedDay, resolveWeek, weekDates, type PlanSlot } from './plan-view';
+import {
+	collapsedDay,
+	MAX_PLAN_DAYS,
+	planDates,
+	planDaysUntil,
+	resolvePlanDays,
+	weekBreak,
+	type PlanSlot
+} from './plan-view';
 
-describe('resolveWeek / weekDates', () => {
-	it('maps any date to its Monday and falls back to the week of today', () => {
-		expect(resolveWeek('2026-12-24', '2026-01-01')).toBe('2026-12-21');
-		expect(resolveWeek(null, '2026-12-27')).toBe('2026-12-21');
-		expect(resolveWeek('2026-02-30', '2026-12-21')).toBe('2026-12-21');
-		expect(weekDates('2026-12-28')).toEqual([
-			'2026-12-28',
-			'2026-12-29',
-			'2026-12-30',
-			'2026-12-31',
-			'2027-01-01',
-			'2027-01-02',
-			'2027-01-03'
-		]);
+describe('plan days', () => {
+	it('shows whole weeks of days: seven by default, twelve weeks at most', () => {
+		expect([null, '', 'x', '-7', '0', '7'].map(resolvePlanDays)).toEqual([7, 7, 7, 7, 7, 7]);
+		expect(['8', '14', '9999'].map(resolvePlanDays)).toEqual([14, 14, MAX_PLAN_DAYS]);
+	});
+
+	it('finds the days needed to include a date; a past date needs no more', () => {
+		const until = (date: string) => planDaysUntil(date, '2026-12-26');
+		expect(until('2026-12-20')).toBe(7);
+		expect(until('2027-01-01')).toBe(7);
+		expect(until('2027-01-02')).toBe(14);
+	});
+
+	it('starts today, also when the page was loaded on an earlier day', () => {
+		const dates = planDates('2026-12-26', 7, '2026-12-26');
+		expect([dates[0], dates.at(-1), dates.length]).toEqual(['2026-12-26', '2027-01-01', 7]);
+		expect(planDates('2026-12-26', 7, '2026-12-31')).toEqual(['2026-12-31', '2027-01-01']);
+		expect(planDates('2026-12-26', 7, '2027-02-01')).toEqual(dates);
+	});
+
+	it('marks the Mondays after today', () => {
+		expect(weekBreak('2026-12-28', '2026-12-26')).toBe(1);
+		expect(weekBreak('2027-01-04', '2026-12-26')).toBe(2);
+		expect(weekBreak('2026-12-27', '2026-12-26')).toBeNull();
+		// Today is a Monday, or a Sunday.
+		expect(weekBreak('2026-12-28', '2026-12-28')).toBeNull();
+		expect(weekBreak('2027-01-04', '2026-12-28')).toBe(1);
+		expect(weekBreak('2026-12-28', '2026-12-27')).toBe(1);
 	});
 });
 

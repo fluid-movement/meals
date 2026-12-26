@@ -4,47 +4,40 @@
 	import PlanBoard from '#lib/components/plan/plan-board.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { clientToday } from '#lib/client-today.svelte.ts';
-	import { addDays, weekStart } from '#lib/date.ts';
+	import { addDays } from '#lib/date.ts';
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de, t } from '#lib/i18n/de.ts';
-	import { formatDate } from '#lib/i18n/format.ts';
-	import { weekDates } from '#lib/plan-view.ts';
+	import { MAX_PLAN_DAYS, PLAN_STEP, planDates } from '#lib/plan-view.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const today = clientToday(() => data.today);
-	const dates = $derived(weekDates(data.week));
-	const weekHref = (monday: string) => `${resolve('/plan')}?week=${monday}`;
-	const isCurrentWeek = $derived(weekStart(today.current) === data.week);
+	const dates = $derived(planDates(data.today, data.days, today.current));
+	const moreLabel = $derived(
+		[
+			t('plan.moreDays', { n: PLAN_STEP }),
+			...(data.later > 0 ? [t('plan.plannedLater', { n: data.later })] : [])
+		].join(' · ')
+	);
 </script>
 
 <svelte:head>
 	<title>{de.plan.title} · {de.app.name}</title>
 </svelte:head>
 
-<PageHeader title={de.plan.title} subtitle={t('plan.weekOf', { date: formatDate(data.week) })}>
+<PageHeader title={de.plan.title}>
 	{#snippet actions()}
-		<Button href={resolve('/plan/[date]', { date: today.current })}>
-			<icons.today data-icon="inline-start" aria-hidden="true" />
-			{de.plan.todayView}
+		<!-- What was eaten follows from the plan, so a past day must stay easy to correct. -->
+		<Button
+			href={resolve('/plan/[date]', { date: addDays(today.current, -1) })}
+			variant="secondary"
+		>
+			<icons.history data-icon="inline-start" aria-hidden="true" />
+			{de.plan.yesterday}
 		</Button>
 	{/snippet}
 </PageHeader>
-
-<nav class="mb-4 flex items-center justify-between gap-2" aria-label={de.plan.title}>
-	<Button href={weekHref(addDays(data.week, -7))} variant="secondary" aria-label={de.plan.prevWeek}>
-		<icons.prev aria-hidden="true" class="size-5" />
-	</Button>
-	{#if !isCurrentWeek}
-		<Button href={weekHref(weekStart(today.current))} variant="ghost">
-			{de.plan.thisWeek}
-		</Button>
-	{/if}
-	<Button href={weekHref(addDays(data.week, 7))} variant="secondary" aria-label={de.plan.nextWeek}>
-		<icons.next aria-hidden="true" class="size-5" />
-	</Button>
-</nav>
 
 <PlanBoard
 	{dates}
@@ -54,6 +47,20 @@
 	requests={data.requests}
 	suggestions={data.suggestions}
 	today={today.current}
-	actionPrefix="?week={data.week}&"
-	variant="week"
+	actionPrefix="?days={data.days}&"
+	variant="list"
 />
+
+{#if data.days < MAX_PLAN_DAYS}
+	<!-- The longer list replaces the shorter one in the history: back leaves the plan at once. -->
+	<Button
+		href="{resolve('/plan')}?days={data.days + PLAN_STEP}"
+		variant="secondary"
+		class="mt-4 w-full sm:mx-auto sm:flex sm:w-fit"
+		data-sveltekit-reset={false}
+		data-sveltekit-replacestate
+	>
+		<icons.expand data-icon="inline-start" aria-hidden="true" />
+		{moreLabel}
+	</Button>
+{/if}

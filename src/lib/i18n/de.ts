@@ -244,7 +244,7 @@ export const de = {
 		}
 	},
 	plan: {
-		title: 'Wochenplan',
+		title: 'Essensplan',
 		dayTitle: 'Tagesplan',
 		slots: {
 			breakfast: 'Frühstück',
@@ -252,15 +252,17 @@ export const de = {
 			dinner: 'Abendessen',
 			snack: 'Snack'
 		},
-		prevWeek: 'Vorherige Woche',
 		nextWeek: 'Nächste Woche',
-		thisWeek: 'Diese Woche',
+		weekFrom: 'Woche ab {date}',
+		moreDays: 'Weitere {n} Tage',
+		plannedLater: '{n} später geplant',
 		prevDay: 'Vorheriger Tag',
 		nextDay: 'Nächster Tag',
 		todayView: 'Heute',
-		weekView: 'Zur Woche',
-		weekOf: 'Woche vom {date}',
+		planView: 'Zum Plan',
 		today: 'Heute',
+		tomorrow: 'Morgen',
+		yesterday: 'Gestern',
 		dayEmpty: 'Noch nichts geplant.',
 		addTo: 'Zu {slot} hinzufügen',
 		showExtras: 'Frühstück & Snack',

@@ -40,7 +40,7 @@ export const FIXTURE_MEALS: FixtureMeal[] = [
 /** The meal with the one open request. */
 export const FIXTURE_REQUESTED_MEAL = 'Flammkuchen';
 
-/** The meal planned for today's dinner (always inside the current week). */
+/** The meal planned for today's dinner (always on the first page of the plan). */
 export const FIXTURE_PLANNED_MEAL = 'Spaghetti Bolognese';
 export const FIXTURE_PLANNED_SLOT = 'dinner';
 

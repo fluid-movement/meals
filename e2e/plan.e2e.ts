@@ -1,6 +1,6 @@
 // The "plan a meal" flow (AGENTS.md): plan two meals into one slot, reorder them from the item
 // sheet (the day card has no reorder buttons) and keep the order after a reload; and reorder with
-// the keyboard.
+// the keyboard. The list of days starts today and grows below.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { de, t } from '../src/lib/i18n/de';
 import { formatLongDate } from '../src/lib/i18n/format';
@@ -112,4 +112,25 @@ test('reordering with the keyboard keeps the focus on the button and the address
 	await page.keyboard.press('Enter');
 	await page.waitForTimeout(300);
 	expect(sent).toBe(0);
+});
+
+test('more days are added below without a jump, and stay after a look at a day', async ({
+	page
+}) => {
+	await login(page);
+	const days = page.getByRole('main').getByRole('region');
+	const more = page.getByRole('link', { name: t('plan.moreDays', { n: 7 }) });
+	await expect(days).toHaveCount(7);
+	await expect(days.first()).toHaveAccessibleName(formatLongDate(today(E2E_TIMEZONE)));
+	await more.scrollIntoViewIfNeeded();
+	const top = await page.evaluate(() => scrollY);
+	expect(top).toBeGreaterThan(0);
+	await more.click();
+	await expect(days).toHaveCount(14);
+	expect(await page.evaluate(() => scrollY)).toBeGreaterThanOrEqual(top);
+
+	await days.last().getByRole('link').click();
+	await expect(page).toHaveURL(/\/plan\/\d/);
+	await page.goBack();
+	await expect(days).toHaveCount(14);
 });

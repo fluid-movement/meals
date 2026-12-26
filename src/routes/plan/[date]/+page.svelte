@@ -8,6 +8,7 @@
 	import { icons } from '#lib/components/app/icons.ts';
 	import { de } from '#lib/i18n/de.ts';
 	import { formatLongDate } from '#lib/i18n/format.ts';
+	import { planDaysUntil } from '#lib/plan-view.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -22,9 +23,12 @@
 
 <PageHeader title={formatLongDate(data.date)} subtitle={relativeLabel(data.date, today.current)}>
 	{#snippet actions()}
-		<Button href="{resolve('/plan')}?week={data.date}" variant="secondary">
+		<Button
+			href="{resolve('/plan')}?days={planDaysUntil(data.date, today.current)}"
+			variant="secondary"
+		>
 			<icons.plan data-icon="inline-start" aria-hidden="true" />
-			{de.plan.weekView}
+			{de.plan.planView}
 		</Button>
 	{/snippet}
 </PageHeader>

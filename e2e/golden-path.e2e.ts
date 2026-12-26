@@ -88,7 +88,7 @@ test('create, edit, heart, plan, request, import dry run and logout stay fresh',
 	await page.waitForTimeout(1900);
 	await expect(heart).toHaveAttribute('aria-pressed', 'true', FRESH);
 
-	// Plan it into today's lunch twice: each time the week shows one more.
+	// Plan it into today's lunch twice: each time the plan shows one more.
 	await nav(de.nav.plan).click();
 	await expect(heading(de.plan.title)).toBeVisible();
 	const day = page.getByRole('region', {

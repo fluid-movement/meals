@@ -3,9 +3,14 @@
 	import { icons } from '#lib/components/app/icons.ts';
 	import SlotIcon from './slot-icon.svelte';
 	import { de, t } from '#lib/i18n/de.ts';
-	import { formatDayMonth, formatWeekdayShort, formatLongDate } from '#lib/i18n/format.ts';
+	import {
+		formatDayMonth,
+		formatDayShort,
+		formatLongDate,
+		formatWeekdayShort
+	} from '#lib/i18n/format.ts';
+	import { addDays } from '#lib/date.ts';
 	import { collapsedDay, SLOTS, type PlanSlot } from '#lib/plan-view.ts';
-	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { cn } from '#lib/utils.js';
 	import type { PlanItem } from './types.ts';
@@ -34,6 +39,9 @@
 	let extrasOn = $state(false);
 
 	const isToday = $derived(date === today);
+	const dayName = $derived(
+		isToday ? de.plan.today : date === addDays(today, 1) ? de.plan.tomorrow : null
+	);
 	const bySlot = $derived(
 		Object.fromEntries(SLOTS.map((s) => [s, items.filter((i) => i.slot === s)])) as Record<
 			PlanSlot,
@@ -60,14 +68,15 @@
 				class="press flex min-h-11 min-w-0 items-center hover:underline"
 			>
 				<span class="flex min-w-0 flex-wrap items-baseline gap-x-2">
-					<span class="font-display text-lg font-semibold">{formatWeekdayShort(date)}</span>
-					<span class="text-sm text-muted-foreground">{formatDayMonth(date)}</span>
+					<span class="font-display text-lg font-semibold">
+						{dayName ?? formatWeekdayShort(date)}
+					</span>
+					<span class="text-sm text-muted-foreground">
+						{dayName ? formatDayShort(date) : formatDayMonth(date)}
+					</span>
 				</span>
 			</a>
 			<div class="flex shrink-0 items-center gap-1">
-				{#if isToday}
-					<Badge class="font-semibold">{de.plan.today}</Badge>
-				{/if}
 				{#if !full && collapsed.canToggle}
 					<Button
 						variant="ghost"

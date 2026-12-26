@@ -16,7 +16,7 @@ installed on phones, and works on desktop too.
   tag is kept as an alias. Look-alikes are offered for merging.
 - **Sources ("Quellen"):** the cookbooks with title and author, the websites
   recognised from the links, and the meals saved from each.
-- **Planner:** days with fixed slots (breakfast, lunch, dinner, snack); plan, move and copy items.
+- **Planner:** starts today and grows forward; days with fixed slots (breakfast, lunch, dinner, snack); plan, move and copy items; past days open from the day page.
 - **Requests ("Wünsche"):** a queue of meals one of you would like to eat soon.
 - **History and likes:** what you ate is derived from the plan; meals can be hearted.
 - **Suggestions / "Überrasch uns":** draws from meals not eaten in a while; open requests only when
